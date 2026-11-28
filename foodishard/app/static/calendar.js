@@ -80,6 +80,18 @@ function dinnerOn(day) {
 /** Whether to list days with nothing planned. Each phone remembers its own choice (it's a matter of taste). */
 function calShowEmpty() { try { return localStorage.getItem("fihCalEmpty") !== "0"; } catch { return true; } }
 
+/** Shopping on this day, from Settings → Schedule: the first shop on the day the week starts, and the second shop
+    when shopping twice a week. Shown quietly like dinner, and it counts as something planned. */
+function shopOn(day) {
+  try {
+    const st = settings(), d = parseISO(day), dow = (d.getDay() + 6) % 7, start = +st.weekStartDay || 0;
+    const week = iso(weekStartFor(d, start));
+    if (dow === start) return { week, label: st.twoShops ? "First shop" : "Shopping day" };
+    if (st.twoShops && dow === shop2Day()) return { week, label: `${DOW_LONG[dow]} shop` };
+  } catch {}
+  return null;
+}
+
 // ---- The calendar view ---------------------------------------------------------------------------------------
 function viewCalendar() {
   const st = calState();
@@ -89,11 +101,12 @@ function viewCalendar() {
   const today = isoDay(new Date()), from = app.calFrom || today, days = app.calDays || 45;
   const rows = [], showEmpty = calShowEmpty();
   for (let n = 0; n < days; n++) {
-    const day = isoDay(addDays(parseISO(from), n)), evs = eventsOn(day), dinner = dinnerOn(day);
+    const day = isoDay(addDays(parseISO(from), n)), evs = eventsOn(day), dinner = dinnerOn(day), shop = shopOn(day);
     // "Empty days" off: only days with something planned (and the day picked from the month, so the jump lands somewhere)
-    if (!evs.length && !showEmpty && !(n === 0 && from !== today)) continue;
+    if (!evs.length && !shop && !showEmpty && !(n === 0 && from !== today)) continue;
     rows.push(`<div class="cal-day ${day === today ? "is-today" : ""}" id="cal-${day}"><div class="cal-day-head">${dayTitle(day)}</div>
-      ${evs.map(eventCard).join("") || `<p class="small muted cal-free">Nothing planned</p>`}
+      ${evs.map(eventCard).join("") || (shop ? "" : `<p class="small muted cal-free">Nothing planned</p>`)}
+      ${shop ? `<button class="cal-dinner" data-act="calShop" data-week="${shop.week}">🛒 ${esc(shop.label)}</button>` : ""}
       ${dinner ? `<button class="cal-dinner" data-act="calDinner" data-week="${dinner.week}" data-i="${dinner.i}">🍽 ${esc(dinner.name)}</button>` : ""}</div>`);
   }
   const d0 = parseISO(from);
@@ -189,6 +202,11 @@ Object.assign(ACTIONS, {
     const ev = calList().find((e) => e.id === d.id); if (!ev) return;
     if (!(await askConfirm(ev.repeat && ev.repeat !== "none" ? `Delete "${ev.title}"? It repeats, so every time goes.` : `Delete "${ev.title}"?`, { ok: "Delete", danger: true }))) return;
     send({ op: "event_remove", id: d.id }); closeSheet(); toast("Deleted");
+  },
+  calShop: (d) => { // open the Shop tab on that week's list, if it's one the Shop tab can show
+    const n = Math.round((parseISO(d.week) - parseISO(currentWeek())) / (7 * 86400000));
+    if (n >= 0 && n <= SHOP_AHEAD) { app.shopAhead = n; app.tab = "shop"; } // already "on" Shop, so the hash change keeps this week
+    go("shop");
   },
   calDinner: (d) => { app.weekStart = d.week; go("week"); setTimeout(() => { const el = document.querySelector(`.day[data-day="${d.i}"]`); if (el) el.scrollIntoView({ block: "center" }); }, 80); },
 });

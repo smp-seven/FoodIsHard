@@ -471,3 +471,6 @@ Fixes from a review of the new features:
 - Life is hard: the page title ("Around the house" / "Your household's calendar") is gone; the Routines | Calendar switch sits in its place under the day, so more fits below the waves.
 - Calendar: an "Empty days" switch beside the month. On (the default), every day is listed, with "Nothing planned" on free days; off, only days with something planned (plus a day picked from the month grid). It's stored per phone.
 - Fix: the admin-only page could fail to load for an admin with no household.
+
+## 0.22.2
+- Calendar: shopping days from Settings → Schedule. The first shop is on the day the week starts ("Shopping day", or "First shop" when shopping twice a week) and the second on its chosen day ("Thursday shop"). Shown quietly like dinner; they count as something planned when Empty days is off. Tapping one opens the Shop tab on that week's list.

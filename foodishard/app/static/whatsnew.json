@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.22.2",
+   "notes": [
+    "Calendar: your shopping days now show, from Settings → Schedule (both shops if you shop twice a week). Tap one to open that week's list."
+   ]
+  },
+  {
    "version": "0.22.1",
    "notes": [
     "Life is hard: the Routines | Calendar switch sits at the top, so more of your calendar fits on screen.",
