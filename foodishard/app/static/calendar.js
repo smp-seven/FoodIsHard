@@ -77,6 +77,9 @@ function dinnerOn(day) {
   } catch { return null; }
 }
 
+/** Whether to list days with nothing planned. Each phone remembers its own choice (it's a matter of taste). */
+function calShowEmpty() { try { return localStorage.getItem("fihCalEmpty") !== "0"; } catch { return true; } }
+
 // ---- The calendar view ---------------------------------------------------------------------------------------
 function viewCalendar() {
   const st = calState();
@@ -84,12 +87,13 @@ function viewCalendar() {
   if (st === "locked") return calLockedView();
   if (st === "opening") return `<div class="empty"><p class="muted">Unlocking the calendar…</p></div>`;
   const today = isoDay(new Date()), from = app.calFrom || today, days = app.calDays || 45;
-  const rows = [];
+  const rows = [], showEmpty = calShowEmpty();
   for (let n = 0; n < days; n++) {
     const day = isoDay(addDays(parseISO(from), n)), evs = eventsOn(day), dinner = dinnerOn(day);
-    if (!evs.length && day !== today && day !== isoDay(addDays(new Date(), 1)) && !(n === 0 && from !== today)) continue;
+    // "Empty days" off: only days with something planned (and the day picked from the month, so the jump lands somewhere)
+    if (!evs.length && !showEmpty && !(n === 0 && from !== today)) continue;
     rows.push(`<div class="cal-day ${day === today ? "is-today" : ""}" id="cal-${day}"><div class="cal-day-head">${dayTitle(day)}</div>
-      ${evs.map(eventCard).join("") || `<p class="small muted cal-free">Nothing on</p>`}
+      ${evs.map(eventCard).join("") || `<p class="small muted cal-free">Nothing planned</p>`}
       ${dinner ? `<button class="cal-dinner" data-act="calDinner" data-week="${dinner.week}" data-i="${dinner.i}">🍽 ${esc(dinner.name)}</button>` : ""}</div>`);
   }
   const d0 = parseISO(from);
@@ -99,8 +103,10 @@ function viewCalendar() {
       ${from !== today ? `<button class="btn sm" data-act="calToday">Today</button>` : ""}
       <button class="btn sm primary" data-act="calAdd">${icon("plus", 16)}Add</button>
       <button class="icon-btn sm plain" data-act="calMenu" aria-label="Calendar options">${icon("dots", 20)}</button></div>
-    ${app.calGridOpen ? monthGrid() : `<p class="cal-pull small muted" aria-hidden="true">Pull down or tap the month to see the whole month</p>`}
-    <div class="cal-list">${rows.join("")}</div>
+    ${app.calGridOpen ? monthGrid() : ""}
+    <div class="cal-sub"><p class="cal-pull small muted grow">${app.calGridOpen ? "" : `<span aria-hidden="true">Tap or pull down for the whole month</span>`}</p>
+      <button class="cal-empty" data-act="calEmpty" aria-pressed="${showEmpty}">Empty days <span class="tog" aria-hidden="true"></span></button></div>
+    <div class="cal-list">${rows.join("") || `<p class="muted cal-none">Nothing planned in these ${days} days.</p>`}</div>
     <div style="text-align:center;margin:14px 0"><button class="btn sm" data-act="calMore">Show later dates</button></div>`;
 }
 function eventCard(ev) {
@@ -175,6 +181,7 @@ Object.assign(ACTIONS, {
   calMonthMove: (d) => { const b = app.calMonth ? parseISO(app.calMonth) : parseISO((app.calFrom || isoDay(new Date())).slice(0, 8) + "01"); app.calMonth = isoDay(new Date(b.getFullYear(), b.getMonth() + +d.d, 1)); render(); },
   calJump: (d) => { app.calFrom = d.day; app.calGridOpen = false; app.calMonth = null; render(); scrollTo(0, 0); },
   calToday: () => { app.calFrom = null; app.calGridOpen = false; render(); scrollTo(0, 0); },
+  calEmpty: () => { try { localStorage.setItem("fihCalEmpty", calShowEmpty() ? "0" : "1"); } catch {} render(); },
   calMore: () => { app.calDays = (app.calDays || 45) + 60; render(); },
   calAdd: () => openEvent(null, app.calFrom),
   calEdit: (d) => openEvent(d.id),

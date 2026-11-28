@@ -466,3 +466,8 @@ Fixes from a review of the new features:
 - A small QR code generator (qr.js, after Project Nayuki's reference), checked by tools/check_qr.py, which scans its output with OpenCV.
 - The privacy policy explains the calendar's encryption, what the host can and can't see, and that a lost calendar can't be recovered.
 - Fix: search boxes in panels (Dislikes, budget Swaps) now lift above the keyboard when tapped. The previous version used an inline handler, which the app's security policy blocks.
+
+## 0.22.1
+- Life is hard: the page title ("Around the house" / "Your household's calendar") is gone; the Routines | Calendar switch sits in its place under the day, so more fits below the waves.
+- Calendar: an "Empty days" switch beside the month. On (the default), every day is listed, with "Nothing planned" on free days; off, only days with something planned (plus a day picked from the month grid). It's stored per phone.
+- Fix: the admin-only page could fail to load for an admin with no household.

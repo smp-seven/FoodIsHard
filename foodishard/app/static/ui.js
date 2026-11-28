@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.22.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.22.1"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -145,7 +145,7 @@ window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e
 // Render
 // ---------------------------------------------------------------------------
 function render() {
-  if (app.recipes) adaptRecipes(); // dairy-free wording when milk is avoided
+  if (app.recipes && app.state) adaptRecipes(); // dairy-free wording when milk is avoided (admin-only accounts have no household)
   if (app.mode === "admin" || app.tab === "admin" || app.tab === "feedback") {
     $$(".nav button").forEach((b) => b.classList.remove("on"));
     const view = $("#view"); view.innerHTML = app.tab === "feedback" ? viewAdminFeedback() : viewAdmin(); hydrateIcons(view);
@@ -2954,17 +2954,19 @@ function viewLife() {
   if (app.lifeView == null) { try { app.lifeView = localStorage.getItem("fihLifeView") || "routines"; } catch { app.lifeView = "routines"; } }
   const now = new Date(), cal = app.lifeView === "calendar";
   const switcher = `<div class="seg life-seg" role="tablist"><button role="tab" aria-selected="${!cal}" class="${cal ? "" : "on"}" data-act="lifeView" data-v="routines">Routines</button><button role="tab" aria-selected="${cal}" class="${cal ? "on" : ""}" data-act="lifeView" data-v="calendar">Calendar</button></div>`;
-  if (cal) return `<div class="life-top">${header(`${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard`, "Your household's calendar", settingsButton())}${WAVES}</div>${switcher}${viewCalendar()}`;
-  return viewRoutines(switcher);
+  // No page title: the Routines | Calendar switch sits in its place, under the day, so more fits below the waves.
+  const top = `<div class="life-top"><header class="head"><div class="grow"><p class="eyebrow">${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard</p>${switcher}</div>${settingsButton()}</header>${WAVES}</div>`;
+  if (cal) return `${top}${viewCalendar()}`;
+  return viewRoutines(top);
 }
-function viewRoutines(switcher) {
+function viewRoutines(top) {
   const list = chores(), now = new Date();
   const cards = list.map((c) => { const st = choreStatus(c);
     const inner = `<span class="chore-emoji" aria-hidden="true">${esc(c.emoji || "✨")}</span>
       <span class="grow"><b>${esc(c.name)}</b><span class="chore-sub">${st.html}</span></span>`;
     const cls = `chore ${st.done ? "done" : ""} ${app.lifeFlash === c.id ? "flash" : ""}`;
     return st.slots ? `<div class="${cls} has-slots">${inner}</div>` : `<button class="${cls}" data-act="choreTap" data-id="${esc(c.id)}">${inner}</button>`; }).join("");
-  return `<div class="life-top">${header(`${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard`, "Around the house", settingsButton())}${WAVES}</div>${switcher}
+  return `${top}
     ${list.length ? `<div class="chores">${cards}</div>
       <p class="small muted" style="text-align:center;margin:12px 0 0">Tap when it's done, tap again to undo. Everyone in your household sees it.</p>
       <div style="text-align:center;margin-top:14px"><button class="btn sm" data-act="lifeEdit">${icon("plus", 16)}Add, change or remove</button></div>`

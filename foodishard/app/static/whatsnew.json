@@ -3,6 +3,13 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.22.1",
+   "notes": [
+    "Life is hard: the Routines | Calendar switch sits at the top, so more of your calendar fits on screen.",
+    "Calendar: an \"Empty days\" switch. Turn it off to list only the days with something planned. Each phone remembers its own choice."
+   ]
+  },
+  {
    "version": "0.22.0",
    "notes": [
     "New: a shared calendar in Life is hard, in each person's colour, with that night's dinner alongside. It's end-to-end encrypted: only your household's phones can read it."
