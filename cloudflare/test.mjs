@@ -500,6 +500,29 @@ await test("life is hard: routines sync with who did them, undo removes only tha
   assert.equal(s.chores[0].log[0].by, "a former member");
   assert.throws(() => logic.validateImport({ settings: { people: [] }, chores: {} }), /chores/);
 });
+await test("calendar: the server only ever holds locked events, refuses anything readable, and keeps households apart", async () => {
+  const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "alex@example.com": "Alex", "sam@example.com": "Sam" }, b: { "priya@example.com": "Priya" } }) });
+  const op = (email, body) => call("/api/op", { e, email, body });
+  const blob = { iv: "AAAAAAAAAAAAAAAA", ct: "c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0" };
+  assert.equal((await op("alex@example.com", { op: "event_add", item: { id: "e1", enc: blob } })).status, 400); // no calendar set up yet
+  assert.equal((await op("alex@example.com", { op: "cal_setup", calendar: { id: "abc123", check: blob } })).status, 200);
+  assert.equal((await op("alex@example.com", { op: "event_add", item: { id: "e1", enc: blob } })).status, 200);
+  let s = (await call("/api/state", { e, email: "sam@example.com" })).body.state;
+  assert.equal(s.events.length, 1); assert.deepEqual(Object.keys(s.events[0].enc).sort(), ["ct", "iv"]);
+  for (const bad of [{ op: "event_add", item: { id: "x", title: "Swimming", date: "2026-12-01" } }, // readable: refused
+    { op: "event_add", item: { id: "x", enc: { iv: "AAAAAAAAAAAAAAAA", ct: "c2VjcmV0c2VjcmV0c2VjcmV0", title: "Swimming" } } },
+    { op: "event_add", item: { id: "x", enc: { iv: "short", ct: "c2VjcmV0c2VjcmV0c2VjcmV0" } } },
+    { op: "event_update", id: "e1", enc: { iv: "AAAAAAAAAAAAAAAA", ct: "not base64!!" } },
+    { op: "cal_setup", calendar: { id: "x", check: blob } }])
+    assert.equal((await op("alex@example.com", bad)).status, 400, JSON.stringify(bad));
+  await op("sam@example.com", { op: "cal_setup", calendar: { id: "other1", check: blob } }); // can't replace the calendar by accident
+  assert.equal((await call("/api/state", { e, email: "alex@example.com" })).body.state.calendar.id, "abc123");
+  assert.equal(((await call("/api/state", { e, email: "priya@example.com" })).body.state.events || []).length, 0); // other households see nothing
+  await op("sam@example.com", { op: "cal_setup", fresh: true, calendar: { id: "fresh1", check: blob } }); // starting again wipes the events
+  s = (await call("/api/state", { e, email: "alex@example.com" })).body.state;
+  assert.equal(s.calendar.id, "fresh1"); assert.equal(s.events.length, 0);
+  assert.throws(() => logic.validateImport({ settings: { people: [] }, events: [{ id: "x", title: "readable" }] }), /events/);
+});
 await test("admin message: everyone sees it once, until they dismiss it; a new one shows again", async () => {
   const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "alex@example.com": "Alex", "admin@example.com": "Me" }, b: { "priya@example.com": "Priya" } }) });
   const c = (p, o = {}) => call(p, { e, ...o });

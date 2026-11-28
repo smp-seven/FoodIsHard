@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.22.0",
+   "notes": [
+    "New: a shared calendar in Life is hard, in each person's colour, with that night's dinner alongside. It's end-to-end encrypted: only your household's phones can read it."
+   ]
+  },
+  {
    "version": "0.19.1",
    "notes": [
     "Allergies: with milk set as an allergy, 37 dinners now work instead of a handful. Toppings are left off and a few things are swapped, and each recipe says exactly what changed.",

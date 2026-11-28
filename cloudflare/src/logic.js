@@ -120,6 +120,8 @@ export function validateImport(doc) {
   for (const k of ["plans", "prefs", "checks", "extras", "prices", "swaps", "shopFor", "shopPref", "pantry", "feedback"])
     if (k in state && (typeof state[k] !== "object" || state[k] === null || Array.isArray(state[k]))) throw new Error(`Backup has a damaged "${k}" section`);
   if ("chores" in state && !Array.isArray(state.chores)) throw new Error('Backup has a damaged "chores" section');
+  if ("events" in state && (!Array.isArray(state.events) || state.events.some((e) => !e || typeof e !== "object" || typeof e.id !== "string" || !e.enc || typeof e.enc.ct !== "string")))
+    throw new Error('Backup has a damaged "events" section'); // calendar events are locked: only their shape can be checked
   return state;
 }
 

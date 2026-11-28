@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.19.1"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.22.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -1995,6 +1995,7 @@ async function onSubmit(e) {
   if (!f) return;
   e.preventDefault();
   const val = (n) => (f.elements.namedItem(n) || {}).value || "";
+  if (globalThis.FORMS && FORMS[f.dataset.form]) return FORMS[f.dataset.form](f, val); // forms from other files (the calendar)
   if (f.dataset.form === "hhRename") {
     const name = val("name").trim(); if (!name) return;
     accountCall("api/account/rename", { householdName: name }).then((a) => { app.account = { ...app.account, ...a }; closeSheet(); render(); toast("Saved"); }).catch((err) => toast(err.message));
@@ -2256,9 +2257,10 @@ function allergyNote(r, { short = false } = {}) {
 }
 /** A search box for a long list in a panel. Tapping it lifts it to the top of the panel, so results show above the keyboard. */
 function filterBox(placeholder) {
-  return `<input class="input" id="sheetFilter" type="search" placeholder="${esc(placeholder)}" autocomplete="off" style="margin-bottom:6px"
-    onfocus="setTimeout(() => this.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250)">`;
+  return `<input class="input" id="sheetFilter" type="search" placeholder="${esc(placeholder)}" autocomplete="off" style="margin-bottom:6px">`;
 }
+// lift a panel's search box to the top when it's tapped (a listener, not onfocus=: the security policy blocks inline scripts)
+document.addEventListener("focusin", (e) => { if (e.target.id === "sheetFilter") setTimeout(() => e.target.scrollIntoView({ block: "start", behavior: "smooth" }), 250); });
 // ---- Budget mode's swaps: each can be turned off (kept fresh) ----
 function openBudgetSwaps({ keepScroll = false } = {}) {
   const skip = new Set(settings().budgetSkip || []), all = budgetSwaps(), saving = budgetSaving();
@@ -2947,14 +2949,22 @@ function choreStatus(c) {
   return { done: !!last && sameDay(new Date(last.at * 1000), now), html: last ? lastText : `<span class="muted">${lastText}</span>` };
 }
 const WAVES = `<svg class="life-waves" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C 50 18, 100 18, 150 32 S 250 48, 300 32 S 370 18, 400 26 V60 H0Z"/><path d="M0 44 C 60 32, 110 34, 170 44 S 280 56, 340 44 S 390 36, 400 40 V60 H0Z"/></svg>`;
+/** Life is hard: Routines, or the household's Calendar. */
 function viewLife() {
+  if (app.lifeView == null) { try { app.lifeView = localStorage.getItem("fihLifeView") || "routines"; } catch { app.lifeView = "routines"; } }
+  const now = new Date(), cal = app.lifeView === "calendar";
+  const switcher = `<div class="seg life-seg" role="tablist"><button role="tab" aria-selected="${!cal}" class="${cal ? "" : "on"}" data-act="lifeView" data-v="routines">Routines</button><button role="tab" aria-selected="${cal}" class="${cal ? "on" : ""}" data-act="lifeView" data-v="calendar">Calendar</button></div>`;
+  if (cal) return `<div class="life-top">${header(`${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard`, "Your household's calendar", settingsButton())}${WAVES}</div>${switcher}${viewCalendar()}`;
+  return viewRoutines(switcher);
+}
+function viewRoutines(switcher) {
   const list = chores(), now = new Date();
   const cards = list.map((c) => { const st = choreStatus(c);
     const inner = `<span class="chore-emoji" aria-hidden="true">${esc(c.emoji || "✨")}</span>
       <span class="grow"><b>${esc(c.name)}</b><span class="chore-sub">${st.html}</span></span>`;
     const cls = `chore ${st.done ? "done" : ""} ${app.lifeFlash === c.id ? "flash" : ""}`;
     return st.slots ? `<div class="${cls} has-slots">${inner}</div>` : `<button class="${cls}" data-act="choreTap" data-id="${esc(c.id)}">${inner}</button>`; }).join("");
-  return `<div class="life-top">${header(`${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard`, "Around the house", settingsButton())}${WAVES}</div>
+  return `<div class="life-top">${header(`${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard`, "Around the house", settingsButton())}${WAVES}</div>${switcher}
     ${list.length ? `<div class="chores">${cards}</div>
       <p class="small muted" style="text-align:center;margin:12px 0 0">Tap when it's done, tap again to undo. Everyone in your household sees it.</p>
       <div style="text-align:center;margin-top:14px"><button class="btn sm" data-act="lifeEdit">${icon("plus", 16)}Add, change or remove</button></div>`
