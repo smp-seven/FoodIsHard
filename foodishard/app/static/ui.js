@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.22.4"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.22.5"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -2958,7 +2958,9 @@ function viewLife() {
   const now = new Date(), cal = app.lifeView === "calendar";
   const switcher = `<div class="seg life-seg" role="tablist"><button role="tab" aria-selected="${!cal}" class="${cal ? "" : "on"}" data-act="lifeView" data-v="routines">Routines</button><button role="tab" aria-selected="${cal}" class="${cal ? "on" : ""}" data-act="lifeView" data-v="calendar">Calendar</button></div>`;
   // No page title: the Routines | Calendar switch sits in its place, under the day, so more fits below the waves.
-  const top = `<div class="life-top"><header class="head"><div class="grow"><p class="eyebrow">${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard</p>${switcher}</div>${settingsButton()}</header>${WAVES}</div>`;
+  // The calendar is new: a beta bar, so nobody swaps their main calendar for it just yet
+  const beta = cal ? `<div class="beta-bar" role="note"><b>Beta</b> · Use this alongside your usual calendar for now, not instead of it.</div>` : "";
+  const top = `<div class="life-top">${beta}<header class="head"><div class="grow"><p class="eyebrow">${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard</p>${switcher}</div>${settingsButton()}</header>${WAVES}</div>`;
   if (cal) return `${top}${viewCalendar()}`;
   return viewRoutines(top);
 }

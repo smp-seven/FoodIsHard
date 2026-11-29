@@ -487,3 +487,7 @@ Changes from an independent review of the calendar's encryption.
 - Stronger protection for locked events and for imported backups.
 - Clearer warnings on "Lock this phone" and "Start a new calendar". Pasted codes with spaces or line breaks work, and there's a tip about clipboard history.
 - Privacy policy: copies of the code outside the app, signing out, people leaving, and backups.
+
+## 0.22.5 (release)
+- The calendar shows an orange "Beta" bar along the top: use it alongside your usual calendar for now.
+- Released 0.22.0 to 0.22.5 to everyone, with the update notes condensed into one.

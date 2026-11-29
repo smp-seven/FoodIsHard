@@ -3,35 +3,11 @@
  "minVersion": "0.0.0",
  "versions": [
   {
-   "version": "0.22.4",
+   "version": "0.22.5",
    "notes": [
-    "Calendar: to add a phone, scan the QR code inside the app (Android), or type or paste the calendar code (iPhone). There's no longer a link to open.",
-    "Calendar: stronger privacy and safety, after an independent review. Signing out now locks the calendar on that phone, and a phone never forgets its code by itself."
-   ]
-  },
-  {
-   "version": "0.22.3",
-   "notes": [
-    "Calendar: small fixes to unlocking and starting a new calendar, and pulling down inside a panel no longer opens the month."
-   ]
-  },
-  {
-   "version": "0.22.2",
-   "notes": [
-    "Calendar: your shopping days now show, from Settings → Schedule (both shops if you shop twice a week). Tap one to open that week's list."
-   ]
-  },
-  {
-   "version": "0.22.1",
-   "notes": [
-    "Life is hard: the Routines | Calendar switch sits at the top, so more of your calendar fits on screen.",
-    "Calendar: an \"Empty days\" switch. Turn it off to list only the days with something planned. Each phone remembers its own choice."
-   ]
-  },
-  {
-   "version": "0.22.0",
-   "notes": [
-    "New: a shared calendar in Life is hard, in each person's colour, with that night's dinner alongside. It's end-to-end encrypted: only your household's phones can read it."
+    "New (beta): a shared calendar in Life is hard. Everyone's plans in their own colour, with that night's dinner and your shopping days alongside. It's end-to-end encrypted, so only your household's phones can read it. While it's in beta, use it alongside your usual calendar rather than instead of it.",
+    "Life is hard: the Routines | Calendar switch now sits at the top, so more fits on screen.",
+    "Fixes: the search box in long lists now moves above the keyboard as it should, plus a few small fixes."
    ]
   },
   {

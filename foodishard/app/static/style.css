@@ -359,6 +359,8 @@ body.sea .btn.primary { background: var(--sea-btn); border-color: var(--sea-btn)
 body.life-on .nav button { font-size: 11.5px; }
 .life-top { position: relative; margin: -14px -16px 8px; padding: 14px 16px 34px; background: linear-gradient(180deg, var(--sea-soft), transparent); }
 .life-top .head { position: relative; z-index: 1; }
+.beta-bar { position: relative; z-index: 1; margin: -14px -16px 12px; padding: 7px 16px; background: #f59a3c; color: #2b1705; font-size: 13px; line-height: 1.35; }
+.beta-bar b { text-transform: uppercase; letter-spacing: .6px; font-size: 12px; }
 .life-waves { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 40px; }
 .life-waves path:first-child { fill: var(--sea-wave); animation: lifeDrift 9s ease-in-out infinite alternate; }
 .life-waves path:last-child { fill: var(--sea-wave2); }
