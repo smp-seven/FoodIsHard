@@ -181,7 +181,8 @@ function saveEvent(f, val) {
     who: fd.getAll("who"), colour: fd.get("colour") || "", repeat: val("repeat") || "none", until: val("repeat") === "none" ? "" : val("until"), note: val("note").trim() };
   if (!fields.title || !fields.date) return;
   calLock(cleanEvent(fields)).then((enc) => {
-    if (id) send({ op: "event_update", id, enc }); else send({ op: "event_add", item: { id: uid(), enc } });
+    const cal = app.cal.id; // which calendar it's locked for, so the server can drop it if that calendar's been replaced
+    if (id) send({ op: "event_update", id, enc, cal }); else send({ op: "event_add", item: { id: uid(), enc }, cal });
     closeSheet(); app.calFrom = app.calFrom && fields.date < app.calFrom ? fields.date : app.calFrom; render();
     toast(id ? "Saved" : "Added");
   }).catch(() => toast("Couldn't lock that event. Try again."));
@@ -215,7 +216,7 @@ globalThis.FORMS = Object.assign(globalThis.FORMS || {}, { event: saveEvent });
 // Pull down at the top of the calendar to see the month
 (function calPull() {
   let y0 = null;
-  addEventListener("touchstart", (e) => { y0 = app.tab === "life" && app.lifeView === "calendar" && scrollY <= 0 && !app.calGridOpen ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener("touchstart", (e) => { y0 = app.tab === "life" && app.lifeView === "calendar" && scrollY <= 0 && !app.calGridOpen && $("#sheet").hidden ? e.touches[0].clientY : null; }, { passive: true });
   addEventListener("touchmove", (e) => { if (y0 != null && e.touches[0].clientY - y0 > 70) { y0 = null; app.calGridOpen = true; render(); } }, { passive: true });
 })();
 
@@ -249,11 +250,15 @@ async function open_(key, blob) { return JSON.parse(new TextDecoder().decode(awa
 const keySlot = (id) => `fihCal:${id}`;
 function savedCode() { try { return app.state.calendar ? localStorage.getItem(keySlot(app.state.calendar.id)) : null; } catch { return null; } }
 
+/** Codes for calendars this household has since replaced ("Start a new calendar") are no use: tidy them away. */
+function forgetOldCodes(id) {
+  try { Object.keys(localStorage).filter((k) => k.startsWith("fihCal:") && k !== keySlot(id)).forEach((k) => localStorage.removeItem(k)); } catch { /* fine */ }
+}
 /** "none" (no calendar yet), "locked" (no key on this phone), "opening" (unlocking), "open" */
 function calState() {
   const c = app.state.calendar;
   if (!c) return "none";
-  if (!savedCode()) return app.pendingCalCode ? "opening" : "locked";
+  if (!savedCode()) { forgetOldCodes(c.id); return app.pendingCalCode ? "opening" : "locked"; }
   const sig = c.id + "|" + (app.state.events || []).map((e) => `${e.id}:${e.enc.iv}`).join(",");
   if (!app.cal || app.cal.sig !== sig) { calRefresh(sig); return app.cal && app.cal.id === c.id ? "open" : "opening"; }
   return "open";
@@ -262,9 +267,9 @@ let calBusy = null;
 function calRefresh(sig) { // unlock any new or changed events, then draw again
   if (calBusy === sig) return; calBusy = sig;
   (async () => {
-    const c = app.state.calendar, key = await importKey(bytesFromCode(savedCode()));
-    try { await open_(key, c.check); } catch { try { localStorage.removeItem(keySlot(c.id)); } catch { /* fine */ } app.cal = null; calBusy = null; toast("This phone's calendar code didn't match. Unlock it again."); render(); return; }
-    const prev = app.cal && app.cal.id === c.id ? app.cal.byIv : {}, byIv = {}, list = [];
+    const c = app.state.calendar, u8 = bytesFromCode(savedCode());
+    try { await open_(await importKey(u8), c.check); } catch { try { localStorage.removeItem(keySlot(c.id)); } catch { /* fine */ } app.cal = null; calBusy = null; toast("This phone's calendar code didn't match. Unlock it again."); render(); return; }
+    const key = await importKey(u8), prev = app.cal && app.cal.id === c.id ? app.cal.byIv : {}, byIv = {}, list = [];
     for (const e of app.state.events || []) {
       let ev = prev[e.enc.iv];
       if (!ev) { try { ev = cleanEvent(await open_(key, e.enc)); } catch { ev = null; } }

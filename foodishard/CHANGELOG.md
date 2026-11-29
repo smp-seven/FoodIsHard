@@ -474,3 +474,7 @@ Fixes from a review of the new features:
 
 ## 0.22.2
 - Calendar: shopping days from Settings → Schedule. The first shop is on the day the week starts ("Shopping day", or "First shop" when shopping twice a week) and the second on its chosen day ("Thursday shop"). Shown quietly like dinner; they count as something planned when Empty days is off. Tapping one opens the Shop tab on that week's list.
+
+## 0.22.3
+- Calendar: each event change says which calendar it was locked for, and the server drops changes for a calendar that's since been replaced (e.g. from a phone that was offline during "Start a new calendar"), instead of keeping events nobody can read or delete.
+- Calendar: a damaged saved code on a phone goes back to the unlock screen instead of "Unlocking…" forever; codes for replaced calendars are removed from the phone; pulling down inside an open panel no longer opens the month grid behind it.

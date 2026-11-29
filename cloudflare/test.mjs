@@ -504,9 +504,10 @@ await test("calendar: the server only ever holds locked events, refuses anything
   const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "alex@example.com": "Alex", "sam@example.com": "Sam" }, b: { "priya@example.com": "Priya" } }) });
   const op = (email, body) => call("/api/op", { e, email, body });
   const blob = { iv: "AAAAAAAAAAAAAAAA", ct: "c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0" };
-  assert.equal((await op("alex@example.com", { op: "event_add", item: { id: "e1", enc: blob } })).status, 400); // no calendar set up yet
+  assert.equal((await op("alex@example.com", { op: "event_add", item: { id: "e1", enc: blob }, cal: "abc123" })).status, 400); // no calendar set up yet
   assert.equal((await op("alex@example.com", { op: "cal_setup", calendar: { id: "abc123", check: blob } })).status, 200);
-  assert.equal((await op("alex@example.com", { op: "event_add", item: { id: "e1", enc: blob } })).status, 200);
+  assert.equal((await op("alex@example.com", { op: "event_add", item: { id: "e1", enc: blob } })).status, 400); // must say which calendar
+  assert.equal((await op("alex@example.com", { op: "event_add", item: { id: "e1", enc: blob }, cal: "abc123" })).status, 200);
   let s = (await call("/api/state", { e, email: "sam@example.com" })).body.state;
   assert.equal(s.events.length, 1); assert.deepEqual(Object.keys(s.events[0].enc).sort(), ["ct", "iv"]);
   for (const bad of [{ op: "event_add", item: { id: "x", title: "Swimming", date: "2026-12-01" } }, // readable: refused
@@ -521,6 +522,12 @@ await test("calendar: the server only ever holds locked events, refuses anything
   await op("sam@example.com", { op: "cal_setup", fresh: true, calendar: { id: "fresh1", check: blob } }); // starting again wipes the events
   s = (await call("/api/state", { e, email: "alex@example.com" })).body.state;
   assert.equal(s.calendar.id, "fresh1"); assert.equal(s.events.length, 0);
+  // a phone that was offline with the old calendar's key: its changes are dropped, not stored unreadable
+  await op("alex@example.com", { op: "event_add", item: { id: "late", enc: blob }, cal: "abc123" });
+  await op("alex@example.com", { op: "event_add", item: { id: "ok", enc: blob }, cal: "fresh1" });
+  await op("alex@example.com", { op: "event_update", id: "ok", enc: { iv: "BBBBBBBBBBBBBBBB", ct: blob.ct }, cal: "abc123" });
+  s = (await call("/api/state", { e, email: "alex@example.com" })).body.state;
+  assert.deepEqual(s.events.map((x) => x.id), ["ok"]); assert.equal(s.events[0].enc.iv, blob.iv);
   assert.throws(() => logic.validateImport({ settings: { people: [] }, events: [{ id: "x", title: "readable" }] }), /events/);
 });
 await test("admin message: everyone sees it once, until they dismiss it; a new one shows again", async () => {

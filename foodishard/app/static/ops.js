@@ -38,6 +38,7 @@ function checkOp(op) {
   if (op.op === "cal_setup" && !(op.calendar && typeof op.calendar.id === "string" && /^[a-z0-9]{6,40}$/.test(op.calendar.id) && blob(op.calendar.check))) bad();
   if (op.op === "event_add" && !(op.item && typeof op.item.id === "string" && op.item.id && !long(op.item.id, 40) && blob(op.item.enc))) bad();
   if (op.op === "event_update" && !blob(op.enc)) bad();
+  if ((op.op === "event_add" || op.op === "event_update") && !(typeof op.cal === "string" && /^[a-z0-9]{6,40}$/.test(op.cal))) bad();
   if (["chore_add", "chore_update"].includes(op.op)) {
     const c = op.op === "chore_add" ? op.item : op.patch;
     if (!c || typeof c !== "object" || Array.isArray(c)) bad();
@@ -116,12 +117,13 @@ function applyOp(state, op, user) {
     case "cal_setup": if (!state.calendar || op.fresh) { state.calendar = { id: op.calendar.id, check: { iv: op.calendar.check.iv, ct: op.calendar.check.ct } }; if (op.fresh) state.events = []; } break;
     case "event_add": {
       if (!state.calendar) throw new Error("Set up the calendar first");
+      if (op.cal !== state.calendar.id) break; // locked for a calendar that's since been replaced: nobody could read it
       const list = state.events || (state.events = []);
       if (list.some((e) => e.id === op.item.id)) break;
       if (list.length >= MAX_EVENTS) throw new Error("That's the most events a household can have. Delete some old ones first.");
       list.push({ id: op.item.id, enc: { iv: op.item.enc.iv, ct: op.item.enc.ct }, at: now }); break;
     }
-    case "event_update": (state.events || []).forEach((e) => { if (e.id === op.id) { e.enc = { iv: op.enc.iv, ct: op.enc.ct }; e.at = now; } }); break;
+    case "event_update": if (!state.calendar || op.cal !== state.calendar.id) break; (state.events || []).forEach((e) => { if (e.id === op.id) { e.enc = { iv: op.enc.iv, ct: op.enc.ct }; e.at = now; } }); break;
     case "event_remove": state.events = (state.events || []).filter((e) => e.id !== op.id); break;
     case "chore_add": {
       const list = state.chores || (state.chores = []);

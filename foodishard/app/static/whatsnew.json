@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.22.3",
+   "notes": [
+    "Calendar: small fixes to unlocking and starting a new calendar, and pulling down inside a panel no longer opens the month."
+   ]
+  },
+  {
    "version": "0.22.2",
    "notes": [
     "Calendar: your shopping days now show, from Settings → Schedule (both shops if you shop twice a week). Tap one to open that week's list."
