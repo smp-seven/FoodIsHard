@@ -477,7 +477,9 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .cal-empty[aria-pressed="true"] .tog::after { transform: translateX(11px); background: var(--on-accent, #fff); }
 .cal-none { text-align: center; margin: 18px 0; }
 .cal-day { margin-bottom: 14px; }
-.cal-day-head { padding: 8px 12px; border-radius: 10px; background: var(--sunk); font-weight: 600; margin-bottom: 8px; }
+.cal-day-head { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; min-height: 38px; border-radius: 10px; background: var(--sunk); font-weight: 600; margin-bottom: 8px; }
+.cal-day-add { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.cal-day-add:hover, .cal-day-add:focus-visible { background: var(--surface); color: var(--ink); }
 .cal-day.is-today .cal-day-head { box-shadow: inset 4px 0 0 var(--accent); }
 .cal-today { color: var(--accent); }
 .cal-free { margin: 0 0 4px 86px; }

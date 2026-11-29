@@ -491,3 +491,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.22.5 (release)
 - The calendar shows an orange "Beta" bar along the top: use it alongside your usual calendar for now.
 - Released 0.22.0 to 0.22.5 to everyone, with the update notes condensed into one.
+
+## 0.22.6
+- Calendar: a + beside each day's heading in the list opens a new event already set to that date.

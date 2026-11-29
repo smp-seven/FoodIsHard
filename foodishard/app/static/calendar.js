@@ -104,7 +104,7 @@ function viewCalendar() {
     const day = isoDay(addDays(parseISO(from), n)), evs = eventsOn(day), dinner = dinnerOn(day), shop = shopOn(day);
     // "Empty days" off: only days with something planned (and the day picked from the month, so the jump lands somewhere)
     if (!evs.length && !shop && !showEmpty && !(n === 0 && from !== today)) continue;
-    rows.push(`<div class="cal-day ${day === today ? "is-today" : ""}" id="cal-${day}"><div class="cal-day-head">${dayTitle(day)}</div>
+    rows.push(`<div class="cal-day ${day === today ? "is-today" : ""}" id="cal-${day}"><div class="cal-day-head"><span class="grow">${dayTitle(day)}</span><button class="cal-day-add" data-act="calAddOn" data-day="${day}" aria-label="Add an event on ${esc(dayTitle(day).replace(/<[^>]+>/g, ""))}">${icon("plus", 16)}</button></div>
       ${evs.map(eventCard).join("") || (shop ? "" : `<p class="small muted cal-free">Nothing planned</p>`)}
       ${shop ? `<button class="cal-dinner" data-act="calShop" data-week="${shop.week}">🛒 ${esc(shop.label)}</button>` : ""}
       ${dinner ? `<button class="cal-dinner" data-act="calDinner" data-week="${dinner.week}" data-i="${dinner.i}">🍽 ${esc(dinner.name)}</button>` : ""}</div>`);
@@ -198,6 +198,7 @@ Object.assign(ACTIONS, {
   calEmpty: () => { try { localStorage.setItem("fihCalEmpty", calShowEmpty() ? "0" : "1"); } catch {} render(); },
   calMore: () => { app.calDays = (app.calDays || 45) + 60; render(); },
   calAdd: () => openEvent(null, app.calFrom),
+  calAddOn: (d) => openEvent(null, d.day), // the + beside a day: a new event already on that date
   calEdit: (d) => openEvent(d.id),
   calDelete: async (d) => {
     const ev = calList().find((e) => e.id === d.id); if (!ev) return;

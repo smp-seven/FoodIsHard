@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.22.6",
+   "notes": [
+    "Calendar: tap the + beside any day to add something straight onto that day."
+   ]
+  },
+  {
    "version": "0.22.5",
    "notes": [
     "New (beta): a shared calendar in Life is hard. Everyone's plans in their own colour, with that night's dinner and your shopping days alongside. It's end-to-end encrypted, so only your household's phones can read it. While it's in beta, use it alongside your usual calendar rather than instead of it.",
