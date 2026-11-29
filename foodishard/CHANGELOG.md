@@ -494,3 +494,7 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.22.6
 - Calendar: a + beside each day's heading in the list opens a new event already set to that date.
+
+## 0.22.7
+- Calendar: press and hold a day in the month grid to add an event on that date (a quick tap still jumps to the day). The grid's hint says so.
+- Calendar: the "Empty days" switch is renamed "Show empty days".

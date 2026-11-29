@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.22.7",
+   "notes": [
+    "Calendar: in the month view, press and hold a day to add something to it. The \"Empty days\" switch is now called \"Show empty days\"."
+   ]
+  },
+  {
    "version": "0.22.6",
    "notes": [
     "Calendar: tap the + beside any day to add something straight onto that day."

@@ -117,8 +117,8 @@ function viewCalendar() {
       <button class="btn sm primary" data-act="calAdd">${icon("plus", 16)}Add</button>
       <button class="icon-btn sm plain" data-act="calMenu" aria-label="Calendar options">${icon("dots", 20)}</button></div>
     ${app.calGridOpen ? monthGrid() : ""}
-    <div class="cal-sub"><p class="cal-pull small muted grow">${app.calGridOpen ? "" : `<span aria-hidden="true">Tap or pull down for the whole month</span>`}</p>
-      <button class="cal-empty" data-act="calEmpty" aria-pressed="${showEmpty}">Empty days <span class="tog" aria-hidden="true"></span></button></div>
+    <div class="cal-sub"><p class="cal-pull small muted grow">${app.calGridOpen ? "Tap a day to see it, or press and hold to add to it" : `<span aria-hidden="true">Tap or pull down for the whole month</span>`}</p>
+      <button class="cal-empty" data-act="calEmpty" aria-pressed="${showEmpty}">Show empty days <span class="tog" aria-hidden="true"></span></button></div>
     <div class="cal-list">${rows.join("") || `<p class="muted cal-none">Nothing planned in these ${days} days.</p>`}</div>
     <div style="text-align:center;margin:14px 0"><button class="btn sm" data-act="calMore">Show later dates</button></div>`;
 }
@@ -219,6 +219,24 @@ globalThis.FORMS = Object.assign(globalThis.FORMS || {}, { event: saveEvent });
   let y0 = null;
   addEventListener("touchstart", (e) => { y0 = app.tab === "life" && app.lifeView === "calendar" && scrollY <= 0 && !app.calGridOpen && $("#sheet").hidden ? e.touches[0].clientY : null; }, { passive: true });
   addEventListener("touchmove", (e) => { if (y0 != null && e.touches[0].clientY - y0 > 70) { y0 = null; app.calGridOpen = true; render(); } }, { passive: true });
+})();
+
+// Press and hold a day in the month grid to add an event on it (a quick tap still jumps to that day)
+(function calLongPress() {
+  let timer = null, fired = false, x0 = 0, y0 = 0;
+  const cancel = () => { clearTimeout(timer); timer = null; };
+  addEventListener("pointerdown", (e) => {
+    const cell = e.target.closest && e.target.closest(".cal-cell"); if (!cell) return;
+    fired = false; x0 = e.clientX; y0 = e.clientY; cancel();
+    timer = setTimeout(() => { timer = null; fired = true; try { navigator.vibrate && navigator.vibrate(15); } catch { /* fine */ } openEvent(null, cell.dataset.day); }, 500);
+  });
+  addEventListener("pointermove", (e) => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) cancel(); });
+  addEventListener("pointerup", cancel); addEventListener("pointercancel", cancel);
+  addEventListener("click", (e) => { // the tap that ends a long press shouldn't also jump to the day
+    if (fired && e.target.closest && e.target.closest(".cal-cell")) { e.stopPropagation(); e.preventDefault(); }
+    fired = false;
+  }, true);
+  addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest(".cal-cell")) e.preventDefault(); }); // no phone menu on hold
 })();
 
 // ---- End-to-end encryption --------------------------------------------------------------------------------------
