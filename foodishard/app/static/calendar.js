@@ -96,7 +96,7 @@ function shopOn(day) {
 function viewCalendar() {
   const st = calState();
   if (st === "none") return calSetupView();
-  if (st === "locked") return calLockedView();
+  if (st === "locked" || st === "mismatch") return calLockedView(st === "mismatch");
   if (st === "opening") return `<div class="empty"><p class="muted">Unlocking the calendar…</p></div>`;
   const today = isoDay(new Date()), from = app.calFrom || today, days = app.calDays || 45;
   const rows = [], showEmpty = calShowEmpty();
@@ -180,9 +180,9 @@ function saveEvent(f, val) {
   const fields = { title: val("title").trim(), date: val("date"), allDay: !!fd.get("allDay"), start: fd.get("allDay") ? "" : val("start"), end: fd.get("allDay") ? "" : val("end"),
     who: fd.getAll("who"), colour: fd.get("colour") || "", repeat: val("repeat") || "none", until: val("repeat") === "none" ? "" : val("until"), note: val("note").trim() };
   if (!fields.title || !fields.date) return;
-  calLock(cleanEvent(fields)).then((enc) => {
-    const cal = app.cal.id; // which calendar it's locked for, so the server can drop it if that calendar's been replaced
-    if (id) send({ op: "event_update", id, enc, cal }); else send({ op: "event_add", item: { id: uid(), enc }, cal });
+  const evId = id || uid();
+  calLock(cleanEvent(fields), evId).then(({ enc, cal }) => { // cal: which calendar it's locked for, so the server can refuse a replaced one
+    if (id) send({ op: "event_update", id, enc, cal }); else send({ op: "event_add", item: { id: evId, enc }, cal });
     closeSheet(); app.calFrom = app.calFrom && fields.date < app.calFrom ? fields.date : app.calFrom; render();
     toast(id ? "Saved" : "Added");
   }).catch(() => toast("Couldn't lock that event. Try again."));
@@ -213,7 +213,7 @@ Object.assign(ACTIONS, {
 });
 globalThis.FORMS = Object.assign(globalThis.FORMS || {}, { event: saveEvent });
 
-// Pull down at the top of the calendar to see the month
+// Pull down at the top of the calendar to see the month (not while a panel is open over it)
 (function calPull() {
   let y0 = null;
   addEventListener("touchstart", (e) => { y0 = app.tab === "life" && app.lifeView === "calendar" && scrollY <= 0 && !app.calGridOpen && $("#sheet").hidden ? e.touches[0].clientY : null; }, { passive: true });
@@ -221,10 +221,14 @@ globalThis.FORMS = Object.assign(globalThis.FORMS || {}, { event: saveEvent });
 })();
 
 // ---- End-to-end encryption --------------------------------------------------------------------------------------
-// The household's calendar key is made on the phone that sets the calendar up and never leaves the household's phones:
-// it's kept on each phone (localStorage), shared phone-to-phone by QR code or link (in the part of a link a browser
-// never sends to a server), and shown as a calendar code to save in a password manager. The server only ever gets
-// { iv, ct } blobs (AES-GCM, 256-bit), plus a "check" blob so a phone can tell a right code from a wrong one.
+// The household's calendar key is made on the phone that sets the calendar up and never leaves the household's phones.
+// It's kept on each phone (localStorage), and shown as a calendar code to save in a password manager. Another phone
+// gets it by scanning a QR code of the code inside the app, or by typing or pasting it. There are no join links:
+// a link would pass through the sign-in page, and on an iPhone it would open in Safari rather than the installed app.
+// The server only ever gets { iv, ct } blobs (AES-GCM, 256-bit), plus a "check" blob so a phone can tell a right code
+// from a wrong one. Each blob is bound to its calendar and event (additional data), so the server can't move one
+// event's lock onto another. Locked text is padded to steps of 256 bytes, so its size gives little away.
+// A phone never deletes its code by itself: only "Lock this phone" and signing out do.
 const CAL_CHECK = "FoodIsHard calendar v1";
 const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // Crockford: no I, L, O or U to mix up
 const b64 = (u8) => btoa(String.fromCharCode(...u8)), unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -234,31 +238,35 @@ function codeFromBytes(u8) {
   return "FIH-" + out.match(/.{1,4}/g).join("-");
 }
 function bytesFromCode(code) {
-  const s = String(code || "").toUpperCase().replace(/^FIH/, "").replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+  // spaces, dashes, line breaks and case don't matter (it's often pasted from a password manager)
+  const s = String(code || "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/^FIH/, "").replace(/O/g, "0").replace(/[IL]/g, "1");
   if (s.length !== 52 || /[U]/.test(s)) return null;
   let bits = ""; for (const c of s) { const v = B32.indexOf(c); if (v < 0) return null; bits += v.toString(2).padStart(5, "0"); }
   const out = new Uint8Array(32); for (let i = 0; i < 32; i++) out[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
   return out;
 }
 async function importKey(u8) { return crypto.subtle.importKey("raw", u8, "AES-GCM", false, ["encrypt", "decrypt"]); }
-async function seal(key, obj) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(obj))));
+const calAad = (calId, what) => new TextEncoder().encode(`FoodIsHard calendar|${calId}|${what}`);
+async function seal(key, obj, ad) {
+  const iv = crypto.getRandomValues(new Uint8Array(12)), txt = JSON.stringify(obj), n = new TextEncoder().encode(txt).length;
+  const padded = txt + " ".repeat((256 - (n % 256)) % 256); // JSON ignores trailing spaces
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: ad }, key, new TextEncoder().encode(padded)));
   return { iv: b64(iv), ct: b64(ct) };
 }
-async function open_(key, blob) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(blob.iv) }, key, unb64(blob.ct)))); }
+async function open_(key, blob, ad) {
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(blob.iv), additionalData: ad }, key, unb64(blob.ct))));
+}
 const keySlot = (id) => `fihCal:${id}`;
 function savedCode() { try { return app.state.calendar ? localStorage.getItem(keySlot(app.state.calendar.id)) : null; } catch { return null; } }
+const checkSig = (c) => `${c.id}:${c.check.ct}`;
+function keepStorage() { try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch { /* fine */ } } // ask the browser not to clear it
 
-/** Codes for calendars this household has since replaced ("Start a new calendar") are no use: tidy them away. */
-function forgetOldCodes(id) {
-  try { Object.keys(localStorage).filter((k) => k.startsWith("fihCal:") && k !== keySlot(id)).forEach((k) => localStorage.removeItem(k)); } catch { /* fine */ }
-}
-/** "none" (no calendar yet), "locked" (no key on this phone), "opening" (unlocking), "open" */
+/** "none" (no calendar yet), "locked" (no code on this phone), "mismatch" (this phone's code doesn't open it), "opening", "open" */
 function calState() {
   const c = app.state.calendar;
   if (!c) return "none";
-  if (!savedCode()) { forgetOldCodes(c.id); return app.pendingCalCode ? "opening" : "locked"; }
+  if (!savedCode()) return "locked";
+  if (app.calBad === checkSig(c)) return "mismatch";
   const sig = c.id + "|" + (app.state.events || []).map((e) => `${e.id}:${e.enc.iv}`).join(",");
   if (!app.cal || app.cal.sig !== sig) { calRefresh(sig); return app.cal && app.cal.id === c.id ? "open" : "opening"; }
   return "open";
@@ -268,11 +276,15 @@ function calRefresh(sig) { // unlock any new or changed events, then draw again
   if (calBusy === sig) return; calBusy = sig;
   (async () => {
     const c = app.state.calendar, u8 = bytesFromCode(savedCode());
-    try { await open_(await importKey(u8), c.check); } catch { try { localStorage.removeItem(keySlot(c.id)); } catch { /* fine */ } app.cal = null; calBusy = null; toast("This phone's calendar code didn't match. Unlock it again."); render(); return; }
-    const key = await importKey(u8), prev = app.cal && app.cal.id === c.id ? app.cal.byIv : {}, byIv = {}, list = [];
+    let key;
+    try { key = await importKey(u8); await open_(key, c.check, calAad(c.id, "check")); } catch {
+      // Keep the code (it may be right and the calendar damaged, or a backup may bring its calendar back): just say so.
+      app.calBad = checkSig(c); app.cal = null; calBusy = null; render(); return;
+    }
+    const prev = app.cal && app.cal.id === c.id ? app.cal.byIv : {}, byIv = {}, list = [];
     for (const e of app.state.events || []) {
       let ev = prev[e.enc.iv];
-      if (!ev) { try { ev = cleanEvent(await open_(key, e.enc)); } catch { ev = null; } }
+      if (!ev) { try { ev = cleanEvent(await open_(key, e.enc, calAad(c.id, e.id))); } catch { ev = null; } }
       if (ev) { byIv[e.enc.iv] = ev; list.push({ ...ev, id: e.id }); }
     }
     app.cal = { id: c.id, key, sig, byIv, list }; calBusy = null;
@@ -280,25 +292,51 @@ function calRefresh(sig) { // unlock any new or changed events, then draw again
   })().catch(() => { calBusy = null; });
 }
 function calList() { return (app.cal && app.state.calendar && app.cal.id === app.state.calendar.id && app.cal.list) || []; }
-async function calLock(fields) { if (!app.cal) throw new Error("locked"); return seal(app.cal.key, fields); }
+/** Lock an event's fields for this calendar and this event id. */
+async function calLock(fields, evId) {
+  if (!app.cal) throw new Error("locked");
+  return { enc: await seal(app.cal.key, fields, calAad(app.cal.id, evId)), cal: app.cal.id };
+}
 /** Whatever comes out of a locked event is checked here, since the server can't. */
 function cleanEvent(x) {
-  const date = /^\d{4}-\d{2}-\d{2}$/, time = /^([01]\d|2[0-3]):[0-5]\d$/;
-  if (!x || typeof x !== "object" || !date.test(x.date || "") || !String(x.title || "").trim()) throw new Error("bad event");
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+  const realDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoDay(parseISO(s)) === s;
+  if (!x || typeof x !== "object" || !realDate(x.date) || !String(x.title || "").trim()) throw new Error("bad event");
   const allDay = !!x.allDay, start = !allDay && time.test(x.start || "") ? x.start : "", end = start && time.test(x.end || "") && x.end > start ? x.end : "";
   return { title: String(x.title).trim().slice(0, 120), date: x.date, allDay, start, end,
     who: Array.isArray(x.who) ? x.who.filter((w) => typeof w === "string").slice(0, 20) : [],
     colour: CAL_HUE[x.colour] != null ? x.colour : "", repeat: ["weekly", "fortnightly", "monthly", "yearly"].includes(x.repeat) ? x.repeat : "none",
-    until: date.test(x.until || "") ? x.until : "", note: String(x.note || "").slice(0, 500) };
+    until: realDate(x.until) ? x.until : "", note: String(x.note || "").slice(0, 500) };
 }
 async function unlockWith(code) {
   const u8 = bytesFromCode(code), c = app.state.calendar;
   if (!u8 || !c) return "That doesn't look like a calendar code.";
-  try { await open_(await importKey(u8), c.check); } catch { return "That code is for a different calendar."; }
+  try { await open_(await importKey(u8), c.check, calAad(c.id, "check")); } catch { return "That code is for a different calendar."; }
   try { localStorage.setItem(keySlot(c.id), codeFromBytes(u8)); } catch { return "This phone couldn't save the code."; }
-  app.cal = null; render(); return "";
+  app.calBad = null; app.cal = null; keepStorage(); render(); return "";
 }
-function joinLink() { return `${location.origin}${location.pathname}#calkey=${savedCode()}`; }
+/** Setting up and starting again go straight to the server and wait for its answer, so a code is only shown once it's
+    really the household's. (Offline, or if another phone got there first, nothing is shown as saved.) */
+async function calServerOp(op) {
+  if (app.mode !== "live") { applyLocal(op); return; }
+  if (navigator.onLine === false) throw new Error("offline");
+  await flushQueue(); // anything already waiting goes first
+  const r = await appFetch("api/op", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(op) });
+  if (!r.ok) throw new Error(String(r.status));
+  app.state = (await r.json()).state; store(CACHE_KEY, app.state);
+}
+/** When anyone last changed the calendar (seconds), so a locked phone can be told someone still has it. */
+function calLastUsed() {
+  const c = app.state.calendar; if (!c) return 0;
+  return Math.max(c.at || 0, ...(app.state.events || []).map((e) => e.at || 0));
+}
+function agoText(sec) {
+  const days = Math.floor((Date.now() / 1000 - sec) / 86400);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : days < 60 ? `${days} days ago` : "a while ago";
+}
+const isIosTab = () => (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
+  && !(navigator.standalone || matchMedia("(display-mode: standalone)").matches);
+const canScan = () => "BarcodeDetector" in globalThis && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 
 // ---- Setting up, unlocking and sharing ---------------------------------------------------------------------------
 function calSetupView() {
@@ -310,32 +348,45 @@ function calSetupView() {
       <span>I understand that FoodIsHard can't read our calendar, so it can't recover it if we lose the code.</span></label>
     <button class="btn lg primary" id="calGo" data-act="calSetup" disabled style="margin-top:12px">Set up our calendar</button></div>`;
 }
-function calLockedView() {
-  return `<div class="card cal-intro"><p class="h2" style="margin-top:0">Unlock the calendar on this phone</p>
-    <p>Your household's calendar is locked, so only your household's phones can read it.</p>
-    <p class="small"><b>Easiest:</b> on a phone that already has it, open Calendar → ⋯ → <b>Add a phone</b>, and scan the QR code with this phone's camera.</p>
-    <form data-form="calUnlock" class="stack" style="gap:8px"><span class="small"><b>Or type the calendar code:</b></span>
+function calLockedView(mismatch) {
+  const last = calLastUsed();
+  return `<div class="card cal-intro"><p class="h2" style="margin-top:0">${mismatch ? "This phone's code doesn't open the calendar" : "Unlock the calendar on this phone"}</p>
+    ${mismatch ? `<p>The calendar code saved on this phone doesn't match your household's calendar. Someone may have started a new one. Ask them for the new code, or to add this phone.</p>`
+      : `<p>Your household's calendar is locked, so only your household's phones can read it.</p>`}
+    ${isIosTab() ? `<p class="small" style="color:var(--warm)"><b>You're in Safari, not the FoodIsHard app.</b> An iPhone keeps the two apart, so unlock the calendar in the app on your home screen instead, or it'll be locked again there.</p>` : ""}
+    <p class="small"><b>Easiest:</b> on a phone that already has it, open Calendar → ⋯ → <b>Add a phone</b>${canScan() ? ", then scan its QR code here." : ", and type or paste the code it shows below."}</p>
+    ${canScan() ? `<button class="btn primary" data-act="calScan" style="margin-bottom:12px">${icon("camera", 16)}Scan the QR code</button>` : ""}
+    <form data-form="calUnlock" class="stack" style="gap:8px"><span class="small"><b>${canScan() ? "Or type or paste" : "Type or paste"} the calendar code:</b></span>
       <input class="input" name="code" placeholder="FIH-…" autocomplete="off" autocapitalize="characters" spellcheck="false" style="font-family:ui-monospace,monospace">
-      <button class="btn primary">Unlock</button><p class="small" id="calUnlockMsg" style="color:var(--warm);margin:0"></p></form>
-    <p class="small muted" style="margin-top:16px">Lost the code, and no phone has it? <button class="btn sm ghost" data-act="calStartAgain">Start a new calendar</button></p></div>`;
+      <button class="btn ${canScan() ? "" : "primary"}">Unlock</button><p class="small" id="calUnlockMsg" style="color:var(--warm);margin:0"></p></form>
+    <div class="small muted" style="margin-top:16px">Lost the code, and no phone has it?
+      ${last ? `<p class="small" style="margin:6px 0">Someone's phone last changed the calendar <b>${agoText(last)}</b>. If it's still unlocked there, ask them to add this phone instead.</p>` : ""}
+      <button class="btn sm ghost" data-act="calStartAgain">Start a new calendar</button></div></div>`;
 }
+/** The code, breaking across lines only between its groups of four (so it's easy to read out or type) */
+const codeHtml = (code) => esc(code || "").split("-").map((g) => `<span>${g}</span>`).join("-<wbr>");
+const CLIPBOARD_TIP = "Copying puts it on this phone's clipboard, and some phones keep a clipboard history, so paste it straight in.";
 function showCalCode(first) {
   const code = savedCode();
   openSheet(`<p class="eyebrow">Calendar</p><h1 class="title" style="font-size:26px">Your calendar code</h1>
     <p class="muted" style="margin-top:0">This unlocks your calendar on another phone, or this one if it's reset. ${first ? "Save it now: " : ""}FoodIsHard can't recover it for you.</p>
-    <p class="cal-code" id="calCode">${esc(code)}</p>
-    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="calCopy" data-what="code">${icon("copy", 16)}Copy the code</button></div>
-    <p class="small muted">Paste it into a password manager like Bitwarden, or write it down and keep it somewhere safe.</p>
+    <p class="cal-code" id="calCode">${codeHtml(code)}</p>
+    <div class="row" style="gap:8px"><button class="btn primary grow" data-act="calCopy">${icon("copy", 16)}Copy the code</button></div>
+    <p class="small muted">Paste it into a password manager like Bitwarden, or write it down and keep it somewhere safe. ${CLIPBOARD_TIP}</p>
     ${first ? `<label class="row" style="gap:10px;margin-top:10px"><input type="checkbox" class="check-input" data-enables="calSaved"><span>I've saved the code somewhere safe</span></label>
       <button class="btn lg primary" id="calSaved" data-close disabled style="margin-top:10px">Done</button>` : `<button class="btn" data-close style="margin-top:10px">Done</button>`}`);
   app.panel = { type: "calCode" };
 }
 function showAddPhone() {
+  const code = savedCode();
   openSheet(`<p class="eyebrow">Calendar</p><h1 class="title" style="font-size:26px">Add a phone</h1>
-    <p class="muted" style="margin-top:0">Scan this with the other phone's camera, then open the link. They'll need to be signed in to FoodIsHard as part of your household.</p>
-    <div class="cal-qr">${qrSvg(joinLink(), 240)}</div>
-    <button class="btn" data-act="calCopy" data-what="link">${icon("copy", 16)}Copy the link instead</button>
-    <p class="small muted">Anyone with this link or QR code can read your calendar, so only share it with your household, in person or in a private message.</p>
+    <p class="muted" style="margin-top:0">On the other phone, sign in to FoodIsHard and open Life is hard → Calendar. On Android, tap <b>Scan the QR code</b> and point it here.</p>
+    <div class="cal-qr">${qrSvg(code, 240)}</div>
+    <p class="muted">On an iPhone, which can't scan inside the app, type or paste this code instead:</p>
+    <p class="cal-code">${codeHtml(code)}</p>
+    <div class="row" style="gap:8px">${navigator.share ? `<button class="btn grow" data-act="calShare">${icon("share", 16)}Send the code</button>` : ""}
+      <button class="btn grow" data-act="calCopy">${icon("copy", 16)}Copy</button></div>
+    <p class="small muted">Anyone with this code can read your calendar, so only share it with your household, in person or in a private message. ${CLIPBOARD_TIP}</p>
     <button class="btn" data-close style="margin-top:6px">Done</button>`);
   app.panel = { type: "calAddPhone" };
 }
@@ -345,74 +396,96 @@ function showCalMenu() {
       <button class="rrow" data-act="calAddPhone"><span class="grow"><b>Add a phone</b><br><span class="small muted">A QR code for someone else in your household</span></span><span class="muted">›</span></button>
       <button class="rrow" data-act="calShowCode"><span class="grow"><b>Show the calendar code</b><br><span class="small muted">To save in a password manager</span></span><span class="muted">›</span></button>
       <button class="rrow" data-act="calColours"><span class="grow"><b>Everyone's colours</b></span><span class="muted">›</span></button>
-      <button class="rrow" data-act="calForget"><span class="grow"><b>Lock this phone</b><br><span class="small muted">Removes the code from this phone. You'll need it, or another phone, to unlock it again.</span></span></button></div>
+      <button class="rrow" data-act="calForget"><span class="grow"><b>Lock this phone</b><br><span class="small muted">Removes the code from this phone. Make sure it's saved, or another phone has it.</span></span></button></div>
     <p class="small muted" style="margin-top:12px">🔒 Your calendar is locked on your phones before it's sent. FoodIsHard can see that events exist and when they change, but not what they say.</p>
     <button class="btn" data-close style="margin-top:6px">Done</button>`);
   app.panel = { type: "calMenu" };
 }
 function showColours() {
-  const s = settings(), ppl = calPeople();
+  const ppl = calPeople();
   openSheet(`<p class="eyebrow">Calendar</p><h1 class="title" style="font-size:26px">Everyone's colours</h1>
     <p class="muted" style="margin-top:0">Events take the colour of who's going. Two people's colours blend; three or more show as stripes.</p>
     ${ppl.map((p) => `<div class="stack" style="gap:6px;margin-bottom:12px"><b>${esc(p.name)}</b><div class="chips wrap">${CAL_COLOURS.map(([k, n, h]) => `<button class="chip pick ${p.colour === k ? "on" : ""}" data-act="calPersonColour" data-id="${esc(p.id)}" data-k="${k}" title="${n}" aria-pressed="${p.colour === k}"><i class="swatch" style="background:${hueLook(h).bg}"></i>${n}</button>`).join("")}</div></div>`).join("")}
     <button class="btn" data-close>Done</button>`);
   app.panel = { type: "calColours" };
 }
+/** Scan another phone's QR code with this phone's camera (Android; iPhones' browsers can't read QR codes in a page). */
+async function calScan() {
+  let det = null;
+  try { if ((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) det = new BarcodeDetector({ formats: ["qr_code"] }); } catch { /* not supported */ }
+  if (!det) return toast("This phone can't scan here. Type or paste the code instead.");
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }); }
+  catch { return toast("Couldn't use the camera. Type or paste the code instead."); }
+  openSheet(`<p class="eyebrow">Calendar</p><h1 class="title" style="font-size:26px">Scan the QR code</h1>
+    <p class="muted" style="margin-top:0">On the phone that has the calendar: Calendar → ⋯ → Add a phone.</p>
+    <video id="calCam" class="cal-cam" playsinline muted></video><button class="btn" data-close style="margin-top:10px">Cancel</button>`);
+  app.panel = { type: "calScan" };
+  const v = $("#calCam"), stop = () => stream.getTracks().forEach((t) => t.stop());
+  v.srcObject = stream; v.play().catch(() => {});
+  const tick = async () => {
+    if (!v.isConnected || $("#sheet").hidden) return stop();
+    try {
+      const hit = (await det.detect(v)).map((c) => c.rawValue).find((t) => bytesFromCode(t));
+      if (hit) { stop(); closeSheet(); const msg = await unlockWith(hit); toast(msg || "Calendar unlocked on this phone"); return; }
+    } catch { /* not ready yet */ }
+    setTimeout(tick, 250);
+  };
+  tick();
+}
 Object.assign(ACTIONS, {
   calSetup: async () => {
     if (app.state.calendar) return render();
-    const u8 = crypto.getRandomValues(new Uint8Array(32)), code = codeFromBytes(u8), id = (uid() + uid()).toLowerCase().replace(/[^a-z0-9]/g, "");
-    const check = await seal(await importKey(u8), CAL_CHECK);
-    try { localStorage.setItem(keySlot(id), code); } catch { return toast("This phone couldn't save the calendar code."); }
-    send({ op: "cal_setup", calendar: { id, check } }); render(); showCalCode(true);
+    const btn = $("#calGo"); if (btn) btn.disabled = true;
+    const u8 = crypto.getRandomValues(new Uint8Array(32)), code = codeFromBytes(u8), id = (uid() + uid()).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
+    const check = await seal(await importKey(u8), CAL_CHECK, calAad(id, "check"));
+    try { localStorage.setItem(keySlot(id), code); } catch { if (btn) btn.disabled = false; return toast("This phone couldn't save the calendar code."); }
+    try { await calServerOp({ op: "cal_setup", calendar: { id, check } }); }
+    catch { try { localStorage.removeItem(keySlot(id)); } catch { /* fine */ } if (btn) btn.disabled = false; return toast("Setting up the calendar needs a connection. Try again when you've got signal."); }
+    if (!app.state.calendar || app.state.calendar.id !== id) { // someone else's phone set one up first
+      try { localStorage.removeItem(keySlot(id)); } catch { /* fine */ }
+      render(); return toast("Someone in your household has just set up the calendar. Ask them to add this phone.");
+    }
+    app.calBad = null; keepStorage(); render(); showCalCode(true);
   },
   calStartAgain: async () => {
-    if (!(await askConfirm("Start a new calendar? Every event in your household's calendar will be deleted, and phones that had it will need the new code.", { ok: "Delete and start again", danger: true }))) return;
-    const u8 = crypto.getRandomValues(new Uint8Array(32)), code = codeFromBytes(u8), id = (uid() + uid()).toLowerCase().replace(/[^a-z0-9]/g, "");
-    const check = await seal(await importKey(u8), CAL_CHECK);
-    try { localStorage.setItem(keySlot(id), code); } catch { return; }
-    send({ op: "cal_setup", fresh: true, calendar: { id, check } }); app.cal = null; render(); showCalCode(true);
+    const old = app.state.calendar; if (!old) return render();
+    const last = calLastUsed();
+    if (!(await askConfirm(`Start a new calendar? Every event in your household's calendar will be deleted for good, and phones that had it will need the new code.${last ? ` Someone's phone last changed it ${agoText(last)}: if it's still unlocked there, ask them to add this phone instead.` : ""}`, { ok: "Delete and start again", danger: true }))) return;
+    const u8 = crypto.getRandomValues(new Uint8Array(32)), code = codeFromBytes(u8), id = (uid() + uid()).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
+    const check = await seal(await importKey(u8), CAL_CHECK, calAad(id, "check"));
+    try { localStorage.setItem(keySlot(id), code); } catch { return toast("This phone couldn't save the calendar code."); }
+    try { await calServerOp({ op: "cal_setup", fresh: true, replaces: old.id, calendar: { id, check } }); }
+    catch { try { localStorage.removeItem(keySlot(id)); } catch { /* fine */ } return toast("Starting again needs a connection. Try again when you've got signal."); }
+    if (!app.state.calendar || app.state.calendar.id !== id) { // the calendar changed meanwhile (another phone): nothing was replaced
+      try { localStorage.removeItem(keySlot(id)); } catch { /* fine */ }
+      render(); return toast("The calendar changed on another phone while you were doing that, so nothing was deleted. Have another look.");
+    }
+    app.cal = null; app.calBad = null; keepStorage(); render(); showCalCode(true);
   },
   calMenu: () => showCalMenu(),
   calAddPhone: () => showAddPhone(),
   calShowCode: () => showCalCode(false),
   calColours: () => showColours(),
+  calScan: () => calScan(),
   calPersonColour: (d) => {
     const s = settings(), patch = {};
     for (const f of ["people", "children"]) { const list = clone(s[f] || []); const p = list.find((x) => x.id === d.id); if (p) { p.colour = d.k; patch[f] = list; } }
     send({ op: "settings", patch }); showColours();
   },
   calForget: async () => {
-    if (!(await askConfirm("Lock the calendar on this phone? You'll need the calendar code, or another phone's QR code, to unlock it again.", { ok: "Lock it" }))) return;
+    if (!(await askConfirm("Lock the calendar on this phone? This removes its code from this phone. To unlock it again you'll need the code, or another phone that has it. If no other phone has it and nobody saved the code, your calendar can't be opened again by anyone.", { ok: "Lock this phone", danger: true }))) return;
     try { localStorage.removeItem(keySlot(app.state.calendar.id)); } catch { /* fine */ }
-    app.cal = null; closeSheet(); render();
+    app.cal = null; app.calBad = null; closeSheet(); render();
   },
-  calCopy: async (d) => {
-    const text = d.what === "link" ? joinLink() : savedCode();
-    try { await navigator.clipboard.writeText(text); toast("Copied"); } catch { toast("Couldn't copy. Select it and copy it by hand."); }
+  calCopy: async () => {
+    try { await navigator.clipboard.writeText(savedCode()); toast("Copied"); } catch { toast("Couldn't copy. Select it and copy it by hand."); }
   },
+  calShare: async () => { try { await navigator.share({ text: savedCode() }); } catch { /* cancelled */ } },
 });
 globalThis.FORMS = Object.assign(globalThis.FORMS || {}, {
   calUnlock: async (f, val) => { const msg = await unlockWith(val("code")); if (msg) { const m = f.querySelector("#calUnlockMsg"); if (m) m.textContent = msg; } else toast("Calendar unlocked"); },
 });
-// A join link (#calkey=…) opened on this phone: unlock with it once the household's data has loaded, then forget the link.
-// Checked on load and whenever the address changes (the app may already be open when the link is followed).
-function calJoinLink() {
-  const m = /[#&]calkey=([A-Za-z0-9-]+)/.exec(location.hash);
-  if (!m) return;
-  app.pendingCalCode = m[1];
-  try { history.replaceState(null, "", location.pathname + location.search); } catch { /* fine */ }
-  const tryIt = async () => {
-    if (!app.state) return setTimeout(tryIt, 400);
-    const code = app.pendingCalCode; app.pendingCalCode = null;
-    if (!app.state.calendar) { toast("That calendar link is for a calendar this household doesn't have."); return render(); }
-    const msg = await unlockWith(code);
-    toast(msg || "Calendar unlocked on this phone"); app.lifeView = "calendar"; if (!msg) go("life"); else render();
-  };
-  setTimeout(tryIt, 300);
-}
-calJoinLink();
-addEventListener("hashchange", calJoinLink);
 
 // Small form behaviours, wired here because the app's security policy (rightly) blocks scripts written into the page
 document.addEventListener("change", (e) => {

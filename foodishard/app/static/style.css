@@ -505,3 +505,6 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .ev-pick input { position: absolute; opacity: 0; pointer-events: none; }
 .ev-pick:has(input:checked) { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; vertical-align: -2px; }
+.cal-cam { width: 100%; max-height: 50vh; border-radius: 14px; background: #000; object-fit: cover; }
+.cal-code { word-break: normal; overflow-wrap: normal; }
+.cal-code span { white-space: nowrap; }

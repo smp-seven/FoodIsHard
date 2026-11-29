@@ -120,8 +120,25 @@ export function validateImport(doc) {
   for (const k of ["plans", "prefs", "checks", "extras", "prices", "swaps", "shopFor", "shopPref", "pantry", "feedback"])
     if (k in state && (typeof state[k] !== "object" || state[k] === null || Array.isArray(state[k]))) throw new Error(`Backup has a damaged "${k}" section`);
   if ("chores" in state && !Array.isArray(state.chores)) throw new Error('Backup has a damaged "chores" section');
-  if ("events" in state && (!Array.isArray(state.events) || state.events.some((e) => !e || typeof e !== "object" || typeof e.id !== "string" || !e.enc || typeof e.enc.ct !== "string")))
-    throw new Error('Backup has a damaged "events" section'); // calendar events are locked: only their shape can be checked
+  // The calendar is locked, so only its shape can be checked: rebuild it from exactly the fields the app makes, so
+  // nothing readable (a stray "title" beside a locked event, say) can be stored by importing a hand-edited file.
+  const blob = (x) => x && typeof x === "object" && typeof x.iv === "string" && /^[A-Za-z0-9+/=]{16,24}$/.test(x.iv)
+    && typeof x.ct === "string" && /^[A-Za-z0-9+/=]{24,6000}$/.test(x.ct) ? { iv: x.iv, ct: x.ct } : null;
+  const calId = /^[a-z0-9]{6,40}$/;
+  if (state.calendar != null) {
+    const c = state.calendar, check = c && blob(c.check);
+    if (!c || typeof c.id !== "string" || !calId.test(c.id) || !check) throw new Error('Backup has a damaged "calendar" section');
+    state.calendar = { id: c.id, check, ...(Number.isFinite(c.at) ? { at: c.at } : {}) };
+  } else delete state.calendar;
+  if ("events" in state) {
+    if (!Array.isArray(state.events) || state.events.length > 500) throw new Error('Backup has a damaged "events" section');
+    state.events = state.events.map((e) => {
+      const enc = e && typeof e === "object" && typeof e.id === "string" && e.id && e.id.length <= 40 ? blob(e.enc) : null;
+      if (!enc) throw new Error('Backup has a damaged "events" section');
+      return { id: e.id, enc, ...(Number.isFinite(e.at) ? { at: e.at } : {}) };
+    });
+    if (state.events.length && !state.calendar) throw new Error('Backup has a damaged "events" section');
+  }
   return state;
 }
 

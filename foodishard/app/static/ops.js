@@ -7,6 +7,7 @@ const MAX_CHORES = 30, CHORE_LOG = 8, CHORE_TIMINGS = ["any", "daily", "ampm", "
 // Life is hard's calendar is end-to-end encrypted: phones lock each event with the household's calendar key before
 // sending it, so here it's only ever { iv, ct } (base64). The server can't read, check or recover events.
 const MAX_EVENTS = 500;
+const CAL_REPLACED = "the calendar was replaced on another phone, so this event wasn't saved";
 /* eslint-disable no-unused-vars */
 // Names that would reach JavaScript's shared object machinery if used as keys. Changes come
 // from phones, so every key in one is checked before it touches the data.
@@ -36,6 +37,7 @@ function checkOp(op) {
   const blob = (x) => x && typeof x === "object" && Object.keys(x).every((k) => k === "iv" || k === "ct")
     && typeof x.iv === "string" && /^[A-Za-z0-9+/=]{16,24}$/.test(x.iv) && typeof x.ct === "string" && /^[A-Za-z0-9+/=]{24,6000}$/.test(x.ct);
   if (op.op === "cal_setup" && !(op.calendar && typeof op.calendar.id === "string" && /^[a-z0-9]{6,40}$/.test(op.calendar.id) && blob(op.calendar.check))) bad();
+  if (op.op === "cal_setup" && op.fresh && !(typeof op.replaces === "string" && /^[a-z0-9]{6,40}$/.test(op.replaces))) bad(); // which calendar it replaces
   if (op.op === "event_add" && !(op.item && typeof op.item.id === "string" && op.item.id && !long(op.item.id, 40) && blob(op.item.enc))) bad();
   if (op.op === "event_update" && !blob(op.enc)) bad();
   if ((op.op === "event_add" || op.op === "event_update") && !(typeof op.cal === "string" && /^[a-z0-9]{6,40}$/.test(op.cal))) bad();
@@ -114,16 +116,24 @@ function applyOp(state, op, user) {
     // removes exactly that tick even if someone else ticked the same thing a moment later.
     // Life is hard's calendar
     // the calendar's key check (to tell a right code from a wrong one), set once; starting again wipes every event
-    case "cal_setup": if (!state.calendar || op.fresh) { state.calendar = { id: op.calendar.id, check: { iv: op.calendar.check.iv, ct: op.calendar.check.ct } }; if (op.fresh) state.events = []; } break;
+    // Setting up only works when there's no calendar; starting again only replaces the calendar the phone saw, so two
+    // phones (or a late, offline tap) can't replace each other's. The phone checks the result before showing a code.
+    case "cal_setup": {
+      const fresh = op.fresh && state.calendar && op.replaces === state.calendar.id;
+      if (state.calendar && !fresh) break;
+      state.calendar = { id: op.calendar.id, check: { iv: op.calendar.check.iv, ct: op.calendar.check.ct }, at: now };
+      if (fresh) state.events = [];
+      break;
+    }
     case "event_add": {
       if (!state.calendar) throw new Error("Set up the calendar first");
-      if (op.cal !== state.calendar.id) break; // locked for a calendar that's since been replaced: nobody could read it
+      if (op.cal !== state.calendar.id) throw new Error(CAL_REPLACED); // nobody could read it: refuse, so the phone can say so
       const list = state.events || (state.events = []);
       if (list.some((e) => e.id === op.item.id)) break;
       if (list.length >= MAX_EVENTS) throw new Error("That's the most events a household can have. Delete some old ones first.");
       list.push({ id: op.item.id, enc: { iv: op.item.enc.iv, ct: op.item.enc.ct }, at: now }); break;
     }
-    case "event_update": if (!state.calendar || op.cal !== state.calendar.id) break; (state.events || []).forEach((e) => { if (e.id === op.id) { e.enc = { iv: op.enc.iv, ct: op.enc.ct }; e.at = now; } }); break;
+    case "event_update": if (!state.calendar || op.cal !== state.calendar.id) throw new Error(CAL_REPLACED); (state.events || []).forEach((e) => { if (e.id === op.id) { e.enc = { iv: op.enc.iv, ct: op.enc.ct }; e.at = now; } }); break;
     case "event_remove": state.events = (state.events || []).filter((e) => e.id !== op.id); break;
     case "chore_add": {
       const list = state.chores || (state.chores = []);

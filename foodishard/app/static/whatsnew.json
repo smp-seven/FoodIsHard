@@ -3,6 +3,13 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.22.4",
+   "notes": [
+    "Calendar: to add a phone, scan the QR code inside the app (Android), or type or paste the calendar code (iPhone). There's no longer a link to open.",
+    "Calendar: stronger privacy and safety, after an independent review. Signing out now locks the calendar on that phone, and a phone never forgets its code by itself."
+   ]
+  },
+  {
    "version": "0.22.3",
    "notes": [
     "Calendar: small fixes to unlocking and starting a new calendar, and pulling down inside a panel no longer opens the month."

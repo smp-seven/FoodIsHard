@@ -52,6 +52,8 @@ function money(n) { return n == null || isNaN(n) ? "" : `£${n.toFixed(2)}`; }
 const ICONS = {
   pot: '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6Z"/><path d="M2 10h20M9 6c0-1 1-1 1-2m4 2c0-1 1-1 1-2"/>',
   calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/>',
+  share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7h14v-7"/>',
   basket: '<path d="M3 9h18l-2 10a2 2 0 0 1-2 1.6H7A2 2 0 0 1 5 19L3 9Zm5 0 3-5m5 5-3-5"/>',
   book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11"/>',
   gear: '<path d="M10.43 5.18L10.50 2.52A9.6 9.6 0 0 1 13.50 2.52L13.57 5.18A7.0 7.0 0 0 1 15.71 6.06L17.64 4.23A9.6 9.6 0 0 1 19.77 6.36L17.94 8.29A7.0 7.0 0 0 1 18.82 10.43L21.48 10.50A9.6 9.6 0 0 1 21.48 13.50L18.82 13.57A7.0 7.0 0 0 1 17.94 15.71L19.77 17.64A9.6 9.6 0 0 1 17.64 19.77L15.71 17.94A7.0 7.0 0 0 1 13.57 18.82L13.50 21.48A9.6 9.6 0 0 1 10.50 21.48L10.43 18.82A7.0 7.0 0 0 1 8.29 17.94L6.36 19.77A9.6 9.6 0 0 1 4.23 17.64L6.06 15.71A7.0 7.0 0 0 1 5.18 13.57L2.52 13.50A9.6 9.6 0 0 1 2.52 10.50L5.18 10.43A7.0 7.0 0 0 1 6.06 8.29L4.23 6.36A9.6 9.6 0 0 1 6.36 4.23L8.29 6.06A7.0 7.0 0 0 1 10.43 5.18Z"/><circle cx="12" cy="12" r="2.6"/>',
@@ -155,7 +157,8 @@ async function flushQueue() {
         // Rejected (e.g. this phone is running an old copy of the app): say so rather than quietly undo it.
         const why = await r.text(); console.warn("op rejected", queue[0], why);
         let msg = ""; try { msg = JSON.parse(why).error || ""; } catch { /* not json */ }
-        if (typeof toast === "function") toast(`Couldn't save that change${msg ? `: ${msg}` : ""}. Try updating the app (Settings).`);
+        if (typeof toast === "function") toast(/^event_/.test(queue[0].op) && /replaced/.test(msg) ? `A calendar event wasn't saved: ${msg.replace(/, so.*$/, "")}.` // typed offline before a new calendar was started
+          : `Couldn't save that change${msg ? `: ${msg}` : ""}. Try updating the app (Settings).`);
       }
       else if (!r.ok) throw new Error(r.status);
       else { const res = await r.json(); if (app.mode === "live") app.state = res.state; }

@@ -478,3 +478,12 @@ Fixes from a review of the new features:
 ## 0.22.3
 - Calendar: each event change says which calendar it was locked for, and the server drops changes for a calendar that's since been replaced (e.g. from a phone that was offline during "Start a new calendar"), instead of keeping events nobody can read or delete.
 - Calendar: a damaged saved code on a phone goes back to the unlock screen instead of "Unlocking…" forever; codes for replaced calendars are removed from the phone; pulling down inside an open panel no longer opens the month grid behind it.
+
+## 0.22.4
+Changes from an independent review of the calendar's encryption.
+- Adding a phone: the QR code now holds just the calendar code, scanned inside the app where the phone supports it (Android), or typed or pasted. There's no join link any more. On an iPhone in Safari rather than the home-screen app, the unlock screen says so.
+- Signing out (and deleting your account) removes the calendar code from the phone, after a warning. A phone never deletes its code by itself; if the code doesn't open the calendar, it says so.
+- Setting up and starting again need a connection, and the code is only shown once it's really the household's. Events made for a replaced calendar are refused, with a message.
+- Stronger protection for locked events and for imported backups.
+- Clearer warnings on "Lock this phone" and "Start a new calendar". Pasted codes with spaces or line breaks work, and there's a tip about clipboard history.
+- Privacy policy: copies of the code outside the app, signing out, people leaving, and backups.

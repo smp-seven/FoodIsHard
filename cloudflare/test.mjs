@@ -519,15 +519,25 @@ await test("calendar: the server only ever holds locked events, refuses anything
   await op("sam@example.com", { op: "cal_setup", calendar: { id: "other1", check: blob } }); // can't replace the calendar by accident
   assert.equal((await call("/api/state", { e, email: "alex@example.com" })).body.state.calendar.id, "abc123");
   assert.equal(((await call("/api/state", { e, email: "priya@example.com" })).body.state.events || []).length, 0); // other households see nothing
-  await op("sam@example.com", { op: "cal_setup", fresh: true, calendar: { id: "fresh1", check: blob } }); // starting again wipes the events
+  assert.equal((await op("sam@example.com", { op: "cal_setup", fresh: true, calendar: { id: "fresh1", check: blob } })).status, 400); // must say what it replaces
+  await op("sam@example.com", { op: "cal_setup", fresh: true, replaces: "nottheone", calendar: { id: "fresh0", check: blob } }); // a stale reset: ignored
+  assert.equal((await call("/api/state", { e, email: "alex@example.com" })).body.state.events.length, 1);
+  await op("sam@example.com", { op: "cal_setup", fresh: true, replaces: "abc123", calendar: { id: "fresh1", check: blob } }); // starting again wipes the events
   s = (await call("/api/state", { e, email: "alex@example.com" })).body.state;
-  assert.equal(s.calendar.id, "fresh1"); assert.equal(s.events.length, 0);
-  // a phone that was offline with the old calendar's key: its changes are dropped, not stored unreadable
-  await op("alex@example.com", { op: "event_add", item: { id: "late", enc: blob }, cal: "abc123" });
+  assert.equal(s.calendar.id, "fresh1"); assert.equal(s.events.length, 0); assert.ok(s.calendar.at > 0);
+  // a phone that was offline with the old calendar's key: refused (so the phone can say so), not stored unreadable
+  const late = await op("alex@example.com", { op: "event_add", item: { id: "late", enc: blob }, cal: "abc123" });
+  assert.equal(late.status, 400); assert.match(JSON.stringify(late.body), /replaced/);
   await op("alex@example.com", { op: "event_add", item: { id: "ok", enc: blob }, cal: "fresh1" });
-  await op("alex@example.com", { op: "event_update", id: "ok", enc: { iv: "BBBBBBBBBBBBBBBB", ct: blob.ct }, cal: "abc123" });
+  assert.equal((await op("alex@example.com", { op: "event_update", id: "ok", enc: { iv: "BBBBBBBBBBBBBBBB", ct: blob.ct }, cal: "abc123" })).status, 400);
   s = (await call("/api/state", { e, email: "alex@example.com" })).body.state;
   assert.deepEqual(s.events.map((x) => x.id), ["ok"]); assert.equal(s.events[0].enc.iv, blob.iv);
+  // a backup is rebuilt from exactly the locked fields, so nothing readable can be imported
+  const imp = logic.validateImport({ settings: { people: [] }, calendar: { id: "fresh1", check: { ...blob, note: "hi" }, name: "Our plans" },
+    events: [{ id: "a", enc: { ...blob, title: "Swimming" }, title: "Swimming", at: 5 }] });
+  assert.deepEqual(imp.calendar, { id: "fresh1", check: blob }); assert.deepEqual(imp.events, [{ id: "a", enc: blob, at: 5 }]);
+  assert.throws(() => logic.validateImport({ settings: { people: [] }, events: [{ id: "a", enc: blob }] }), /events/); // events but no calendar
+  assert.throws(() => logic.validateImport({ settings: { people: [] }, calendar: { id: "X!", check: blob } }), /calendar/);
   assert.throws(() => logic.validateImport({ settings: { people: [] }, events: [{ id: "x", title: "readable" }] }), /events/);
 });
 await test("admin message: everyone sees it once, until they dismiss it; a new one shows again", async () => {

@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.22.3"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.22.4"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -2478,7 +2478,10 @@ async function signOut({ ask = true } = {}) {
     const left = load(QUEUE_KEY, []).length;
     if (left && !(await askConfirm(`${left} change${left === 1 ? " hasn't" : "s haven't"} been sent yet (no signal?). Sign out anyway and lose ${left === 1 ? "it" : "them"}?`, { ok: "Sign out", danger: true }))) return;
   }
-  [CACHE_KEY, QUEUE_KEY, HOST_KEY].forEach((k) => { try { localStorage.removeItem(k); } catch { /* fine */ } });
+  // Signing out also locks the calendar on this phone (its code goes with everything else)
+  let calKeys = []; try { calKeys = Object.keys(localStorage).filter((k) => k.startsWith("fihCal:")); } catch { /* fine */ }
+  if (ask && calKeys.length && !(await askConfirm("Signing out also locks your household's calendar on this phone. To unlock it after signing back in, you'll need the calendar code or another phone that has it.", { ok: "Sign out" }))) return;
+  [CACHE_KEY, QUEUE_KEY, HOST_KEY, ...calKeys].forEach((k) => { try { localStorage.removeItem(k); } catch { /* fine */ } });
   location.href = "/cdn-cgi/access/logout";
 }
 function openDeleteAccount() {
