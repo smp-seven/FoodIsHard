@@ -498,3 +498,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.22.7
 - Calendar: press and hold a day in the month grid to add an event on that date (a quick tap still jumps to the day). The grid's hint says so.
 - Calendar: the "Empty days" switch is renamed "Show empty days".
+
+## 0.22.8 (staging only: mockup)
+- Life is hard opens on a flat-illustration fridge door (fridge.js): the calendar page (today's date and next events), tonight's dinner, a routines-left magnet, and placeholder notes and to-do board. Tapping an item zooms into it; "Fridge" goes back and zooms out. The handle swings the door open onto the shelves, then goes to Recipes. Respects reduced motion. Replaces the Routines | Calendar switch.
