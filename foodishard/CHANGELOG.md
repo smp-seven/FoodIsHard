@@ -594,3 +594,6 @@ Changes from an independent review of the calendar's encryption.
 - Retro mode restyled from 8-bit to 16-bit: a bold version of the pixel font (strokes widened one pixel, gaps kept open) for headings, buttons and labels, with soft drop shadows; bevelled panels lit from above; glossy buttons with a shine band that press down; gently rounded corners; soft shadows instead of hard black ones; a faint checked background; bevelled nav bar and sheets.
 - Retro mode: a pixel version of the logo (the smiling bowl, steam and drop on its green tile). Small details in pixel icons (faces, keyholes, steam) now sit flat on the shape underneath.
 - The communal pot's tile on Tonight is the same card as the shopping list's (same width, icon box and "Open").
+
+## 0.28.2
+- Removed the description under the Retro mode switch in Settings.

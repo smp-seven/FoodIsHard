@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.28.2",
+   "notes": [
+    "Tidier Retro mode setting."
+   ]
+  },
+  {
    "version": "0.28.1",
    "notes": [
     "Retro mode: a softer 16-bit look, with bold pixel headings, glossy buttons, bevelled panels and a pixel logo.",
