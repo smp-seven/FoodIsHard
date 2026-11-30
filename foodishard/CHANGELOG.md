@@ -560,3 +560,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.25.8
 - "Make it my own" on every app recipe: opens the own-meal editor with a copy (named "… (my version)", serves your household's portions) of the ingredients as you'd cook them (swaps and allergy changes included, amounts scaled), the minutes and the method (little-ones-only lines left out). Nothing is saved until you tap Save; the app's recipe is never changed. A note says it's a copy and to check cooking times if the main ingredient changes (meat and fish cooked right through).
+
+## 0.25.9
+- Terms of use (30 November 2026): a "Your own meals" point under food safety (meals you add or change aren't checked; typed-in ingredients aren't checked for allergies; method, cooking times and food safety are yours; meat and fish cooked right through) and a "The calendar (beta)" section (locked so we can't read it or recover it if the code is lost; use alongside your usual calendar for now). The in-app key points and About → food safety say the same.

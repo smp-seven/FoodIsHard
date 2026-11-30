@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.25.8"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.25.9"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -866,6 +866,7 @@ function termsGate() {
       <li>Recipes, nutrition and baby notes are <b>general guidance</b>, not medical or professional advice.</li>
       <li>The allergy settings only hide recipes that list an allergen. <b>Always check the label</b> of what you buy.</li>
       <li>For babies, follow NHS weaning guidance and your health visitor.</li>
+      <li>Meals you add or change yourself <b>aren't checked by us</b>: their ingredients, method and food safety are up to you.</li>
       <li>It's free and provided as-is, and may change or stop at any time.</li>
     </ul>
     <p style="margin:14px 0"><a href="${SITE}terms.html" target="_blank" rel="noopener">Read the terms of use</a> · <a href="${SITE}privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
@@ -2174,6 +2175,7 @@ function openAbout() {
         <li><b>Allergies:</b> the allergy settings hide recipes that list an allergen, but they can't know what's in the products you buy. Products and labels change, so <b>always check the label</b>, every time.</li>
         <li><b>Vegetarian:</b> some cheeses and other products use animal rennet or gelatine. Check for the vegetarian symbol.</li>
         <li><b>Babies:</b> the baby notes are general ideas, not medical advice. Follow NHS weaning guidance and your health visitor, cut food to a safe size, avoid whole nuts and added salt, and never leave a baby alone while eating.</li>
+        <li><b>Your own meals:</b> meals you add, or copy and change with "Make it my own", aren't checked by us. Typed-in ingredients aren't checked for allergies, and cooking times and food safety are up to you: meat and fish must be cooked right through.</li>
         <li>If you have a medical condition or a serious allergy, check with a professional.</li>
       </ul>
       <h2 class="h2">Your data</h2>

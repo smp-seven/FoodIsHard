@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.25.9",
+   "notes": [
+    "The terms of use now cover your own meals and the calendar (beta)."
+   ]
+  },
+  {
    "version": "0.25.8",
    "notes": [
     "New: \"Make it my own\" on any recipe copies it into Your meals, so you can change it however you like (another ingredient, more chilli…). The original stays as it is."
