@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.26.2",
+   "notes": [
+    "The communal pot: a rounder, shinier pot, an empty pot that's just water, and tidier ingredient labels."
+   ]
+  },
+  {
    "version": "0.26.1",
    "notes": [
     "The communal pot: richer soup colours, a shinier pot, and the occasional surprise ingredient in the name."

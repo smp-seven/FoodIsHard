@@ -568,3 +568,5 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .pot-say { text-align: center; font-weight: 600; margin: 0 0 4px; }
 .pot-done { padding: 12px 14px; border-radius: 12px; background: var(--sunk); margin: 0 0 6px; }
 @media (prefers-reduced-motion: reduce) { .pot-svg *, .pot-pet { animation: none !important; } }
+.pot-chip { display: inline-flex; align-items: center; }
+.pot-chip .swatch { vertical-align: 0; }

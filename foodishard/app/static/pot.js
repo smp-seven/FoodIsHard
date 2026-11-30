@@ -30,8 +30,9 @@ function soupName(v) {
   const style = ["soup", "broth", "stew", "potage", "chowder", "hotpot", "pottage", "bisque"][(h >> 4) % 8];
   return `${adj} ${top.join(" & ")} ${style}`.replace(/^./, (c) => c.toUpperCase());
 }
+const WATER = "#5b93cf"; // an empty pot is just water, until the first thing goes in
 function mixColour(top) {
-  const n = top.reduce((a, t) => a + t.n, 0); if (!n) return "#b9a27c";
+  const n = top.reduce((a, t) => a + t.n, 0); if (!n) return WATER;
   const rgb = top.reduce((acc, t) => { const c = potColour(t.k); [1, 3, 5].forEach((i, j) => { acc[j] += parseInt(c.slice(i, i + 2), 16) * t.n; }); return acc; }, [0, 0, 0]);
   return "#" + rgb.map((x) => Math.round(x / n).toString(16).padStart(2, "0")).join("");
 }
@@ -44,18 +45,20 @@ function cauldronSvg(v, w = 240) {
     const dx = (x + 0.5 - 24) / 20, dy = (y + 0.5 - 12) / 21;
     if (dx * dx + dy * dy > 1) continue;
     const edge = ((x - 0.5 - 24) / 20) ** 2 + dy * dy > 1 || ((x + 1.5 - 24) / 20) ** 2 + dy * dy > 1 || dx * dx + ((y + 1.5 - 12) / 21) ** 2 > 1;
-    const lx = dx + 0.45, ly = dy - 0.35, glint = lx * lx * 7 + ly * ly * 0.8 < 0.035; // a curved highlight on the upper left
-    px(x, y, edge ? "#1c1f22" : glint ? "#7d868d" : dx < -0.55 && dy < 0.75 ? "#4b5258" : dx > 0.5 || dy > 0.78 ? "#2a2e32" : "#3a3f44");
+    // Rounded shading: rings of light around a point on the upper left, dithered where they meet, and a curved glint
+    const d = Math.hypot(dx + 0.38, (dy - 0.22) * 1.15) + (((x + y) & 1) ? 0.04 : -0.04);
+    const g = Math.hypot(dx + 0.5, dy - 0.32), glint = g > 0.16 && g < 0.24 && dx < -0.44 && dy < 0.46 && dy > 0.2;
+    px(x, y, edge ? "#1c1f22" : glint ? "#8a939a" : d < 0.32 ? "#525a61" : d < 0.62 ? "#41474d" : d < 0.92 ? "#33383d" : "#272b2f");
   }
   for (let x = 3; x < 45; x++) { px(x, 11, x === 3 || x === 44 ? "#1c1f22" : "#4a5157"); px(x, 12, "#1c1f22"); } // rim
   const lighter = "#" + [1, 3, 5].map((i) => Math.min(255, parseInt(soup.slice(i, i + 2), 16) + 28).toString(16).padStart(2, "0")).join("");
   for (let x = 5; x < 43; x++) px(x, 10, soup); // the soup, mounded a little above the rim
   for (let x = 8; x < 40; x++) px(x, 9, x % 6 === 1 ? lighter : soup);
   for (let x = 13; x < 35; x++) px(x, 8, x % 5 === 0 ? lighter : soup);
-  [[1, 15], [1, 16], [2, 14], [2, 17], [46, 15], [46, 16], [45, 14], [45, 17]].forEach(([x, y]) => px(x, y, "#1c1f22")); // handles
-  [[13, 33], [14, 34], [34, 33], [33, 34], [23, 33], [24, 33]].forEach(([x, y]) => px(x, y, "#1c1f22")); // legs
+  [[1, 15], [1, 16], [2, 14], [2, 17], [46, 15], [46, 16], [45, 14], [45, 17]].forEach(([x, y]) => px(x, y, "#5a6168")); // handles
+  [[13, 33], [14, 34], [34, 33], [33, 34], [23, 33], [24, 33]].forEach(([x, y]) => px(x, y, "#5a6168")); // legs
   for (let x = 12; x < 37; x++) if ((x * 5) % 7 < 3) px(x, 35, x % 2 ? "#e0702a" : "#f2b33a", "flame"); // a little fire
-  const chunks = v.top.slice(0, 4).map((t) => potColour(t.k));
+  const chunks = v.total ? v.top.slice(0, 4).map((t) => potColour(t.k)) : ["#cfe6fb"]; // empty: just a few bubbles in the water
   [[11, 8], [19, 7], [28, 7], [36, 8], [15, 9], [32, 9]].forEach(([x, y], i) => { const c = chunks[i % Math.max(1, chunks.length)] || "#fff"; px(x, y, c, `bub b${i % 3}`); px(x + 1, y, c, `bub b${i % 3}`); });
   [[18, 4], [24, 2], [30, 4], [21, 0], [27, 1]].forEach(([x, y], i) => { px(x, y, "#ffffff", `steam s${i % 3}`); px(x + 1, y, "#ffffff", `steam s${i % 3}`); });
   return `<svg class="pot-svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${Math.round(w * H / W)}" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
@@ -77,7 +80,7 @@ function drawPot() {
     <div class="pot-stage">${cauldronSvg(v)}${pet ? `<button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 72)}<span class="pot-spoon" aria-hidden="true"></span></button>` : ""}</div>
     ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
     <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>
-    ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
+    ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip pot-chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
     ${v.doneToday ? `<p class="pot-done">You've added something today. Come back tomorrow!</p>`
       : `<div class="own-add"><div class="row" style="gap:8px"><input class="input grow" id="potAdd" placeholder="Add an ingredient: carrots, cheddar, cumin…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Add an ingredient to the pot">
           <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}

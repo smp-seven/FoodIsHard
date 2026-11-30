@@ -572,3 +572,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.26.1
 - The communal pot: soup colour comes from what each ingredient is (tomatoes red, spinach green, chickpeas beige…), falling back to its aisle; a curved highlight on the pot. Unusual additions always make the soup's name, however few.
 - Updates to a small extra.
+
+## 0.26.2
+- The communal pot: rounded, dithered shading with a curved glint (no flat grey block); an empty pot is blue water with a few bubbles, until the first ingredient goes in; handles and legs show in dark mode; the ingredient labels are centred.
