@@ -597,3 +597,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.28.2
 - Removed the description under the Retro mode switch in Settings.
+
+## 0.28.3
+- Updates to a small extra.

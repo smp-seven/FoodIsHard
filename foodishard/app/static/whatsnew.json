@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.28.3",
+   "notes": [
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.28.2",
    "notes": [
     "Tidier Retro mode setting."

@@ -2,7 +2,9 @@
 // To take it out: delete this file, its <script> line in index.html and "pet.js" in sw.js.
 (() => {
   const KEY = "fihPet", HOUR = 3600000;
-  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || null; } catch { return null; } };
+  const load = () => {
+    try { const p = JSON.parse(localStorage.getItem(KEY)) || null; if (p && p.kind === "strawberry" && p.name === "Bea") p.name = "Jammy"; return p; } catch { return null; } // renamed
+  };
   const save = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* fine */ } };
   const clamp = (n) => Math.max(0, Math.min(100, n));
   const RATE = { food: 4, fun: 3, clean: 2 }; // points lost per hour
@@ -13,7 +15,7 @@
     beetroot: { name: "Beetrice", what: "a beetroot", fill: "#a3324f", line: "#7a2238", leafy: true, body: "M62 24c22 0 36 16 36 38s-16 34-32 36l-4 10-4-10c-16-2-32-14-32-36s14-38 36-38z" },
     parsnip: { name: "Nip", what: "a parsnip", fill: "#efe0bb", line: "#c9b17e", leafy: true, body: "M32 30Q62 18 92 30Q88 62 65 104Q62 108 59 104Q36 62 32 30z" },
     radish: { name: "Rad", what: "a radish", fill: "#e0465a", line: "#b02d40", leafy: true, body: "M62 26c20 0 34 14 34 32s-14 30-28 34l-6 14-6-14c-14-4-28-16-28-34s14-32 34-32z" },
-    strawberry: { name: "Bea", what: "a strawberry", fill: "#e0384a", line: "#a8202f", leafy: true },
+    strawberry: { name: "Jammy", what: "a strawberry", fill: "#e0384a", line: "#a8202f", leafy: true },
     apple: { name: "Granny", what: "an apple", fill: "#d8453a", line: "#9c2a22", leafy: true },
     banana: { name: "Nana", what: "a banana", fill: "#f2d34a", line: "#b89520" },
     pear: { name: "Pearl", what: "a pear", fill: "#b5cc4e", line: "#7d9128", leafy: true },
