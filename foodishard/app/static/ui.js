@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.25.2"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.25.3"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -1049,8 +1049,9 @@ function openPicker(i, { emergency = false } = {}) {
   const own = list.filter((r) => r.own), themed = list.filter((r) => !r.own && fits(r)), rest = list.filter((r) => !r.own && !fits(r));
   openSheet(`<p class="eyebrow">${DOW_LONG[mondayIndex(date)]} ${date.getDate()}</p><h1 class="title" style="font-size:26px">${emergency ? "Something quick" : "Choose a dinner"}</h1>
     <p class="muted">Up to ${maxT} minutes suits this day.</p>${sheetSearch("Search dinners or ingredients")}
-    ${emergency ? "" : `<p class="section-label" data-group>Your meals</p><div class="list" style="margin-bottom:12px">${own.map(row).join("")}<button class="rrow" data-act="ownNew" data-i="${i}" data-text="add your own meal"><span class="grow"><b>${icon("plus", 16)} Add your own meal</b></span></button></div>`}
-    ${themed.length ? `<p class="section-label" data-group>${esc(theme.name)}</p><div class="list" style="margin-bottom:12px">${themed.map(row).join("")}</div><p class="section-label" data-group>Everything else</p>` : ""}
+    ${emergency ? "" : `<button class="section-label own-pick-head" data-group data-act="pickOwnToggle" aria-expanded="${!!app.pickOwnOpen}"><span>Your meals${own.length ? ` · ${own.length}` : ""}</span><span aria-hidden="true">${app.pickOwnOpen ? "▾" : "▸"}</span></button>
+      <div class="list own-pick ${app.pickOwnOpen ? "" : "collapsed"}" style="margin-bottom:12px">${own.map(row).join("")}<button class="rrow" data-act="ownNew" data-i="${i}" data-text="add your own meal"><span class="grow"><b>${icon("plus", 16)} Add your own meal</b></span></button></div>`}
+    ${themed.length ? `<p class="section-label" data-group>${esc(theme.name)}</p><div class="list" style="margin-bottom:12px">${themed.map(row).join("")}</div><p class="section-label" data-group>Everything else</p>` : emergency ? "" : `<p class="section-label" data-group>All dinners</p>`}
     <div class="list">${rest.map(row).join("")}</div><div class="empty" data-none hidden>Nothing matches that.</div>`);
 }
 
@@ -1738,6 +1739,11 @@ const ACTIONS = {
   eatingDouble: (d) => { setDouble(d.week, +d.i); openEating(d.week, +d.i, { keepScroll: true }); },
   shufflePool: () => openShufflePool(),
   poolAll: (d) => { send({ op: "settings", patch: { shuffleOff: d.v === "1" ? [] : app.recipes.filter((r) => !r.own).map((r) => r.id) } }); openShufflePool(); },
+  pickOwnToggle: (d, el) => { // fold "Your meals" away in the dinner picker (remembered while the app's open)
+    app.pickOwnOpen = !app.pickOwnOpen;
+    el.setAttribute("aria-expanded", app.pickOwnOpen); el.lastElementChild.textContent = app.pickOwnOpen ? "▾" : "▸";
+    const list = el.nextElementSibling; if (list) list.classList.toggle("collapsed", !app.pickOwnOpen);
+  },
   fam: (d) => { app.openFamilies.has(d.f) ? app.openFamilies.delete(d.f) : app.openFamilies.add(d.f); render(); },
   rfilter: (d) => { app.recipeFilter = d.f; render(); },
   pref: (d) => { send({ op: "pref", recipe: d.id, patch: { [d.f]: d.v === "1" } }); openRecipe(d.id, { keepScroll: true }); },
@@ -2925,6 +2931,7 @@ function onInput(e) {
   if (e.target.dataset.input === "sfilter") {
     const q = e.target.value.trim().toLowerCase(), body = $("#sheetBody");
     $$("[data-text]", body).forEach((el) => { el.hidden = !!q && !q.split(/\s+/).every((w) => el.dataset.text.includes(w)); });
+    body.classList.toggle("searching", !!q); // a search looks inside folded-away groups too
     $$(".list", body).forEach((l) => { const rows = $$("[data-text]", l); if (rows.length) l.hidden = rows.every((r) => r.hidden); });
     $$("[data-group]", body).forEach((h) => { let n = h.nextElementSibling; h.hidden = !!(n && n.classList.contains("list") && n.hidden); });
     const none = $("[data-none]", body); if (none) none.hidden = $$("[data-text]", body).some((r) => !r.hidden);

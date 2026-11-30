@@ -540,3 +540,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.25.2
 - Ingredients, from the second review: "check it's vegetarian" flags on gravy granules, barbecue sauce, frozen roast potatoes (duck or goose fat), refried beans (lard) and reduced-fat crème fraîche and soured cream (gelatine); the free-range flag on egg pastas, egg noodles and brioche. Nutrition corrected for Quorn mince (salt), smoked tofu, English mustard, nori, pearl barley and popcorn (UK carbs exclude fibre) and corn-and-wheat tortillas. Ghee and curry paste prices raised; artichoke hearts named as in brine.
+
+## 0.25.3
+- Choosing a dinner: "Your meals" is a folded group (with a count) above "All dinners". Tap to open; it stays the way you left it while the app's open. A search looks inside it too.
