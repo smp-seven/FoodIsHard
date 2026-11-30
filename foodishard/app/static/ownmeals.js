@@ -4,9 +4,37 @@
 // They're never picked by "Choose for me": that stays the app's own, balanced choice.
 
 const OWN_FAMILY = { id: "own", name: "Your meal", plural: "Your meals", another: "Another" };
-/** The unit a catalogue ingredient is measured in, for typing an amount. */
-function ownUnit(k) { const m = app.ing.items[k]; return m ? (m.u != null ? m.u : (m.pk && m.pk[1]) || "") : ""; }
-function ownUnitLabel(k) { const u = ownUnit(k); return { tin: "tins", "": "×" }[u] ?? u; }
+/** The unit an own meal's ingredient is counted in behind the scenes: the pack's unit, so it can be priced
+    (cupboard and spice-rack things keep their spoon, like in the app's recipes). */
+function ownUnit(k) { const m = app.ing.items[k]; if (!m) return ""; return m.c ? (m.u != null ? m.u : (m.pk && m.pk[1]) || "") : (m.pk ? m.pk[1] || "" : m.u || ""); }
+const UNIT_NAMES = { "": "each", g: "g", kg: "kg", ml: "ml", l: "litres", tsp: "tsp", tbsp: "tbsp", tin: "tins", slices: "slices" };
+/** Grams in one of a unit, for this ingredient (0 if we can't tell). Spoons of a liquid count as 5 and 15 ml. */
+function gramsPer(k, u) {
+  const m = app.ing.items[k] || {}, g = +m.g || 0;
+  switch (u) {
+    case "g": case "ml": return 1;
+    case "kg": case "l": return 1000;
+    case "tsp": return m.u === "tsp" ? g : m.u === "tbsp" ? g / 3 : 5;
+    case "tbsp": return m.u === "tbsp" ? g : m.u === "tsp" ? g * 3 : 15;
+    default: return g; // each, tins, slices
+  }
+}
+/** The units you can type an amount in, the usual one first. */
+function ownUnits(k) {
+  const m = app.ing.items[k] || {}, base = ownUnit(k), out = [base];
+  const add = (...us) => us.forEach((u) => { if (!out.includes(u) && gramsPer(k, u)) out.push(u); });
+  if (base === "ml") add("l", "tsp", "tbsp");
+  else if (base === "tsp" || base === "tbsp" || m.c) add("tsp", "tbsp", "g");
+  else add("g", "kg");
+  if (base === "g") add("kg");
+  return out;
+}
+/** An amount in one unit, in another (null if it can't be converted). */
+function convertQty(k, q, from, to) {
+  if ((from || "") === (to || "")) return q;
+  const a = gramsPer(k, from || ""), b = gramsPer(k, to || "");
+  return a && b ? (q * a) / b : null;
+}
 /** A catalogue ingredient for a typed name, allowing for plurals ("onion" → Onions). */
 function ownMatch(name) {
   const n = String(name || "").trim();
@@ -23,8 +51,8 @@ function ownRecipes() {
     const ingredients = m.items.map((x) => {
       if (x.k != null) {
         if (!app.ing.items[x.k]) return null; // no longer in the catalogue
-        const u = ownUnit(x.k);
-        return { k: x.k, q: x.q != null ? x.q / serves : null, ...(u ? { u } : {}) };
+        const u = ownUnit(x.k), q = x.q != null ? convertQty(x.k, x.q, x.u || u, u) : null;
+        return { k: x.k, q: q != null ? q / serves : null, ...(u ? { u } : {}) };
       }
       const k = ownTextKey(x.t), known = ownMatch(x.t), was = app.ownIng[k];
       const amounts = [...new Set([...(was ? was.amounts : []), x.a].filter(Boolean))];
@@ -73,7 +101,7 @@ function ownDraftFrom(form) { // keep what's been typed when the panel redraws
   const d = app.ownDraft; if (!d || !form) return;
   const v = (n) => { const el = form.elements[n]; return el ? el.value : ""; };
   d.name = v("name"); d.serves = v("serves"); d.time = v("time"); d.notes = v("notes");
-  d.items.forEach((x, i) => { if (x.k != null) x.q = v("q" + i); else x.a = v("a" + i); });
+  d.items.forEach((x, i) => { if (x.k != null) { x.q = v("q" + i); if (form.elements["u" + i]) x.u = v("u" + i); } else x.a = v("a" + i); });
 }
 function openOwnEditor() {
   const d = app.ownDraft;
@@ -81,7 +109,9 @@ function openOwnEditor() {
     const del = `<button type="button" class="btn sm ghost" data-act="ownDel" data-n="${i}" aria-label="Remove">✕</button>`;
     if (x.k != null) {
       const m = ingMeta(x.k);
-      return `<li class="own-row"><span class="grow">${esc(m.n)}</span><input class="input own-q" name="q${i}" inputmode="decimal" value="${esc(x.q ?? "")}" placeholder="${m.c ? "to taste" : "how much"}" aria-label="Amount of ${esc(m.n)}"><span class="small muted own-u">${esc(ownUnitLabel(x.k))}</span>${del}</li>`;
+      const units = ownUnits(x.k), cur = x.u != null && units.includes(x.u) ? x.u : units[0];
+      return `<li class="own-row"><span class="grow">${esc(m.n)}</span><input class="input own-q" name="q${i}" inputmode="decimal" value="${esc(x.q ?? "")}" placeholder="${m.c ? "to taste" : "amount"}" aria-label="Amount of ${esc(m.n)}">
+        ${units.length > 1 ? `<select class="input own-u" name="u${i}" aria-label="Unit">${units.map((u) => `<option value="${u}"${u === cur ? " selected" : ""}>${UNIT_NAMES[u] ?? u}</option>`).join("")}</select>` : `<span class="small muted own-u">${UNIT_NAMES[cur] ?? cur}</span>`}${del}</li>`;
     }
     return `<li class="own-row"><span class="grow">${esc(x.t)}<br><span class="small muted">Not priced</span></span><input class="input own-a" name="a${i}" maxlength="30" value="${esc(x.a || "")}" placeholder="e.g. 1 pack" aria-label="Amount of ${esc(x.t)}">${del}</li>`;
   }).join("");
@@ -91,11 +121,11 @@ function openOwnEditor() {
       <div class="row" style="gap:10px">
         <label class="stack grow" style="gap:4px"><b>Serves</b><input class="input" name="serves" type="number" min="1" max="20" inputmode="numeric" value="${esc(d.serves)}"></label>
         <label class="stack grow" style="gap:4px"><b>Minutes</b><input class="input" name="time" type="number" min="1" max="600" inputmode="numeric" value="${esc(d.time)}" placeholder="30"></label></div>
-      <div><b>Ingredients</b> <span class="small muted">for all ${esc(d.serves || "")} portions</span>
+      <div><b>Ingredients</b> <span class="small muted">for the whole recipe</span>
         <ul class="ing-list own-list">${rows || `<li class="muted small">None yet</li>`}</ul>
-        <div class="row" style="gap:8px"><input class="input grow" id="ownAdd" list="ownCat" placeholder="Add: onions, chopped tomatoes, lasagne sheets…" autocomplete="off" aria-label="Add an ingredient">
+        <div class="own-add"><div class="row" style="gap:8px"><input class="input grow" id="ownAdd" placeholder="Add: onions, chopped tomatoes, lasagne sheets…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Add an ingredient" aria-controls="ownSug" aria-autocomplete="list">
           <button type="button" class="btn" data-act="ownAddIng">Add</button></div>
-        <datalist id="ownCat">${Object.values(app.ing.items).map((m) => `<option value="${esc(m.n)}">`).join("")}</datalist>
+          <div id="ownSug" class="own-sug" role="listbox" hidden></div></div>
         <p class="small muted" style="margin:6px 0 0">Pick from the list to get a price and allergy checks. Anything else, like meat or a particular brand, goes on your list under Other.</p></div>
       <label class="stack" style="gap:4px"><b>Method</b> <span class="small muted">Optional. One step per line.</span><textarea class="input" name="notes" rows="4" maxlength="3000">${esc(d.notes || "")}</textarea></label>
       <button class="btn lg primary">Save</button>
@@ -109,23 +139,69 @@ function startOwnEditor(id, pickDay = null) {
     : { id: null, name: "", serves: Math.max(1, Math.round(household().factor || 4)), time: "", notes: "", items: [], pickDay };
   openOwnEditor();
 }
-function ownAddFromBox() {
-  const box = $("#ownAdd"), name = box ? box.value.trim() : "";
-  if (!name) return false;
-  ownDraftFrom(box.form);
+// ---- Picking an ingredient: suggestions as you type, forgiving typos ----
+const lev = (a, b) => { // how many letters apart two words are
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? d[i - 2][j - 2] + 1 : Infinity); // swapped letters count once
+  return d[a.length][b.length];
+};
+/** Catalogue matches for what's typed, best first. close: a near miss (a typo), not a real match. */
+function ownSuggest(text) {
+  const n = String(text || "").toLowerCase().trim().replace(/\s+/g, " ");
+  if (n.length < 2) return [];
+  const out = [], entries = Object.entries(app.ing.items);
+  for (const [k, m] of entries) {
+    const name = m.n.toLowerCase(), words = name.split(/[^a-z]+/).filter(Boolean);
+    const s = name.startsWith(n) ? 0 : words.some((w) => w.startsWith(n)) ? 1 : name.includes(n) ? 2 : null;
+    if (s != null) out.push({ k, n: m.n, s, close: false });
+  }
+  if (!out.length && n.length >= 4) for (const [k, m] of entries) { // nothing matches: a typo? compare with each word's start
+    const words = m.n.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const d = Math.min(...words.map((w) => Math.min(lev(w.slice(0, n.length), n), lev(w.slice(0, n.length + 1), n), lev(w, n))));
+    if (d <= (n.length >= 7 ? 2 : 1)) out.push({ k, n: m.n, s: 3 + d, close: true });
+  }
+  return out.sort((a, b) => a.s - b.s || a.n.length - b.n.length || a.n.localeCompare(b.n)).slice(0, 7);
+}
+function ownShowSuggestions() {
+  const box = $("#ownAdd"), sug = $("#ownSug"); if (!box || !sug) return;
+  const text = box.value.trim(), list = ownSuggest(text);
+  if (!text) { sug.hidden = true; sug.innerHTML = ""; return; }
+  const aisle = (k) => (app.ing.aisles.find((a) => a.id === app.ing.items[k].a) || {}).name || "";
+  sug.innerHTML = `${list.length && list[0].close ? `<p class="small muted own-sug-note">Did you mean…</p>` : ""}${list.map((x) => `<button type="button" class="own-sug-row" role="option" data-act="ownPick" data-k="${x.k}"><b>${esc(x.n)}</b><span class="small muted">${esc(aisle(x.k))}</span></button>`).join("")}
+    <button type="button" class="own-sug-row own-sug-typed" role="option" data-act="ownPick" data-k=""><span>Add "<b>${esc(text.slice(0, 60))}</b>" as typed</span><span class="small muted">Not priced</span></button>`;
+  sug.hidden = false;
+}
+function ownAddItem(k, text) {
+  const box = $("#ownAdd"); if (box) ownDraftFrom(box.form);
   const d = app.ownDraft;
-  if (d.items.length >= 40) { toast("That's the most ingredients a meal can have"); return true; }
-  const k = ownMatch(name);
+  if (d.items.length >= 40) { toast("That's the most ingredients a meal can have"); return; }
   if (k) { if (!d.items.some((x) => x.k === k)) d.items.push({ k, q: "" }); }
-  else d.items.push({ t: name.slice(0, 60), a: "" });
+  else if (text) d.items.push({ t: (text.charAt(0).toUpperCase() + text.slice(1)).slice(0, 60), a: "" }); // "lasagne sheets" → "Lasagne sheets"
   openOwnEditor(); setTimeout(() => { const b = $("#ownAdd"); if (b) b.focus(); }, 30);
+}
+/** Enter or Add: an exact or obvious match is added; a near miss waits for you to pick; anything else is added as typed. */
+function ownAddFromBox() {
+  const box = $("#ownAdd"), text = box ? box.value.trim() : "";
+  if (!text) return false;
+  const exact = ownMatch(text), list = ownSuggest(text);
+  if (exact) ownAddItem(exact);
+  else if (list.length && !list[0].close && list.length === 1) ownAddItem(list[0].k);
+  else if (list.length) { ownShowSuggestions(); const s = $("#ownSug"); if (s) { s.classList.remove("nudge"); void s.offsetWidth; s.classList.add("nudge"); } }
+  else ownAddItem(null, text);
   return true;
 }
+document.addEventListener("input", (e) => { if (e.target.id === "ownAdd") ownShowSuggestions(); });
+document.addEventListener("focusout", (e) => { if (e.target.id === "ownAdd") setTimeout(() => { const s = $("#ownSug"); if (s && !s.contains(document.activeElement)) s.hidden = true; }, 200); });
+document.addEventListener("focusin", (e) => { if (e.target.id === "ownAdd" && e.target.value.trim()) ownShowSuggestions(); });
 
 Object.assign(ACTIONS, {
   ownNew: (d) => startOwnEditor(null, d.i != null && d.i !== "" ? +d.i : null),
   ownEdit: (d) => startOwnEditor(d.id),
   ownAddIng: () => ownAddFromBox(),
+  ownPick: (d) => { const box = $("#ownAdd"); ownAddItem(d.k || null, d.k ? null : box ? box.value.trim() : ""); },
   ownDel: (d, el) => { ownDraftFrom(el.form); app.ownDraft.items.splice(+d.n, 1); openOwnEditor(); },
   ownDelete: async (d) => {
     const m = (app.state.ownMeals || []).find((x) => x.id === d.id); if (!m) return;
@@ -142,7 +218,8 @@ globalThis.FORMS = Object.assign(globalThis.FORMS || {}, {
       id: d.id || "own-" + (uid() + uid()).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16).padEnd(6, "0"),
       name: d.name.trim().slice(0, 80), serves: Math.min(20, Math.max(1, Math.round(num(d.serves) || 1))),
       ...(num(d.time) ? { time: Math.min(600, Math.round(num(d.time))) } : {}), ...(d.notes.trim() ? { notes: d.notes.trim().slice(0, 3000) } : {}),
-      items: d.items.map((x) => (x.k != null ? { k: x.k, ...(num(x.q) ? { q: Math.min(100000, num(x.q)) } : {}) } : { t: x.t, ...(x.a && x.a.trim() ? { a: x.a.trim().slice(0, 30) } : {}) })),
+      items: d.items.map((x) => (x.k != null ? { k: x.k, ...(num(x.q) ? { q: Math.min(100000, num(x.q)) } : {}), ...(x.u != null && x.u !== ownUnit(x.k) && ownUnits(x.k).includes(x.u) ? { u: x.u } : {}) }
+        : { t: x.t, ...(x.a && x.a.trim() ? { a: x.a.trim().slice(0, 30) } : {}) })),
     };
     if (!item.name) return toast("Give it a name");
     if (!FoodIsHardOps.ownMealOk(item)) return toast("Something in that meal doesn't look right");

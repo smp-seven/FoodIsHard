@@ -18,12 +18,13 @@ function ownMealOk(m) {
     && (m.time == null || (Number.isInteger(m.time) && m.time >= 1 && m.time <= 600)) && str(m.notes, 3000)
     && Array.isArray(m.items) && m.items.length <= MAX_OWN_ITEMS && m.items.every((x) => x && typeof x === "object" && !Array.isArray(x) && (
       x.k != null ? typeof x.k === "string" && /^[a-z0-9_]{1,40}$/.test(x.k) && (x.q == null || (typeof x.q === "number" && isFinite(x.q) && x.q > 0 && x.q <= 100000)) && x.t == null
+        && (x.u == null || ["", "g", "kg", "ml", "l", "tsp", "tbsp", "tin", "slices"].includes(x.u))
         : str(x.t, 60, true) && str(x.a, 30)));
 }
 /** Just the fields an own meal has (anything else is dropped). */
 function cleanOwnMeal(m) {
   return { id: m.id, name: m.name.trim(), serves: m.serves, ...(m.time ? { time: m.time } : {}), ...(m.notes ? { notes: m.notes } : {}),
-    items: m.items.map((x) => (x.k != null ? { k: x.k, ...(x.q != null ? { q: x.q } : {}) } : { t: x.t.trim(), ...(x.a ? { a: x.a } : {}) })) };
+    items: m.items.map((x) => (x.k != null ? { k: x.k, ...(x.q != null ? { q: x.q } : {}), ...(x.u != null ? { u: x.u } : {}) } : { t: x.t.trim(), ...(x.a ? { a: x.a } : {}) })) };
 }
 const CAL_REPLACED = "the calendar was replaced on another phone, so this event wasn't saved";
 /* eslint-disable no-unused-vars */

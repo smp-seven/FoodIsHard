@@ -519,3 +519,13 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .own-row .own-q { width: 76px; min-height: 40px; }
 .own-row .own-a { width: 110px; min-height: 40px; }
 .own-row .own-u { min-width: 30px; }
+.own-row select.own-u { width: auto; min-width: 70px; min-height: 40px; padding-right: 26px; }
+.own-add { position: relative; }
+.own-sug { margin-top: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, .08); }
+.own-sug-note { margin: 0; padding: 8px 14px 0; }
+.own-sug-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; padding: 11px 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.own-sug-row:first-child, .own-sug-note + .own-sug-row { border-top: 0; }
+.own-sug-row:hover, .own-sug-row:focus-visible { background: var(--sunk); }
+.own-sug-typed { color: var(--muted); }
+.own-sug.nudge { animation: own-nudge .3s; }
+@keyframes own-nudge { 30% { transform: translateX(-4px); } 70% { transform: translateX(4px); } }

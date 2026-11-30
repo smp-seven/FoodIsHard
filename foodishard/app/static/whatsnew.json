@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.23.2",
+   "notes": [
+    "Your meals: suggestions appear as you type an ingredient (\"oni\" shows Onions, Red onions…), and typos are spotted (\"Did you mean…\"). Amounts can be in the unit you like: 300 g of onions, 0.2 kg of cheddar."
+   ]
+  },
+  {
    "version": "0.23.1",
    "notes": [
     "Recipes: searching is much quicker, and the keyboard stays put while you type."

@@ -515,3 +515,7 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.23.1
 - Recipes search: typing redraws only the results under the box, not the whole screen (which rebuilt the box under your finger), and each recipe's row is worked out once, reused until something changes, and prepared in the background when Recipes opens. On a phone-speed CPU a keystroke went from about 130 ms to about 3–9 ms.
+
+## 0.23.2
+- Your meals: a suggestions list under the ingredient box as you type (catalogue matches with their aisle, plus "Add … as typed"). When nothing matches, near misses are offered as "Did you mean…" (swapped letters count as one slip), and Enter waits for a pick rather than adding the typo.
+- Your meals: "Amount" with a choice of unit where it can be converted (each / g / kg, g / kg, ml / litres / spoons, spoons / g), using each ingredient's weight. Amounts are converted to the pack's unit behind the scenes, so they're priced and listed properly. Typed-in items start with a capital letter.
