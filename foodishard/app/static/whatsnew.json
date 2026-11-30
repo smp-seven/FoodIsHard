@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.22.10",
+   "notes": [
+    "Test version: a Force update button at the bottom of Settings fetches the newest version without clearing your data."
+   ]
+  },
+  {
    "version": "0.22.9",
    "notes": [
     "Life is hard: the fridge door is put away for now, so it's back to the Routines | Calendar switch."

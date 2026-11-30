@@ -504,3 +504,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.22.9 (staging only)
 - The fridge door mockup is benched on its own branch (`fridge-door`); Life is hard is back to the Routines | Calendar switch, as released in 0.22.7.
+
+## 0.22.10
+- Test version only: a "Force update" button at the bottom of Settings clears the cached app and service worker and reloads, keeping saved data (sign-in, settings, calendar code). Clearing site data instead also removes the calendar code. Hidden on the live app.

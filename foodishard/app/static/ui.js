@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.22.9"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.22.10"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -735,7 +735,9 @@ function viewSettings() {
     <div class="list"><button class="rrow" data-act="about"><span class="grow"><b>About FoodIsHard, your data and safety</b><br><span class="small muted">Includes notes on allergies and babies</span></span><span class="muted">›</span></button></div>
     <p class="section-label">Your account and data</p>
     <div class="list"><button class="rrow" data-act="accountData" style="padding:13px 16px"><span class="grow"><b>Manage</b><br><span class="small muted">Backups${app.host === "Cloudflare" ? ", sign out, delete account" : ""}</span></span><span class="muted" aria-hidden="true">›</span></button></div>
-    <p class="small muted" style="text-align:center;margin-top:24px">${app.mode === "live" ? `Synced through ${esc(app.host || "Home Assistant")}${app.user ? ` · signed in as ${esc(app.user)}` : ""}` : app.mode === "preview" ? "Previewing as a new household: nothing is saved" : "Preview: saved on this device only"} · <span class="fih-ver">FoodIsHard ${APP_VERSION}</span></p>`;
+    <p class="small muted" style="text-align:center;margin-top:24px">${app.mode === "live" ? `Synced through ${esc(app.host || "Home Assistant")}${app.user ? ` · signed in as ${esc(app.user)}` : ""}` : app.mode === "preview" ? "Previewing as a new household: nothing is saved" : "Preview: saved on this device only"} · <span class="fih-ver">FoodIsHard ${APP_VERSION}</span></p>
+    ${app.staging ? `<div style="text-align:center;margin-top:10px"><button class="btn sm" data-act="forceUpdate">${icon("refresh", 16)}Force update</button>
+      <p class="small muted" style="margin:6px 0 0">Test version only. Fetches the newest version without clearing your data, so there's no need to clear cookies or site data (that also locks the calendar).</p></div>` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -2389,6 +2391,9 @@ async function checkBehind(reg) {
     }, 60000);
   } catch { /* offline: try again next time */ }
 }
+// Staging: throw away the cached app and service worker and load the newest, keeping saved data (sign-in, settings,
+// the calendar code). What people used to do by clearing site data, which also wiped the calendar code.
+ACTIONS.forceUpdate = async () => { if (await askConfirm("Fetch the newest test version now? Your data and calendar code stay as they are.", { ok: "Force update" })) { try { sessionStorage.setItem("fihJustUpdated", "1"); } catch { /* fine */ } hardReset(); } };
 async function hardReset() {
   app.updating = true;
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch { /* fine */ }
