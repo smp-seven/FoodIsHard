@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.23.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.23.1"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -600,9 +600,20 @@ function dockShop() {
 }
 
 // ----- Recipes -----
+// Each recipe's row is worked out once and reused until something changes (the data, the recipes or the
+// household), so searching stays quick as the list grows.
+let rowMemo = { state: null, recipes: null, rows: new Map() };
 function viewRecipes() {
+  const f = app.recipeFilter, chip = (id, label) => `<button class="chip ${f === id ? "on" : ""}" data-act="rfilter" data-f="${id}">${label}</button>`;
+  return `${header(`${app.recipes.length} dinners`, "Recipes", settingsButton())}
+    <label class="search" style="margin-bottom:10px">${icon("search", 18)}<input type="search" placeholder="Search lentils, curry, quick…" aria-label="Search recipes" value="${esc(app.recipeQuery)}" data-input="rsearch"></label>
+    <div class="chips" style="margin-bottom:12px">${chip("all", "All")}${chip("quick", "Quick")}${chip("fav", "Favourites")}${chip("hidden", "Hidden")}</div>
+    <div class="stack" id="recipeResults">${recipeResults()}</div>`;
+}
+/** The list under the search box: redrawn on its own as you type, so the box (and your keyboard) stay put. */
+function recipeResults() {
   const q = app.recipeQuery.trim().toLowerCase(), f = app.recipeFilter;
-  const { factor } = household();
+  if (rowMemo.state !== app.state || rowMemo.recipes !== app.recipes) rowMemo = { state: app.state, recipes: app.recipes, rows: new Map() };
   const match = (r) => {
     const p = prefsFor(r.id), off = p.ban || blockedBy(r).length;
     if (f === "hidden") return off;
@@ -613,7 +624,12 @@ function viewRecipes() {
     return true;
   };
   const list = app.recipes.filter(match);
-  const row = (r) => {
+  const row = (r) => rowMemo.rows.get(r.id) || (rowMemo.rows.set(r.id, rowHtml(r)), rowMemo.rows.get(r.id));
+  if (!rowMemo.warming) { // get every row ready while the phone is idle, so even the first search is quick
+    const memo = rowMemo; memo.warming = true;
+    (globalThis.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(() => { if (rowMemo === memo) app.recipes.forEach(row); });
+  }
+  const rowHtml = (r) => {
     const p = prefsFor(r.id), blocked = blockedBy(r);
     return `<button class="rrow ${p.ban || blocked.length ? "off" : ""}" data-act="recipe" data-id="${r.id}"><span class="grow"><b>${esc(r.name)}</b><br>
       <span class="small muted">${r.own ? `Your meal · ${r.time} min · ${money(recipeCost(r))} a portion${unpricedText(ownUnpriced(r))}` : `${r.time} min (${r.hands || r.time} hands-on) · ${money(recipeCost(r))} a portion · ${Math.round(nutritionPerPortion(r).kcal).toLocaleString("en-GB")} kcal`}</span>
@@ -640,11 +656,7 @@ function viewRecipes() {
       sections.push(`<section class="list"><button class="fam-head" data-act="fam" data-f="_em" aria-expanded="${open}"><span class="h2">Emergency · 15 min</span><span class="small muted">${em.length} ${open ? "▾" : "▸"}</span></button>${open ? em.map(row).join("") : ""}</section>`);
     }
   }
-  const chip = (id, label) => `<button class="chip ${f === id ? "on" : ""}" data-act="rfilter" data-f="${id}">${label}</button>`;
-  return `${header(`${app.recipes.length} dinners`, "Recipes", settingsButton())}
-    <label class="search" style="margin-bottom:10px">${icon("search", 18)}<input type="search" placeholder="Search lentils, curry, quick…" aria-label="Search recipes" value="${esc(app.recipeQuery)}" data-input="rsearch"></label>
-    <div class="chips" style="margin-bottom:12px">${chip("all", "All")}${chip("quick", "Quick")}${chip("fav", "Favourites")}${chip("hidden", "Hidden")}</div>
-    <div class="stack">${sections.join("")}</div>`;
+  return sections.join("");
 }
 
 // ----- Settings -----
@@ -2873,7 +2885,7 @@ function onInput(e) {
   if (e.target.dataset.input === "rsearch") {
     app.recipeQuery = e.target.value;
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { const pos = e.target.selectionStart; render(); const s = $("[data-input=rsearch]"); if (s) { s.focus(); s.setSelectionRange(pos, pos); } }, 150);
+    searchTimer = setTimeout(() => { const box = $("#recipeResults"); if (box) box.innerHTML = recipeResults(); else render(); }, 60);
   }
 }
 

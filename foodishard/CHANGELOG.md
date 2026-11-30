@@ -512,3 +512,6 @@ Changes from an independent review of the calendar's encryption.
 - Your meals: add your own dinners (Recipes → Your meals, or "Add your own meal" when choosing a day's dinner). Name, serves, minutes, ingredients and an optional method (one step per line).
 - Ingredients picked from the catalogue are priced (with the usual shop multipliers and ONS inflation), scaled to your portions, sorted into aisles and checked for allergies and dislikes. Typed-in ingredients (meat, a particular brand…) go on the shopping list under Other with their amounts as written, marked "Not priced".
 - Your own meals are never chosen by "Choose for me" or "Another". Little ones get the general tips for their stage. Deleting a meal takes it off any day it was planned. Up to 100 meals of up to 40 ingredients; checked on the server and when importing a backup.
+
+## 0.23.1
+- Recipes search: typing redraws only the results under the box, not the whole screen (which rebuilt the box under your finger), and each recipe's row is worked out once, reused until something changes, and prepared in the background when Recipes opens. On a phone-speed CPU a keystroke went from about 130 ms to about 3–9 ms.

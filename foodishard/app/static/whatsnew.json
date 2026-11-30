@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.23.1",
+   "notes": [
+    "Recipes: searching is much quicker, and the keyboard stays put while you type."
+   ]
+  },
+  {
    "version": "0.23.0",
    "notes": [
     "New: add your own meals. Pick ingredients from the list to get prices and allergy checks, or type anything else in. They go on your shopping list like any other dinner. Find them at the top of Recipes, or when choosing a dinner for a day."
