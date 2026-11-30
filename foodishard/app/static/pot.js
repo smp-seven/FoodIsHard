@@ -76,8 +76,10 @@ function potEntry(quiet) {
   if (app.mode !== "live") return "";
   if (!quiet) setTimeout(potRefreshEntry, 0);
   const v = app.pot || { top: [], total: 0 };
-  return `<button class="pot-entry" data-act="potOpen" aria-label="The communal pot"><span class="pot-mini">${cauldronSvg({ top: v.top, total: v.total, week: "" }, 58)}</span>
-    <span class="grow"><b>The communal pot</b><br><span class="small muted">${app.pot ? `${app.pot.total} thing${app.pot.total === 1 ? "" : "s"} in this week's pot` : "Everyone's soup, one ingredient a day"}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
+  // the same card as the shopping list's just above it, so the two line up
+  return `<button class="card row pot-entry" data-act="potOpen" aria-label="The communal pot"><span class="icon-btn on pot-box" style="border-radius:14px">${cauldronSvg({ top: v.top, total: v.total, week: "" }, 38)}</span>
+    <span class="grow"><b>The communal pot</b><br><span class="small muted">${app.pot ? `${app.pot.total} thing${app.pot.total === 1 ? "" : "s"} in this week's pot` : "Everyone's soup, one ingredient a day"}</span></span>
+    <span style="color:var(--accent);font-weight:700">Open</span></button>`;
 }
 
 let potSay = "";

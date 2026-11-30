@@ -589,3 +589,8 @@ Changes from an independent review of the calendar's encryption.
 ## 0.28.0
 - Retro mode (Settings → Appearance, stored per phone, off by default): the colour pixel icons, FoodIsHard's own pixel font ("FIH Pixel", 126 characters, built by tools/pixel_font.py into a 3 KB woff), square corners, hard pixel shadows and pressed-in buttons, and slightly smaller big headings so they fit. Off, the classic line icons and fonts are back. The communal pot stays pixel art either way.
 - Pixel icons: a rounder cog and a round magnifying glass.
+
+## 0.28.1
+- Retro mode restyled from 8-bit to 16-bit: a bold version of the pixel font (strokes widened one pixel, gaps kept open) for headings, buttons and labels, with soft drop shadows; bevelled panels lit from above; glossy buttons with a shine band that press down; gently rounded corners; soft shadows instead of hard black ones; a faint checked background; bevelled nav bar and sheets.
+- Retro mode: a pixel version of the logo (the smiling bowl, steam and drop on its green tile). Small details in pixel icons (faces, keyholes, steam) now sit flat on the shape underneath.
+- The communal pot's tile on Tonight is the same card as the shopping list's (same width, icon box and "Open").

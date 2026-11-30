@@ -3,6 +3,13 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.28.1",
+   "notes": [
+    "Retro mode: a softer 16-bit look, with bold pixel headings, glossy buttons, bevelled panels and a pixel logo.",
+    "The communal pot's tile now matches the shopping list's."
+   ]
+  },
+  {
    "version": "0.28.0",
    "notes": [
     "New: Retro mode (Settings → Appearance). Pixel icons, a pixel font and chunky 16-bit styling, just on your phone. Off, the app looks as it always has."

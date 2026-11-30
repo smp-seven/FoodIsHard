@@ -89,9 +89,11 @@ const ICONS = {
 // Colour pixel-art icons, in the communal pot's style. Each is a 16 x 16 map of colours: lower-case letters are
 // shapes (they get a dark outline, a shaded lower-right and a lit upper-left), capitals are small details on top.
 const ICON_COLOURS = { k: "#3d443d", s: "#aaa598", w: "#f6f1e7", e: "#e2dacb", r: "#c0582e", o: "#e39a55", y: "#e3bf5c", g: "#3f8a5e", t: "#2f6b4f",
-  b: "#5d8fb5", l: "#d3e6ee", n: "#a7774a", f: "#efc7a3", p: "#e7a1a8", K: "#1f2420", W: "#ffffff", Y: "#f0cf6a", O: "#e8853a", N: "#6e4523", G: "#8fd0a6", R: "#b8462a", P: "#eaa3a3", B: "#3c6e9a" };
+  b: "#5d8fb5", l: "#d3e6ee", n: "#a7774a", f: "#efc7a3", p: "#e7a1a8", K: "#1f2420", W: "#ffffff", Y: "#f0cf6a", O: "#e8853a", N: "#6e4523", G: "#8fd0a6", R: "#b8462a", P: "#eaa3a3", B: "#7fb6dd", E: "#e9e2cf" };
 const ICON_INK = "#1f2420"; // outlines in the app's own ink colour
 const COLOUR_ICONS = {
+  // the FoodIsHard logo (20 x 20): the smiling bowl, steaming, on its green tile
+  logo: ["....................", "...tttttttttttttt...", "..tttttttttttttttt..", ".tttttEtttEtttEtttt.", ".ttttEtttEtttEttttt.", ".ttttEtttEtttEttttt.", ".tttttEtttEtttEtttt.", ".tttttEtttEtttEtttt.", ".tttttttttttttttttt.", ".ttoooooooooooooott.", ".ttwwwwwwwwwwwwBwtt.", ".ttwwwwKwwwwKwBBwtt.", ".ttwwPwwKwwKwwPwwtt.", ".tttwwwwwKKwwwwwttt.", ".ttttwwwwwwwwwwtttt.", ".tttttwwwwwwwwttttt.", ".ttttttwwwwwwtttttt.", "..tttttttttttttttt..", "...tttttttttttttt...", "...................."],
   pot: ["................", ".......W..W.....", "......W..W......", ".......W..W.....", "................", "...oooooooooo...", "..kkkkkkkkkkkk..", ".kkkkkkkkkkkkkk.", "..kkkkkkkkkkkk..", "..kkkkkkkkkkkk..", "...kkkkkkkkkk...", "....kkkkkkkk....", ".....kkkkkk.....", "................", "....Y.O..O.Y....", "................"],
   calendar: ["................", "....K......K....", "..rrrrrrrrrrrr..", "..rrrrrrrrrrrr..", "..wwwwwwwwwwww..", "..wKKwKKwKKwww..", "..wwwwwwwwwwww..", "..wKKwKKwKKwKw..", "..wwwwwwwwwwww..", "..wKKwKKwwwwww..", "..wwwwwwwwwwww..", "..wwwwwwwwwwww..", "................", "................", "................", "................"],
   basket: ["................", ".....gg..oo.....", "....gggg.ooo....", "...gggggggooo...", ".nnnnnnnnnnnnnn.", ".nnnnnnnnnnnnnn.", "..nNnnNnnNnnNn..", "..nnnnnnnnnnnn..", "..nNnnNnnNnnNn..", "...nnnnnnnnnn...", "...nnnnnnnnnn...", "................", "................", "................", "................", "................"],
@@ -132,26 +134,27 @@ const COLOUR_ICONS = {
 function retroOn() { try { return localStorage.getItem("fihRetro") === "1"; } catch { return false; } }
 try { document.documentElement.classList.toggle("retro", retroOn()); } catch { /* fine */ }
 const mixHex = (hex, to, amt) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - amt) + to * amt).toString(16).padStart(2, "0")).join("");
-const iconMemo = new Map();
+const iconMemo = new Map(); // drawn once per name and size
 /** Draw a colour icon: shapes get the outline, a shaded lower-right edge and a lit upper-left one; capitals are details. */
 function colourIcon(name, size) {
   const key = name + "|" + size; if (iconMemo.has(key)) return iconMemo.get(key);
-  const m = COLOUR_ICONS[name], at = (x, y) => (y >= 0 && y < 16 && x >= 0 && x < 16 ? m[y][x] : "."), low = (c) => c >= "a" && c <= "z";
+  const m = COLOUR_ICONS[name], N = m.length, at = (x, y) => (y >= 0 && y < N && x >= 0 && x < N ? m[y][x] : "."), low = (c) => c >= "a" && c <= "z";
   let r = "";
-  for (let y = 0; y < 16; y++) {
+  for (let y = 0; y < N; y++) {
     const row = [];
-    for (let x = 0; x < 16; x++) {
+    for (let x = 0; x < N; x++) {
       const c = at(x, y);
       if (c === ".") { row.push([at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)].some(low) ? ICON_INK : null); continue; }
       const base = ICON_COLOURS[c] || ICON_INK;
       if (!low(c)) { row.push(base); continue; }
-      const tone = at(x + 1, y) !== c || at(x, y + 1) !== c ? 0 : at(x - 1, y) !== c || at(x, y - 1) !== c ? 2 : 1;
+      const same = (n) => n === c || (n >= "A" && n <= "Z"); // details sit on top of a shape, they don't edge it
+      const tone = !same(at(x + 1, y)) || !same(at(x, y + 1)) ? 0 : !same(at(x - 1, y)) || !same(at(x, y - 1)) ? 2 : 1;
       // charcoal parts follow the theme (lighter in dark mode, set in style.css), everything else is fixed
       row.push(c === "k" ? `var(--pk${tone},${tone === 0 ? mixHex(base, 0, 0.22) : tone === 2 ? mixHex(base, 255, 0.28) : base})` : tone === 0 ? mixHex(base, 0, 0.22) : tone === 2 ? mixHex(base, 255, 0.28) : base);
     }
-    for (let x = 0; x < 16;) { const c = row[x]; if (!c) { x++; continue; } let n = 1; while (row[x + n] === c) n++; r += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`; x += n; }
+    for (let x = 0; x < N;) { const c = row[x]; if (!c) { x++; continue; } let n = 1; while (row[x + n] === c) n++; r += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`; x += n; }
   }
-  const out = `<svg class="pix" width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  const out = `<svg class="pix" width="${size}" height="${size}" viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
   iconMemo.set(key, out); return out;
 }
 function icon(name, size = 20) {

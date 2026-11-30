@@ -2,7 +2,7 @@
 
 Each glyph is drawn on a grid: 7 rows from the cap height down to the baseline, then 2 rows of descender.
 '#' is a pixel. Widths are proportional (blank columns are trimmed, then one column of space is added).
-Run:  python3 tools/pixel_font.py   ->  foodishard/app/static/fonts/fih-pixel.woff
+Run:  python3 tools/pixel_font.py   ->  foodishard/app/static/fonts/fih-pixel.woff and fih-pixel-bold.woff
 """
 from pathlib import Path
 from fontTools.fontBuilder import FontBuilder
@@ -152,7 +152,18 @@ g("ê", "..#..", ".#.#.", ".###.", "#...#", "#####", "#....", ".###.")
 g("ï", "#.#", "...", "##.", ".#.", ".#.", ".#.", "###")
 
 
-def build(out):
+def embolden(rows):
+    """16-bit style bold: every stroke one pixel wider (to the right)."""
+    w = max(len(r) for r in rows) + 1
+    out = []
+    for r in rows:
+        r = r.ljust(w - 1, ".") + "."
+        # widen each stroke to the right, but never fill a one-pixel gap between strokes (it would turn "m" solid)
+        out.append("".join("#" if r[x] == "#" or (x > 0 and r[x - 1] == "#" and not (x + 1 < w and r[x + 1] == "#")) else "." for x in range(w)))
+    return out
+
+
+def build(out, bold=False):
     order = [".notdef"] + [f"u{ord(c):04X}" for c in G]
     fb = FontBuilder(1000, isTTF=True)
     fb.setupGlyphOrder(order)
@@ -160,6 +171,8 @@ def build(out):
     glyphs, metrics = {}, {}
     pen = TTGlyphPen(None); glyphs[".notdef"] = pen.glyph(); metrics[".notdef"] = (500, 0)
     for ch, rows in G.items():
+        if bold and ch != " ":
+            rows = embolden(rows)
         cols = [x for r in rows for x, c in enumerate(r) if c == "#"]
         left = min(cols) if cols else 0
         width = (max(cols) - left + 1) if cols else 2
@@ -182,7 +195,7 @@ def build(out):
     fb.setupGlyf(glyphs)
     fb.setupHorizontalMetrics(metrics)
     fb.setupHorizontalHeader(ascent=800, descent=-250)
-    fb.setupNameTable({"familyName": "FIH Pixel", "styleName": "Regular"})
+    fb.setupNameTable({"familyName": "FIH Pixel", "styleName": "Bold" if bold else "Regular"})
     fb.setupOS2(sTypoAscender=800, sTypoDescender=-250, usWinAscent=800, usWinDescent=250, sxHeight=500, sCapHeight=700)
     fb.setupPost()
     fb.font.flavor = "woff"
@@ -190,7 +203,8 @@ def build(out):
 
 
 if __name__ == "__main__":
-    out = Path(__file__).resolve().parents[1] / "foodishard/app/static/fonts/fih-pixel.woff"
-    out.parent.mkdir(exist_ok=True)
-    build(str(out))
-    print(f"{len(G)} glyphs -> {out} ({out.stat().st_size} bytes)")
+    for bold, name in ((False, "fih-pixel.woff"), (True, "fih-pixel-bold.woff")):
+        out = Path(__file__).resolve().parents[1] / "foodishard/app/static/fonts" / name
+        out.parent.mkdir(exist_ok=True)
+        build(str(out), bold)
+        print(f"{len(G)} glyphs -> {out} ({out.stat().st_size} bytes)")

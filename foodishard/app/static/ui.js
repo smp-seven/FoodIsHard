@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.28.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.28.1"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -201,7 +201,7 @@ function nextWeekHint() {
 }
 
 function header(eyebrow, title, right = "", { logo = false } = {}) {
-  return `<header class="head">${logo ? `<img class="brand" src="icon-192.png" alt="FoodIsHard" width="44" height="44">` : ""}<div class="grow"><p class="eyebrow">${eyebrow}</p><h1 class="title">${title}</h1></div>${right}</header>`;
+  return `<header class="head">${logo ? (retroOn() ? `<span class="brand brand-pix" role="img" aria-label="FoodIsHard">${icon("logo", 44)}</span>` : `<img class="brand" src="icon-192.png" alt="FoodIsHard" width="44" height="44">`) : ""}<div class="grow"><p class="eyebrow">${eyebrow}</p><h1 class="title">${title}</h1></div>${right}</header>`;
 }
 /** "Start here": a small speech bubble under the glowing Settings button until Settings has been opened once.
     In "See it as a new household" it's remembered only on screen, so previewing doesn't use it up. */
