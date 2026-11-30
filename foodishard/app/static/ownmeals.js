@@ -135,6 +135,7 @@ function openOwnEditor() {
           <button type="button" class="btn" data-act="ownAddIng">Add</button></div>
           <div id="ownSug" class="own-sug" role="listbox" hidden></div></div>
         <p class="small muted" style="margin:6px 0 0">Pick from the list to get a price and allergy checks. Anything else, like meat or a particular brand, goes on your list under Other.</p></div>
+      ${nudges().includes("allergies") ? `<p class="small own-allergy-hint">Any allergies at home? Set them in Settings and we'll check your own meals for them too. <button type="button" class="linkish" data-act="ownAllergies">Set allergies</button></p>` : ""}
       <label class="stack" style="gap:4px"><b>Method</b> <span class="small muted">Optional. One step per line.</span><textarea class="input" name="notes" rows="4" maxlength="3000">${esc(d.notes || "")}</textarea></label>
       <button class="btn lg primary">Save</button>
       ${d.id ? `<button type="button" class="btn ghost" data-act="ownDelete" data-id="${d.id}" style="color:var(--warm)">Delete this meal</button>` : ""}
@@ -142,6 +143,7 @@ function openOwnEditor() {
   app.panel = { type: "ownEdit" };
 }
 function startOwnEditor(id, pickDay = null) {
+  if (!id && app.ownDraft && app.ownDraft.resume) { app.ownDraft.resume = false; if (pickDay != null) app.ownDraft.pickDay = pickDay; return openOwnEditor(); } // back from setting allergies
   const m = id && (app.state.ownMeals || []).find((x) => x.id === id);
   app.ownDraft = m ? { id: m.id, name: m.name, serves: m.serves, time: m.time || "", notes: m.notes || "", items: clone(m.items), pickDay }
     : { id: null, name: "", serves: Math.max(1, Math.round(household().factor || 4)), time: "", notes: "", items: [], pickDay };
@@ -209,6 +211,11 @@ Object.assign(ACTIONS, {
   ownNew: (d) => startOwnEditor(null, d.i != null && d.i !== "" ? +d.i : null),
   ownEdit: (d) => startOwnEditor(d.id),
   ownAddIng: () => ownAddFromBox(),
+  ownAllergies: (d, el) => { // the household hasn't said yet: take them to the allergy box (what's typed so far is kept)
+    ownDraftFrom(el.closest("form")); if (!app.ownDraft.id) app.ownDraft.resume = true; closeSheet({ navigating: true }); go("settings");
+    toast("Your meal is kept: carry on from \"Add your own meal\"");
+    setTimeout(() => { const f = $(".nudge-field"); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); }, 150);
+  },
   ownPick: (d) => { const box = $("#ownAdd"); ownAddItem(d.k || null, d.k ? null : box ? box.value.trim() : ""); },
   ownDel: (d, el) => { ownDraftFrom(el.form); app.ownDraft.items.splice(+d.n, 1); openOwnEditor(); },
   ownDelete: async (d) => {

@@ -543,3 +543,7 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.25.3
 - Choosing a dinner: "Your meals" is a folded group (with a count) above "All dinners". Tap to open; it stays the way you left it while the app's open. A search looks inside it too.
+
+## 0.25.4
+- Add your own meal: while the household hasn't answered the allergy question (the same rule as the settings cog's glow), a small note under the ingredients says own meals are checked for allergies, with a "Set allergies" link to the allergy box in Settings. The meal being added is kept and picks up where it left off. Gone for good once allergies are set or "No allergies in our household" is tapped.
+- The amount box in the editor is a little wider.

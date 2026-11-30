@@ -516,7 +516,7 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 /* Your meals: the ingredient rows in the editor */
 .own-list { margin: 6px 0 8px; }
 .own-row { display: flex; align-items: center; gap: 8px; }
-.own-row .own-q { width: 76px; min-height: 40px; }
+.own-row .own-q { width: 88px; min-height: 40px; }
 .own-row .own-a { width: 110px; min-height: 40px; }
 .own-row .own-u { min-width: 30px; }
 .own-row select.own-u { width: auto; min-width: 70px; min-height: 40px; padding-right: 26px; }
@@ -536,3 +536,5 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .own-pick.collapsed { display: none; }
 .searching .own-pick.collapsed { display: block; }
 .searching .own-pick.collapsed[hidden] { display: none; }
+.own-allergy-hint { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn-ink); }
+.linkish { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }

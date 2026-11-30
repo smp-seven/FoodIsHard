@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.25.4",
+   "notes": [
+    "Adding your own meal: if you haven't told us about allergies yet, a gentle reminder links straight to them, and your half-made meal is kept for when you come back."
+   ]
+  },
+  {
    "version": "0.25.3",
    "notes": [
     "Choosing a dinner: \"Your meals\" folds away (tap to open), so the app's dinners are right there. Searching still finds your own meals."
