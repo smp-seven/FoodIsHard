@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.28.5",
+   "notes": [
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.28.4",
    "notes": [
     "New: the communal pot, at the bottom of Tonight. Everyone using FoodIsHard adds one ingredient a day to the same pot of soup, and a fresh pot starts every Monday. It's anonymous: it counts what goes in, never who added it.",

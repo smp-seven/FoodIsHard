@@ -212,3 +212,11 @@ export async function syncAccessPolicy(env, memberEmails, fetchImpl = fetch) {
     return { ok: false, message: String(err.message || err).slice(0, 300) };
   }
 }
+
+/** Is it night (10pm to 7am) where the request came from? tz is Cloudflare's guess from the connection. */
+export function nightIn(tz, now = new Date(Date.now())) {
+  let h;
+  try { h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: tz || "Europe/London" }).format(now)); }
+  catch { h = now.getUTCHours(); }
+  return h >= 22 || h < 7;
+}

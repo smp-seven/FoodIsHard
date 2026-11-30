@@ -6,13 +6,16 @@
 const POT_AISLE_COLOUR = { veg: "#7cae5a", fruit: "#e0a23b", dairy: "#f1e6c8", chilled: "#e8d3a8", bakery: "#d8a868", tins: "#c4472f",
   dry: "#e2c48d", world: "#d9822b", frozen: "#9cc98a", cupboard: "#8a5a2b", baby: "#e8c9b5", other: "#a08060" };
 const PET_COLOUR = { potato: "#d9a865", carrot: "#ef8a2c", beetroot: "#a3324f", parsnip: "#efe0bb", radish: "#e0465a", strawberry: "#e0384a", apple: "#d8453a", banana: "#f2d34a", pear: "#b5cc4e", orange: "#f39a2a" };
-const potName = (k) => (k.startsWith("pet:") ? `a pet ${k.slice(4)}` : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
+// a pet that went in mucky is kept as "pet:dirty-<kind>", and named that way in the soup
+const petWord = (k) => k.slice(4).replace(/^dirty-/, "dirty ");
+const potName = (k) => (k.startsWith("pet:") ? (k.startsWith("pet:dirty-") ? `a dirty pet ${k.slice(10)}` : `a pet ${k.slice(4)}`) : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
 // What colour a thing turns the soup: by what it is where we can tell, otherwise by its aisle
 const POT_WORD_COLOUR = [[/tomato|pepper|chilli|paprika|harissa|ketchup|radish|strawberr|raspberr|cherr/, "#c8412c"], [/beetroot|red cabbage|plum|blueberr|blackberr/, "#7a2a4f"],
   [/carrot|squash|sweet potato|orange|mango|apricot|turmeric|curry|lentil/, "#e08a2c"], [/spinach|kale|pea|bean|herb|basil|coriander|parsley|mint|broccoli|courgette|cabbage|leek|pesto|lettuce|rocket|cucumber|lime|edamame|green/, "#6aa84f"],
   [/chickpea|cannellini|butter bean|haricot|hummus|houmous|tahini|oat|rice|pasta|noodle|flour|bread|potato|parsnip|onion|garlic|tofu|cauliflower|couscous/, "#e3cc98"],
   [/cheese|cheddar|mozzarella|cream|milk|yoghurt|butter|mascarpone|ricotta|paneer|halloumi|feta/, "#f3e6be"], [/mushroom|cumin|cinnamon|soy|miso|chocolate|cocoa|coffee|marmite|gravy/, "#7a5232"]];
 const potColour = (k) => {
+  if (k.startsWith("pet:dirty-")) return "#8a6a44"; // muddy
   if (k.startsWith("pet:")) return PET_COLOUR[k.slice(4)] || "#d9a865";
   const m = app.ing.items[k] || {}, n = (m.n || "").toLowerCase(), hit = POT_WORD_COLOUR.find(([re]) => re.test(n));
   return hit ? hit[1] : POT_AISLE_COLOUR[m.a] || "#a08060";
@@ -23,7 +26,7 @@ const hashOf = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 
 function soupName(v) {
   if (!v.total) return "An empty pot";
   // the two biggest ingredients, plus any pets that fell in (however few): they always make the name
-  const h = hashOf(v.week), pets = [...new Set(v.top.filter((t) => t.k.startsWith("pet:")).map((t) => t.k.slice(4)))].slice(0, 2);
+  const h = hashOf(v.week), pets = [...new Set(v.top.filter((t) => t.k.startsWith("pet:")).map((t) => petWord(t.k)))].slice(0, 2);
   const names = [...v.top.filter((t) => !t.k.startsWith("pet:")).slice(0, 2).map((t) => potName(t.k)), ...pets];
   const top = names.length > 2 ? [names.slice(0, -1).join(", "), names[names.length - 1]] : names;
   const adj = ["Hearty", "Mysterious", "Bubbling", "Questionable", "Golden", "Rustic", "Chaotic", "Velvety", "Bold", "Suspicious"][h % 10];
@@ -111,14 +114,47 @@ function potEntry(quiet) {
     <span style="color:var(--accent);font-weight:700">Open</span></button>`;
 }
 
-let potSay = "";
+let potSay = "", potSnacking = false, potSnackDone = false, potSnackT = 0;
+/** How the pet is at the pot: asleep on the spoon, too full to move, sneaking handfuls of soup, or stirring (slowly, if it's getting on). */
+function potPose(pet) {
+  if (pet.mood === "asleep") { potSnackStop(); return "sleepy"; }
+  if (pet.stuffed) { potSnackStop(); if (!potSay) potSay = `${pet.name} is so full it can barely move.`; return "stuffed"; }
+  if (!potSnacking && !potSnackDone && pet.food < 35) potSnackStart(pet);
+  return [potSnacking ? "snack" : "", pet.days >= 30 ? "old" : ""].join(" ");
+}
+function potSnackStart(pet) {
+  potSnacking = true; if (!potSay) potSay = `${pet.name} is sneaking handfuls of soup.`;
+  clearInterval(potSnackT);
+  potSnackT = setInterval(() => { // each handful fills it up a bit; once it's had enough, it's back to stirring
+    if (!$(".pot-scene.snack") || $(".pot-pet.fall")) return;
+    if (FIHPet.feed(8) >= 45) { potSnackStop(); potSnackDone = true; potSay = `${pet.name}'s had enough.`; drawPot(); }
+  }, 1600);
+}
+function potSnackStop() { clearInterval(potSnackT); potSnackT = 0; potSnacking = false; }
+/** The ways in, best first: a pet caught off guard uses up that moment, and saves the plain push for later. */
+function potWays(pet) {
+  const used = app.pot.petUsed || (app.pot.petIn ? ["plain"] : []);
+  return [pet.mood === "asleep" && "sleepy", potSnacking && "hungry", pet.stuffed && "stuffed", pet.dirty && !app.pot.total && "mucky", pet.days >= 30 && "old", "plain"].filter((w) => w && !used.includes(w));
+}
+const POT_NO = {
+  full: (n) => `There's no room left in the pot for ${n}. Try again next week.`,
+  today: (n) => `${n} saw what happened earlier. Not today.`,
+};
+const POT_FELL = {
+  sleepy: (n) => `${n} was too sleepy to dodge.`, hungry: (n) => `${n} leaned in a bit too far.`, stuffed: (n) => `${n} was too full to get out of the way.`, mucky: (n) => `${n} went in for a bath while the water was fresh.`,
+  old: (n) => `${n} isn't as quick as it used to be.`, plain: (n) => `${n} fell in.`,
+};
+function zzzSvg() {
+  const z = (x, y, n) => [[0, 0, n, 1], [n - 1, 1, 1, 1], [1, n - 2, 1, 1], [0, n - 1, n, 1]].map(([a, b, w, h]) => `<rect x="${x + a}" y="${y + b}" width="${w}" height="${h}"/>`).join("");
+  return `<svg class="pot-zzz" viewBox="0 0 9 9" width="36" height="36" shape-rendering="crispEdges" aria-hidden="true">${z(0, 5, 4)}${z(5, 0, 4)}</svg>`;
+}
 function drawPot() {
   const v = app.pot; if (!v || app.panel?.type !== "pot") return;
   const pet = globalThis.FIHPet && FIHPet.current(), week = parseISO(v.week);
   const top = v.top.filter((t) => t.n).slice(0, 6);
   openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
     <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
-    <div class="pot-stage"><div class="pot-scene${pet ? " has-pet" : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span></button></div>${stirSvg(pet.kind)}` : ""}${cauldronSvg(v)}</div></div>
+    <div class="pot-stage"><div class="pot-scene${pet ? ` has-pet ${potPose(pet)}` : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128, pet.dirty)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span>${pet.mood === "asleep" ? zzzSvg() : ""}</button></div>${potSnacking ? "" : stirSvg(pet.kind)}` : ""}${cauldronSvg(v)}</div></div>
     ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
     <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>
     ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip pot-chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
@@ -136,7 +172,7 @@ async function potCall(path, body) {
   return res;
 }
 async function potOpen() {
-  app.panel = { type: "pot" }; potSay = "";
+  app.panel = { type: "pot" }; potSay = ""; potSnackStop(); potSnackDone = false;
   if (!app.pot) openSheet(`<p class="eyebrow">Everyone's pot</p><h1 class="title" style="font-size:24px">Stirring…</h1>`);
   app.panel = { type: "pot" };
   try { app.pot = await potCall("api/pot"); potFetchedAt = Date.now(); potUpdateEntry(); drawPot(); } catch (e) { toast(e.message); }
@@ -159,13 +195,18 @@ Object.assign(ACTIONS, {
   potRandom: () => { const ks = Object.keys(app.ing.items); potDrop(ks[Math.floor(Math.random() * ks.length)]); },
   potPet: async (d, el) => {
     const pet = globalThis.FIHPet && FIHPet.current(); if (!pet) return;
-    if (app.pot && app.pot.petIn) { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = [`${pet.name} saw what happened last time. Nope.`, `${pet.name} sidesteps you neatly.`, `Not a chance, says ${pet.name}.`][Math.floor(Math.random() * 3)]; const s = $(".pot-say"); if (s) s.textContent = potSay; else drawPot(); return; }
-    el.classList.add("fall"); const st = $(".pot-stir"); if (st) st.remove(); // the spoon goes, the hands go up // in it goes, no questions asked
+    const dodge = (say) => { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = say; const s = $(".pot-say"); if (s) s.textContent = say; else drawPot(); };
+    if (app.pot && app.pot.petRoom === false) return dodge(POT_NO.full(pet.name)); // the pot's full this week, whatever the moment
+    if (app.pot && app.pot.petToday) return dodge(POT_NO.today(pet.name)); // one a day
+    const ways = app.pot ? potWays(pet) : [];
+    if (!ways.length) { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = [`${pet.name} saw what happened last time. Nope.`, `${pet.name} sidesteps you neatly.`, `Not a chance, says ${pet.name}.`][Math.floor(Math.random() * 3)]; const s = $(".pot-say"); if (s) s.textContent = potSay; else drawPot(); return; }
+    const why = ways[0]; potSnackStop();
+    el.classList.add("fall"); const st = $(".pot-stir"); if (st) st.remove(); // the spoon goes, the hands go up; in it goes, no questions asked
     setTimeout(async () => {
-      try { app.pot = await potCall("api/pot/pet", { kind: pet.kind }); } catch (e) { toast(e.message); return; }
+      try { app.pot = await potCall("api/pot/pet", { kind: pet.kind, why }); } catch (e) { toast(e.message); return; }
       if (!app.pot.dodged) FIHPet.lose();
       potUpdateEntry();
-      potSay = app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${pet.name} fell in. Oops. Something's sprouting back in the garden…`;
+      potSay = app.pot.full ? POT_NO.full(pet.name) : app.pot.today ? POT_NO.today(pet.name) : app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${POT_FELL[why](pet.name)} Oops. Something's sprouting back in the garden…`;
       drawPot();
     }, 900);
   },

@@ -126,7 +126,7 @@
       else if (mood === "ok") [14, 15, 16, 17].forEach((x) => put(x, m + 1, INK));
       else { [14, 15, 16, 17].forEach((x) => put(x, m, INK)); put(13, m + 1, INK); put(18, m + 1, INK); }
     }
-    if (dirty) [[9, 18], [23, 14], [20, 22], [12, 10]].forEach(([x, y]) => put(x, y, "#6b4a2a"));
+    if (dirty) [[9, 14], [21, 12], [19, 18], [12, 19]].forEach(([x, y]) => [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]].forEach(([a, b]) => put(x + a, y + b, b ? "#5a3d22" : "#7a5634")));
     return g;
   }
   /** Before the pet: a sprout in a mound of soil. Each tug pulls it up a little; on the second the veg shows. */
@@ -155,8 +155,12 @@
   const egg = (pulls, kind) => `<div class="pet-spud egg ${pulls ? "tug" : ""}">${pixelSvg(eggGrid(pulls, kind), 150, false)}</div>`;
   // For other little extras (the communal pot): draw a veg, and see or let go of the current one
   globalThis.FIHPet = {
-    svg: (kind, mood, w) => pixelSvg(sprite(kind, mood || "happy", false), w || 64, false),
-    current: () => { const p = load(); return p && p.stage === "pet" ? { name: p.name, kind: p.kind || "potato", mood: asleep() ? "asleep" : mood(tick(p)) } : null; },
+    svg: (kind, mood, w, dirty) => pixelSvg(sprite(kind, mood || "happy", !!dirty), w || 64, false),
+    current: () => {
+      const p = load(); if (!p || p.stage !== "pet") return null; tick(p);
+      return { name: p.name, kind: p.kind || "potato", mood: asleep() ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
+    },
+    feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + n); save(p); return p.food; }, // a handful from the pot
     lose: () => { const p = load(); if (p && p.stage === "pet") save({ stage: "egg", cracks: 0, mini: false, at: Date.now() }); const m = document.querySelector("#petMini"); if (m) m.remove(); },
   };
 
@@ -196,7 +200,11 @@
     else if (what === "replant") { replant = true; say = `Put ${p.name} back in the ground and start again?`; }
     else if (p.stage === "pet" && asleep() && what !== "egg") { say = `Shh, ${p.name}'s asleep.`; }
     else if (what === "feed") {
-      if (p.food > 90) say = `${p.name}'s stuffed. No more, thanks.`; else { const t = tonight(); p.food = clamp(p.food + 30); say = t ? `${p.name} had a little bit of ${t}. Nom.` : "Nom nom."; anim = "chomp"; }
+      if (p.food > 90) { // keep going and it gives in: overstuffed, and slow, for the next hour
+        p.over = (p.over || 0) + 1;
+        if (p.over >= 3) { p.over = 0; p.stuffedAt = Date.now(); say = `${p.name} ate it anyway. Ooof.`; anim = "chomp"; }
+        else say = p.over === 1 ? `${p.name}'s stuffed. No more, thanks.` : "Really, no more.";
+      } else { p.over = 0; const t = tonight(); p.food = clamp(p.food + 30); say = t ? `${p.name} had a little bit of ${t}. Nom.` : "Nom nom."; anim = "chomp"; }
     } else if (what === "play") { p.fun = clamp(p.fun + 25); p.food = clamp(p.food - 5); p.clean = clamp(p.clean - 5); say = "Wheee!"; anim = "bounce"; }
     else if (what === "wash") { p.clean = 100; say = `Squeaky clean (for ${veg(p).what}).`; anim = "wash"; }
     save(p); draw();

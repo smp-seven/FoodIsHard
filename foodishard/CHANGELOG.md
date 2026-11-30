@@ -604,3 +604,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.28.4 (release)
 - Updates to a small extra.
 - Admin panel: a switch that lifts the communal pot's limits for that admin only, for testing.
+
+## 0.28.5
+- Updates to a small extra.

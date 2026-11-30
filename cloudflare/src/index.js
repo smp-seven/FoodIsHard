@@ -23,9 +23,9 @@ import defaults from "../../foodishard/app/data/defaults.json";
 import lunches from "../../foodishard/app/data/lunches.json";
 import {
   verifyAccessToken, withDefaults, prune, validateImport, MAX_STATE_BYTES, ONS_URL, parseOns,
-  parseAdmins, syncAccessPolicy,
+  parseAdmins, syncAccessPolicy, nightIn,
 } from "./logic.js";
-import { Directory } from "./directory.js";
+import { Directory, POT_MOMENTS } from "./directory.js";
 
 export { Directory };
 
@@ -166,9 +166,10 @@ async function api(request, env, who, url) {
   }
   if (path === "/api/pot/pet" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
-    const { kind } = await readBody(request);
+    const { kind, why = "plain" } = await readBody(request);
     if (!["potato", "carrot", "beetroot", "parsnip", "radish", "strawberry", "apple", "banana", "pear", "orange"].includes(kind)) return json({ error: "Unknown" }, 400);
-    return json(await dir.potPet(who.email, kind, await potFree()));
+    if (!POT_MOMENTS.includes(why)) return json({ error: "Unknown" }, 400);
+    return json(await dir.potPet(who.email, kind, { free: await potFree(), why, night: nightIn(request.cf && request.cf.timezone) }));
   }
 
   // ---- a message from the admin, shown once ----

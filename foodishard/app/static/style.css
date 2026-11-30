@@ -570,6 +570,18 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .pot-stir { position: absolute; z-index: 2; left: 0; top: 10px; pointer-events: none; animation: potStir 2.4s steps(1, end) infinite; }
 @keyframes potStir { 0% { transform: translate(10px, 0); } 12.5% { transform: translate(5px, 5px); } 25% { transform: translate(0, 5px); } 37.5% { transform: translate(-5px, 5px); } 50% { transform: translate(-10px, 0); } 62.5% { transform: translate(-5px, -5px); } 75% { transform: translate(0, -5px); } 87.5% { transform: translate(5px, -5px); } 100% { transform: translate(10px, 0); } }
 @keyframes petSway { 0%, 87.5% { transform: translate(4px, 0); } 12.5%, 37.5% { transform: translate(0, 4px); } 50% { transform: translate(-4px, 0); } 62.5%, 75% { transform: translate(0, -4px); } }
+/* asleep on the job: nothing moves but the z's */
+.pot-scene.sleepy .pot-pet:not(.fall):not(.dodge), .pot-scene.sleepy .pot-stir { animation: none; }
+.pot-zzz { position: absolute; right: 0; top: 0; fill: var(--muted); animation: potZzz 2.4s steps(4, end) infinite; }
+@keyframes potZzz { 0% { transform: translate(0, 8px); } 100% { transform: translate(8px, -8px); } }
+/* snacking: the spoon's gone, it leans in and scoops handfuls up to its mouth */
+.pot-scene.snack .pot-pet:not(.fall):not(.dodge) { animation: none; transform: translateY(8px); }
+.pot-scene.snack .pot-pet:not(.fall) .pot-hands.r { display: block; left: 52px; right: auto; top: 0; animation: potScoop 1.6s steps(1, end) infinite; }
+@keyframes potScoop { 0% { transform: translate(0, 92px); } 20% { transform: translate(4px, 76px); } 40% { transform: translate(4px, 62px); } 60%, 75% { transform: translate(0, 54px); } 90% { transform: translate(-4px, 72px); } }
+/* overstuffed: a very slow stir */
+.pot-scene.stuffed .pot-pet:not(.fall):not(.dodge), .pot-scene.stuffed .pot-stir { animation-duration: 7s; }
+/* getting on a bit: a slower stir */
+.pot-scene.old .pot-pet:not(.fall):not(.dodge), .pot-scene.old .pot-stir { animation-duration: 4.8s; }
 .pot-pet.fall { animation: potFall .9s ease-in forwards; }
 .pot-pet.dodge { animation: potDodge .5s steps(4, end); }
 .pot-hands { position: absolute; top: 20px; display: none; }
@@ -582,7 +594,7 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 @keyframes potDodge { 40% { transform: translate(28px, 20px); } 70% { transform: translate(28px, 8px); } }
 .pot-say { text-align: center; font-weight: 600; margin: 0 0 4px; }
 .pot-done { padding: 12px 14px; border-radius: 12px; background: var(--sunk); margin: 0 0 6px; }
-@media (prefers-reduced-motion: reduce) { .pot-svg *, .pot-pet, .pot-stir { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .pot-svg *, .pot-pet, .pot-stir, .pot-zzz, .pot-hands { animation: none !important; } }
 .pot-chip { display: inline-flex; align-items: center; }
 .pot-chip .swatch { vertical-align: 0; }
 /* Pixel icons: their charcoal parts lighten in dark mode so they don't vanish */

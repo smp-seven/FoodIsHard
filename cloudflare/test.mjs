@@ -521,6 +521,41 @@ await test("communal pot: one ingredient a day each from the catalogue, one pet 
   assert.ok(!JSON.stringify(v).includes("@")); // the pot never shows who
   assert.equal((await pot("ana@example.com", { kind: "strawberry" }, "/api/pot/pet")).body.pets, 2); // fruit pets too
 });
+await test("communal pot: one extra push for each moment a pet is off guard, each once ever", async () => {
+  const realNow = Date.now, monday = Date.parse("2026-11-30T12:00:00Z"), onDay = (i) => { Date.now = () => monday + i * 86400000; };
+  onDay(0);
+  try {
+  const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "ana@example.com": "Ana", "ben@example.com": "Ben", ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`p${i}@example.com`, `P${i}`])) } }) });
+  const push = (email, why) => call("/api/pot/pet", { e, email, body: { kind: "carrot", ...(why ? { why } : {}) } }).then((r) => r.body);
+  assert.equal((await call("/api/pot/pet", { e, email: "ana@example.com", body: { kind: "carrot", why: "bribed" } })).status, 400);
+  await call("/api/pot", { e, email: "ben@example.com", body: { k: "onion" } });
+  assert.equal((await push("ana@example.com", "mucky")).dodged, true); // only while the pot is plain water
+  const e2 = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "cat@example.com": "Cat" } }) });
+  const m = (await call("/api/pot/pet", { e: e2, email: "cat@example.com", body: { kind: "pear", why: "mucky" } })).body;
+  assert.equal(m.dodged, undefined); assert.ok(m.top.some((t) => t.k === "pet:dirty-pear")); // the soup knows
+  assert.equal((await push("ana@example.com", "hungry")).dodged, undefined);
+  let v = await push("ana@example.com", "stuffed"); assert.equal(v.today, true); // one push a day each
+  for (const [i, why] of [[1, "stuffed"], [2, "old"], [3, "hungry"], [3, "plain"]]) {
+    onDay(i);
+    v = await push("ana@example.com", why);
+    assert.equal(v.dodged, why === "hungry" ? true : undefined, why); // each way in only once, ever
+  }
+  onDay(4); v = await push("ana@example.com", "sleepy"); assert.equal(v.dodged, true); // tests run without a night-time connection
+  assert.equal(v.petIn, true); // one push, one moment: the rest were still there
+  assert.deepEqual(v.petUsed.sort(), ["hungry", "old", "plain", "stuffed"]);
+  assert.equal(v.pets, 4);
+  // ten a week, however off guard: then there's no room
+  onDay(5);
+  for (let i = 0; i < 6; i++) await call("/api/pot/pet", { e, email: `p${i}@example.com`, body: { kind: "pear" } });
+  const full = await call("/api/pot/pet", { e, email: "ben@example.com", body: { kind: "pear" } });
+  assert.equal(full.body.full, true); assert.equal(full.body.pets, 10); assert.equal(full.body.petRoom, false);
+  assert.equal(logic.nightIn("Europe/London", new Date("2026-11-30T23:30:00Z")), true);
+  assert.equal(logic.nightIn("Europe/London", new Date("2026-11-30T15:00:00Z")), false);
+  assert.equal(logic.nightIn("Asia/Tokyo", new Date("2026-11-30T15:00:00Z")), true); // midnight in Tokyo
+  assert.equal(logic.nightIn("Not/AZone", new Date("2026-11-30T12:00:00Z")), false);
+  } finally { Date.now = realNow; }
+});
+
 await test("communal pot: an admin can lift the limits for themselves only, and nobody else can", async () => {
   const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada", "ana@example.com": "Ana" } }) });
   const pot = (email, body, path = "/api/pot") => call(path, { e, email, ...(body ? { body } : {}) });
