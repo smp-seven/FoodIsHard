@@ -3,6 +3,13 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.25.0",
+   "notes": [
+    "New in Settings, \"Choose for me\": let it pick your own meals too (rarely, sometimes or often), and choose which dinners it can pick from. A dinner you untick can still be chosen by hand.",
+    "Your own meals have a little \"Your meal\" label in the week."
+   ]
+  },
+  {
    "version": "0.24.0",
    "notes": [
     "Over 300 more ingredients to choose from for your own meals, from aubergines to za'atar, each with a rough price, allergens and nutrition. Your own meals now show calories too."

@@ -551,10 +551,13 @@ function previousWeekRecipes(week, weeks = 1) {
   for (let w = 1; w <= weeks; w++) planFor(iso(addDays(parseISO(week), -7 * w))).forEach((d) => { if (d.recipe) out.add(d.recipe); });
   return out;
 }
-/** How likely the planner is to pick a recipe: favourites and meals you loved come up more, "not again" hardly ever. */
+/** How likely the planner is to pick a recipe: favourites and meals you loved come up more, "not again" hardly ever.
+    Your own meals (when included) by the Settings slider: rarely, sometimes (like any dinner) or often (like a favourite). */
+const OWN_WEIGHT = { 1: 0.3, 2: 1, 3: 3 };
 function recipeWeight(id) {
-  const last = feedbackFor(id).slice(-1)[0];
-  return (prefsFor(id).fav ? 3 : 1) * (last && last.rating === "loved" ? 2 : last && last.rating === "never" ? 0.1 : 1);
+  const last = feedbackFor(id).slice(-1)[0], r = app.byId[id];
+  const own = r && r.own ? OWN_WEIGHT[+settings().shuffleOwnLevel || 2] || 1 : 1;
+  return own * (prefsFor(id).fav ? 3 : 1) * (last && last.rating === "loved" ? 2 : last && last.rating === "never" ? 0.1 : 1);
 }
 function maxTimeFor(week, i) {
   const s = settings(), weekend = mondayIndex(addDays(parseISO(week), i)) >= 5;
@@ -573,7 +576,11 @@ function pickRecipe(week, i, days, { exclude = new Set(), emergency = false, fam
   const free = (r) => !reserved.some((t) => themeMatch(t, r));
   const maxT = maxTimeFor(week, i);
   if (fam === "own") fam = null;
-  const base = app.recipes.filter((r) => !r.own && usable(r) && !exclude.has(r.id)); // your own meals are never picked for you
+  // Your own meals only when you've said so in Settings (never for a theme night or a quick meal); and not the
+  // dinners you've taken out of the pool, unless that leaves nothing at all
+  const st = settings(), off = new Set(st.shuffleOff || []), ownOk = !!st.shuffleOwn && !emergency && !theme && !fam;
+  let base = app.recipes.filter((r) => (r.own ? ownOk : !off.has(r.id)) && usable(r) && !exclude.has(r.id));
+  if (!base.some((r) => !r.own)) base = app.recipes.filter((r) => (!r.own || ownOk) && usable(r) && !exclude.has(r.id));
   let pool = fam ? base.filter((r) => r.family === fam && !!r.emergency === emergency)
     : theme ? base.filter((r) => themeMatch(theme, r))
     : base.filter((r) => !!r.emergency === emergency);

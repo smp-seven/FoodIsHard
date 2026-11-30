@@ -528,3 +528,8 @@ Changes from an independent review of the calendar's encryption.
 - Every ingredient now states its allergens ("none" included), and the recipe checker enforces it, along with aisle, pack, price, nutrition and unique names.
 - Your meals show calories per person and macros, estimated from the listed ingredients (typed-in ones aren't counted).
 - The spice rack & cupboard tracker lists what dinners and your own meals use, plus anything you've marked, rather than every cupboard item in the catalogue.
+
+## 0.25.0
+- Settings → Choose for me: "Include our own meals" (off by default; switching it on first explains that home-made meals don't have the little ones' step-by-step notes), with a Rarely / Sometimes / Often slider (an own meal weighted 0.3×, 1× or 3×, like a favourite). Own meals still count as one kind of dinner for variety, and are never used for theme nights or quick meals.
+- "Dinners it can pick": tick boxes for every dinner, grouped by type, with search and tick/untick all. Unticked dinners stay in Recipes and can be chosen by hand, but aren't picked by "Choose for me", "Shuffle" or "Another" (unless nothing's left). The same switch is on each recipe's page.
+- The week shows a small "Your meal" label on your own meals.

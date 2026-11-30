@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.24.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.25.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -441,6 +441,7 @@ function viewWeek() {
       <div class="actions"><button class="btn sm soft" data-act="swapDay" data-i="${i}">Choose for me</button><button class="btn sm soft" data-act="skip" data-i="${i}">Skip</button></div></div></article>`;
     const c = recipeCost(r) * dayFactor(d); cost += c;
     const famText = r.emergency ? `<span class="fam quick">${theme && themeMatch(theme, r) ? esc(theme.name) : "Quick"} · ${r.time} min${isToday ? " · tonight" : ""}</span>`
+      : r.own ? `<span class="fam"><span class="own-tag">Your meal</span>${isToday ? " · tonight" : ""}</span>`
       : `<span class="fam">${esc(theme && themeMatch(theme, r) ? theme.name : family(r.family).name)}${isToday ? " · tonight" : ""}</span>`;
     const fam = `<div class="row between" style="margin:-6px -6px 0 0">${famText}<span class="row" style="gap:0">
         <button class="icon-btn sm ${dayAdjustText(d) ? "on" : "plain"}" data-act="eating" data-i="${i}" data-week="${week}" aria-label="Who's eating: ${esc(dayAdjustText(d) || "everyone")}">${icon("people", 17)}</button>
@@ -720,6 +721,19 @@ function viewSettings() {
         </div>`; })()}
     </div>
 
+    <p class="section-label">Choose for me</p>
+    <div class="list">
+      <div class="${s.shuffleOwn ? "subgroup" : ""}">
+      <label class="row" style="padding:13px 16px"><span class="grow"><b>Include our own meals</b><br><span class="small muted">Let "Choose for me" pick from Your meals too</span></span>
+        <span class="switch"><input type="checkbox" data-set="shuffleOwn" ${s.shuffleOwn ? "checked" : ""}><i></i></span></label>
+      ${s.shuffleOwn ? `<label class="stack" style="padding:4px 16px 14px;gap:6px;border-top:1px solid var(--line-soft)"><span class="row between small"><span class="muted">How often</span><b>${["Rarely", "Sometimes", "Often"][(+s.shuffleOwnLevel || 2) - 1]}</b></span>
+        <input type="range" class="range" min="1" max="3" step="1" value="${+s.shuffleOwnLevel || 2}" data-set="num" data-f="shuffleOwnLevel" aria-label="How often own meals are picked">
+        <span class="row between small muted"><span>Rarely</span><span>Sometimes</span><span>Often</span></span></label>` : ""}
+      </div>
+      ${(() => { const all = app.recipes.filter((r) => !r.own), off = new Set(s.shuffleOff || []), on = all.filter((r) => !off.has(r.id)).length;
+        return `<button class="rrow" data-act="shufflePool" style="padding:12px 16px"><span class="grow"><b>Dinners it can pick</b><br><span class="small muted">${on === all.length ? `All ${all.length} dinners` : `${on} of ${all.length} dinners`}</span></span><span>Select</span><span class="muted" aria-hidden="true">›</span></button>`; })()}
+    </div>
+
     <p class="section-label">Shopping &amp; prices</p>
     <div class="list">
       <div class="stack" style="padding:14px 16px;gap:8px"><b>Shops you use</b>
@@ -961,6 +975,7 @@ function openRecipe(id, { pickDay = null, keepScroll = false, day = null } = {})
       <button class="btn" data-act="pref" data-id="${id}" data-f="ban" data-v="${p.ban ? 0 : 1}">${icon("ban", 16)}${p.ban ? "Allow again" : "Never again"}</button>
       ${pickDay == null ? `<select class="input" style="width:auto;min-height:44px" data-set="putDay" data-id="${id}"><option value="">Add to this week…</option>${dayOpts}</select>` : ""}
     </div>
+    ${r.own ? "" : `<label class="row small" style="gap:10px;margin:6px 0 2px"><span class="switch sm"><input type="checkbox" data-set="shuffleOff" data-id="${id}" ${(settings().shuffleOff || []).includes(id) ? "" : "checked"}><i></i></span><span class="muted">"Choose for me" can pick this</span></label>`}
     <p class="section-label">Ingredients · for ${niceNumber(factor)} portions${onDay && dayAdjustText(planned) ? ` (${DOW_LONG[mondayIndex(addDays(parseISO(onDay.week), onDay.i))]}: ${esc(dayAdjustText(planned))})` : ""}</p>
     <div class="card"><ul class="ing-list">${ingHTML}</ul></div>
     ${rack.length || cupboard.length ? `<p class="section-label">From the spice rack &amp; cupboard</p><div class="card"><ul class="ing-list">${rack.map((i) => `<li><span>${esc(ingMeta(i.k).n)}</span><span class="muted" style="white-space:nowrap">${esc(fmtQty(i.q * factor, i.u))}</span></li>`).join("")}${cupboard.map((i) => `<li><span>${esc(ingMeta(i.k).n)}</span><span class="muted">to taste</span></li>`).join("")}</ul></div>` : ""}
@@ -968,6 +983,25 @@ function openRecipe(id, { pickDay = null, keepScroll = false, day = null } = {})
     <p class="section-label">Method</p>
     <ol class="steps">${steps.map((s) => `<li class="${s.baby ? "baby" : ""}">${s.baby ? `<span class="kid-chips">${kidChips()}</span>` : ""}${esc(personaliseStep(scaleStep(s.t, factor)))}</li>`).join("")}</ol>
     ${storingBox(r)}`, { keepScroll });
+}
+
+/** "Dinners it can pick": untick a dinner to keep it out of "Choose for me" (you can still pick it yourself). */
+function openShufflePool() {
+  const off = new Set(settings().shuffleOff || []);
+  const row = (r) => `<label class="row" data-name="${esc(r.name.toLowerCase())}" style="padding:10px 2px;gap:12px;border-bottom:1px solid var(--line-soft)">
+    <input type="checkbox" class="check-input" data-set="shuffleOff" data-id="${r.id}" ${off.has(r.id) ? "" : "checked"}><span class="grow">${esc(r.name)}</span><span class="small muted">${r.time} min</span></label>`;
+  const groups = [...app.families.map((f) => [f.plural, app.recipes.filter((r) => !r.own && !r.emergency && r.family === f.id)]), ["Emergency · 15 min", app.recipes.filter((r) => r.emergency)]].filter(([, rs]) => rs.length);
+  openSheet(`<p class="eyebrow">Choose for me</p><h1 class="title" style="font-size:26px">Dinners it can pick</h1>
+    <p class="muted" style="margin-top:0">Untick anything you'd rather choose yourself, like a weekend-only dinner. It stays in Recipes; it just won't be picked for you. <span id="poolCount"></span></p>
+    <div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm" data-act="poolAll" data-v="1">Tick all</button><button class="btn sm" data-act="poolAll" data-v="0">Untick all</button></div>
+    ${sheetSearch("Search dinners")}<div id="sheetFilterList">${groups.map(([name, rs]) => `<p class="section-label" style="margin-top:14px">${esc(name)}</p>${rs.map(row).join("")}`).join("")}</div>
+    <button class="btn lg primary" data-close style="margin-top:14px">Done</button>`, { keepScroll: true });
+  app.panel = { type: "shufflePool" }; shufflePoolCount();
+}
+function shufflePoolCount() {
+  const el = $("#poolCount"); if (!el) return;
+  const all = app.recipes.filter((r) => !r.own), off = new Set(settings().shuffleOff || []), on = all.filter((r) => !off.has(r.id)).length;
+  el.textContent = `${on} of ${all.length} ticked.`;
 }
 
 function openMacros(id, who) {
@@ -1702,6 +1736,8 @@ const ACTIONS = {
   eatingGuests: (d) => { const day = planFor(d.week)[+d.i], g = +(day.guests != null ? day.guests : Math.max(0, +day.extra || 0)) || 0; dayUpdate(+d.i, { guests: Math.max(0, Math.min(20, g + +d.d)), extra: null }, d.week); openEating(d.week, +d.i, { keepScroll: true }); },
   eatingWho: (d) => { const day = planFor(d.week)[+d.i], away = new Set(day.away || []); away.has(d.k) ? away.delete(d.k) : away.add(d.k); dayUpdate(+d.i, { away: [...away], extra: day.extra < 0 ? null : day.extra }, d.week); openEating(d.week, +d.i, { keepScroll: true }); },
   eatingDouble: (d) => { setDouble(d.week, +d.i); openEating(d.week, +d.i, { keepScroll: true }); },
+  shufflePool: () => openShufflePool(),
+  poolAll: (d) => { send({ op: "settings", patch: { shuffleOff: d.v === "1" ? [] : app.recipes.filter((r) => !r.own).map((r) => r.id) } }); openShufflePool(); },
   fam: (d) => { app.openFamilies.has(d.f) ? app.openFamilies.delete(d.f) : app.openFamilies.add(d.f); render(); },
   rfilter: (d) => { app.recipeFilter = d.f; render(); },
   pref: (d) => { send({ op: "pref", recipe: d.id, patch: { [d.f]: d.v === "1" } }); openRecipe(d.id, { keepScroll: true }); },
@@ -1992,6 +2028,18 @@ function onChange(e) {
     }
     case "budgetSwap": { const skip = new Set(settings().budgetSkip || []); if (el.checked) skip.delete(d.k); else skip.add(d.k); send({ op: "settings", patch: { budgetSkip: [...skip] } }); return; }
     case "dislike": { const keys = dislikeKeys(); if (el.checked) keys.add(d.k); else keys.delete(d.k); send({ op: "settings", patch: { dislikeKs: [...keys] } }); return; }
+    case "shuffleOwn": {
+      if (!el.checked) return send({ op: "settings", patch: { shuffleOwn: false } });
+      el.checked = false; // only on once they've read the note
+      const kidsNote = kids().length ? " Meals you've added yourself don't have the app's step-by-step notes for little ones (what to take out before salt or chilli, how to serve it for their stage), just a general tip." : "";
+      askConfirm(`Let "Choose for me" pick your own meals too?${kidsNote} You can still swap any day, as usual.`, { ok: "Include them" })
+        .then((yes) => { if (yes) send({ op: "settings", patch: { shuffleOwn: true, shuffleOwnLevel: +s.shuffleOwnLevel || 2 } }); });
+      return;
+    }
+    case "shuffleOff": { // a tick in "Dinners it can pick" (ticked = in the pool)
+      const off = new Set(s.shuffleOff || []); el.checked ? off.delete(d.id) : off.add(d.id);
+      send({ op: "settings", patch: { shuffleOff: [...off] } }); return shufflePoolCount();
+    }
     case "bool": send({ op: "settings", patch: { [d.f]: el.checked } }); if (d.f === "lifeOn" && el.checked) toast("Life tab added"); return;
     case "acctName": case "acctHousehold": {
       const body = d.set === "acctName" ? { name: el.value } : { householdName: el.value };
