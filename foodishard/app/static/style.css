@@ -575,7 +575,7 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .pot-zzz { position: absolute; right: 0; top: 0; fill: var(--muted); animation: potZzz 2.4s steps(4, end) infinite; }
 @keyframes potZzz { 0% { transform: translate(0, 8px); } 100% { transform: translate(8px, -8px); } }
 /* snacking: the spoon's gone, it leans in and scoops handfuls up to its mouth */
-.pot-scene.snack .pot-pet:not(.fall):not(.dodge) { animation: none; transform: translateY(8px); }
+.pot-scene.snack .pot-pet:not(.fall):not(.dodge) { animation: none; transform: translateY(4px); }
 .pot-scene.snack .pot-pet:not(.fall) .pot-hands.r { display: block; left: 52px; right: auto; top: 0; animation: potScoop 1.6s steps(1, end) infinite; }
 @keyframes potScoop { 0% { transform: translate(0, 92px); } 20% { transform: translate(4px, 76px); } 40% { transform: translate(4px, 62px); } 60%, 75% { transform: translate(0, 54px); } 90% { transform: translate(-4px, 72px); } }
 /* overstuffed: a very slow stir */

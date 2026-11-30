@@ -532,7 +532,7 @@ await test("communal pot: one extra push for each moment a pet is off guard, eac
   assert.equal((await push("ana@example.com", "mucky")).dodged, true); // only while the pot is plain water
   const e2 = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "cat@example.com": "Cat" } }) });
   const m = (await call("/api/pot/pet", { e: e2, email: "cat@example.com", body: { kind: "pear", why: "mucky" } })).body;
-  assert.equal(m.dodged, undefined); assert.ok(m.top.some((t) => t.k === "pet:dirty-pear")); // the soup knows
+  assert.equal(m.dodged, undefined); assert.ok(m.top.some((t) => t.k === "pet:mucky-pear")); // the soup knows how it got in
   assert.equal((await push("ana@example.com", "hungry")).dodged, undefined);
   let v = await push("ana@example.com", "stuffed"); assert.equal(v.today, true); // one push a day each
   for (const [i, why] of [[1, "stuffed"], [2, "old"], [3, "hungry"], [3, "plain"]]) {

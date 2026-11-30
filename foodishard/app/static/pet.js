@@ -158,7 +158,14 @@
     svg: (kind, mood, w, dirty) => pixelSvg(sprite(kind, mood || "happy", !!dirty), w || 64, false),
     current: () => {
       const p = load(); if (!p || p.stage !== "pet") return null; tick(p);
-      return { name: p.name, kind: p.kind || "potato", mood: asleep() ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
+      return { name: p.name, kind: p.kind || "potato", mood: asleep() || Date.now() < (p.napUntil || 0) ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
+    },
+    // for an admin testing the pot: put the pet straight into a state
+    test: (what) => {
+      const p = load(); if (!p || p.stage !== "pet") return; tick(p); const now = Date.now();
+      const set = { sleepy: { napUntil: now + 10 * 60000 }, hungry: { food: 15 }, stuffed: { food: 100, stuffedAt: now }, mucky: { clean: 20 }, old: { born: now - 31 * 24 * HOUR },
+        reset: { food: 80, fun: 80, clean: 90, stuffedAt: 0, napUntil: 0, born: now } }[what];
+      if (set) save(Object.assign(p, set));
     },
     feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + n); save(p); return p.food; }, // a handful from the pot
     lose: () => { const p = load(); if (p && p.stage === "pet") save({ stage: "egg", cracks: 0, mini: false, at: Date.now() }); const m = document.querySelector("#petMini"); if (m) m.remove(); },

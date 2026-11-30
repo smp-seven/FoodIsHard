@@ -6,17 +6,19 @@
 const POT_AISLE_COLOUR = { veg: "#7cae5a", fruit: "#e0a23b", dairy: "#f1e6c8", chilled: "#e8d3a8", bakery: "#d8a868", tins: "#c4472f",
   dry: "#e2c48d", world: "#d9822b", frozen: "#9cc98a", cupboard: "#8a5a2b", baby: "#e8c9b5", other: "#a08060" };
 const PET_COLOUR = { potato: "#d9a865", carrot: "#ef8a2c", beetroot: "#a3324f", parsnip: "#efe0bb", radish: "#e0465a", strawberry: "#e0384a", apple: "#d8453a", banana: "#f2d34a", pear: "#b5cc4e", orange: "#f39a2a" };
-// a pet that went in mucky is kept as "pet:dirty-<kind>", and named that way in the soup
-const petWord = (k) => k.slice(4).replace(/^dirty-/, "dirty ");
-const potName = (k) => (k.startsWith("pet:") ? (k.startsWith("pet:dirty-") ? `a dirty pet ${k.slice(10)}` : `a pet ${k.slice(4)}`) : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
+// A pet is kept as "pet:<kind>", or "pet:<how>-<kind>" if it was caught off guard; named that way in the soup,
+// so the ingredients drop a hint about how each one got in.
+const PET_HOW = { sleepy: "tired", hungry: "hungry", stuffed: "stuffed", old: "old", mucky: "dirty", dirty: "dirty" };
+const petBits = (k) => { const [how, kind] = k.slice(4).includes("-") ? k.slice(4).split("-") : ["", k.slice(4)]; return { how: PET_HOW[how] || "", kind }; };
+const petWord = (k) => { const { how, kind } = petBits(k); return how ? `${how} ${kind}` : kind; };
+const potName = (k) => (k.startsWith("pet:") ? ((b) => `a ${b.how ? b.how + " " : ""}pet ${b.kind}`)(petBits(k)) : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
 // What colour a thing turns the soup: by what it is where we can tell, otherwise by its aisle
 const POT_WORD_COLOUR = [[/tomato|pepper|chilli|paprika|harissa|ketchup|radish|strawberr|raspberr|cherr/, "#c8412c"], [/beetroot|red cabbage|plum|blueberr|blackberr/, "#7a2a4f"],
   [/carrot|squash|sweet potato|orange|mango|apricot|turmeric|curry|lentil/, "#e08a2c"], [/spinach|kale|pea|bean|herb|basil|coriander|parsley|mint|broccoli|courgette|cabbage|leek|pesto|lettuce|rocket|cucumber|lime|edamame|green/, "#6aa84f"],
   [/chickpea|cannellini|butter bean|haricot|hummus|houmous|tahini|oat|rice|pasta|noodle|flour|bread|potato|parsnip|onion|garlic|tofu|cauliflower|couscous/, "#e3cc98"],
   [/cheese|cheddar|mozzarella|cream|milk|yoghurt|butter|mascarpone|ricotta|paneer|halloumi|feta/, "#f3e6be"], [/mushroom|cumin|cinnamon|soy|miso|chocolate|cocoa|coffee|marmite|gravy/, "#7a5232"]];
 const potColour = (k) => {
-  if (k.startsWith("pet:dirty-")) return "#8a6a44"; // muddy
-  if (k.startsWith("pet:")) return PET_COLOUR[k.slice(4)] || "#d9a865";
+  if (k.startsWith("pet:")) { const { how, kind } = petBits(k); return how === "dirty" ? "#8a6a44" : PET_COLOUR[kind] || "#d9a865"; } // a dirty one's muddy
   const m = app.ing.items[k] || {}, n = (m.n || "").toLowerCase(), hit = POT_WORD_COLOUR.find(([re]) => re.test(n));
   return hit ? hit[1] : POT_AISLE_COLOUR[m.a] || "#a08060";
 };
@@ -134,7 +136,7 @@ function potSnackStop() { clearInterval(potSnackT); potSnackT = 0; potSnacking =
 /** The ways in, best first: a pet caught off guard uses up that moment, and saves the plain push for later. */
 function potWays(pet) {
   const used = app.pot.petUsed || (app.pot.petIn ? ["plain"] : []);
-  return [pet.mood === "asleep" && "sleepy", potSnacking && "hungry", pet.stuffed && "stuffed", pet.dirty && !app.pot.total && "mucky", pet.days >= 30 && "old", "plain"].filter((w) => w && !used.includes(w));
+  return [pet.mood === "asleep" && "sleepy", potSnacking && "hungry", pet.stuffed && "stuffed", pet.dirty && (!app.pot.total || app.pot.testing) && "mucky", pet.days >= 30 && "old", "plain"].filter((w) => w && !used.includes(w));
 }
 const POT_NO = {
   full: (n) => `There's no room left in the pot for ${n}. Try again next week.`,
@@ -155,6 +157,7 @@ function drawPot() {
   openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
     <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
     <div class="pot-stage"><div class="pot-scene${pet ? ` has-pet ${potPose(pet)}` : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128, pet.dirty)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span>${pet.mood === "asleep" ? zzzSvg() : ""}</button></div>${potSnacking ? "" : stirSvg(pet.kind)}` : ""}${cauldronSvg(v)}</div></div>
+    ${v.testing && pet ? `<div class="chips wrap" style="justify-content:center;margin:4px 0 8px">${["sleepy", "hungry", "stuffed", "mucky", "old", "reset"].map((w) => `<button class="chip" data-act="potTest" data-w="${w}">${w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>` : ""}
     ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
     <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>
     ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip pot-chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
@@ -191,6 +194,7 @@ document.addEventListener("input", (e) => { if (e.target.id === "potAdd") potSug
 
 Object.assign(ACTIONS, {
   potOpen: () => potOpen(),
+  potTest: (d) => { FIHPet.test(d.w); potSnackStop(); potSnackDone = false; potSay = ""; drawPot(); }, // only shown while an admin has the pot's limits off
   potPick: (d) => potDrop(d.k),
   potRandom: () => { const ks = Object.keys(app.ing.items); potDrop(ks[Math.floor(Math.random() * ks.length)]); },
   potPet: async (d, el) => {

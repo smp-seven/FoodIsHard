@@ -607,3 +607,7 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.28.5
 - Updates to a small extra.
+
+## 0.28.6
+- Updates to a small extra.
+- Admin testing tools for the communal pot, shown only while that admin has the pot's limits off.

@@ -95,7 +95,7 @@ export class Directory extends DurableObject {
     const petToday = !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("petday", email, this.potDay()));
     const used = [];
     if (!free) for (const why of POT_MOMENTS) if (this.row("SELECT tag FROM pot_pet WHERE tag = ?", await this.petTag(email, why))) used.push(why);
-    return { week, total: w.total, pets: w.pets, top, past, doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, petRoom: free || w.pets < POT_PET_CAP };
+    return { week, total: w.total, pets: w.pets, top, past, doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, petRoom: free || w.pets < POT_PET_CAP, ...(free ? { testing: true } : {}) };
   }
   potCount(week, k) {
     this.sql.exec("INSERT INTO pot (week, k, n) VALUES (?, ?, 1) ON CONFLICT(week, k) DO UPDATE SET n = n + 1", week, k);
@@ -128,7 +128,7 @@ export class Directory extends DurableObject {
       || no(this.row("SELECT tag FROM pot_pet WHERE tag = ?", tag) && "used"); // each way in only once, ever
     if (dodge) return { ...(await this.potView(email)), dodged: true, full: dodge === "full", today: dodge === "today" };
     if (!free) { this.sql.exec("INSERT INTO pot_pet (tag) VALUES (?)", tag); this.sql.exec("INSERT INTO pot_turn (tag, day) VALUES (?, ?)", todayTag, day); }
-    this.potCount(week, "pet:" + (why === "mucky" ? "dirty-" : "") + kind); // a mucky one goes in as a dirty one, and the soup's named that way
+    this.potCount(week, "pet:" + (why === "plain" ? "" : why + "-") + kind); // how it got in goes in its name, so the soup drops hints
     this.sql.exec("UPDATE pot_week SET pets = pets + 1 WHERE week = ?", week);
     return this.potView(email, free);
   }
