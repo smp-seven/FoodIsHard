@@ -140,7 +140,8 @@
     1.4,
     0
    ],
-   "g": 150
+   "g": 150,
+   "al": []
   },
   "red_onion": {
    "n": "Red onions",
@@ -161,7 +162,8 @@
     1.4,
     0
    ],
-   "g": 150
+   "g": 150,
+   "al": []
   },
   "garlic": {
    "n": "Garlic (cloves)",
@@ -191,7 +193,8 @@
     4.1,
     0
    ],
-   "g": 4
+   "g": 4,
+   "al": []
   },
   "ginger": {
    "n": "Fresh ginger",
@@ -221,7 +224,8 @@
     2,
     0
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "spinach": {
    "n": "Spinach",
@@ -253,7 +257,8 @@
    ],
    "g": 1,
    "ko": 1,
-   "kt": "Bin it if it's slimy or smells, whatever the day."
+   "kt": "Bin it if it's slimy or smells, whatever the day.",
+   "al": []
   },
   "sweet_potato": {
    "n": "Sweet potatoes",
@@ -274,7 +279,8 @@
     3,
     0.14
    ],
-   "g": 250
+   "g": 250,
+   "al": []
   },
   "potato": {
    "n": "Potatoes (floury)",
@@ -295,7 +301,8 @@
     1.8,
     0
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "carrot": {
    "n": "Carrots",
@@ -316,7 +323,8 @@
     2.4,
     0.1
    ],
-   "g": 80
+   "g": 80,
+   "al": []
   },
   "celery": {
    "n": "Celery (sticks)",
@@ -373,7 +381,8 @@
    ],
    "g": 160,
    "ko": 5,
-   "fz": true
+   "fz": true,
+   "al": []
   },
   "courgette": {
    "n": "Courgettes",
@@ -395,7 +404,8 @@
     0
    ],
    "g": 200,
-   "ko": 4
+   "ko": 4,
+   "al": []
   },
   "broccoli": {
    "n": "Broccoli",
@@ -427,7 +437,8 @@
    ],
    "g": 1,
    "ko": 4,
-   "fz": true
+   "fz": true,
+   "al": []
   },
   "mushrooms": {
    "n": "Mushrooms",
@@ -449,7 +460,8 @@
     0
    ],
    "g": 1,
-   "ko": 3
+   "ko": 3,
+   "al": []
   },
   "cherry_tomatoes": {
    "n": "Cherry tomatoes",
@@ -472,7 +484,8 @@
     0
    ],
    "g": 1,
-   "ko": 4
+   "ko": 4,
+   "al": []
   },
   "lemon": {
    "n": "Lemons",
@@ -502,7 +515,8 @@
     0,
     0
    ],
-   "g": 40
+   "g": 40,
+   "al": []
   },
   "lime": {
    "n": "Limes",
@@ -532,7 +546,8 @@
     0,
     0
    ],
-   "g": 30
+   "g": 30,
+   "al": []
   },
   "coriander": {
    "n": "Fresh coriander",
@@ -554,7 +569,8 @@
     0.1
    ],
    "g": 30,
-   "ko": 3
+   "ko": 3,
+   "al": []
   },
   "chapati": {
    "n": "Chapatis",
@@ -1063,7 +1079,8 @@
    "g": 400,
    "ko": 2,
    "fz": true,
-   "kt": "Move it out of the tin into a covered container."
+   "kt": "Move it out of the tin into a covered container.",
+   "al": []
   },
   "black_beans": {
    "n": "Black beans",
@@ -1098,7 +1115,8 @@
    "g": 240,
    "ko": 2,
    "fz": true,
-   "kt": "Move it out of the tin into a covered container."
+   "kt": "Move it out of the tin into a covered container.",
+   "al": []
   },
   "kidney_beans": {
    "n": "Kidney beans",
@@ -1123,7 +1141,8 @@
    "g": 240,
    "ko": 2,
    "fz": true,
-   "kt": "Move it out of the tin into a covered container."
+   "kt": "Move it out of the tin into a covered container.",
+   "al": []
   },
   "chickpeas": {
    "n": "Chickpeas",
@@ -1148,7 +1167,8 @@
    "g": 240,
    "ko": 2,
    "fz": true,
-   "kt": "Move it out of the tin into a covered container."
+   "kt": "Move it out of the tin into a covered container.",
+   "al": []
   },
   "green_lentils": {
    "n": "Green lentils (tinned)",
@@ -1173,7 +1193,8 @@
    "g": 265,
    "ko": 2,
    "fz": true,
-   "kt": "Move it out of the tin into a covered container."
+   "kt": "Move it out of the tin into a covered container.",
+   "al": []
   },
   "baked_beans": {
    "n": "Baked beans (reduced salt & sugar)",
@@ -1198,7 +1219,8 @@
    "g": 415,
    "ko": 2,
    "fz": true,
-   "kt": "Move it out of the tin into a covered container."
+   "kt": "Move it out of the tin into a covered container.",
+   "al": []
   },
   "peanut_butter": {
    "n": "Smooth peanut butter",
@@ -1299,7 +1321,8 @@
     0.1,
     3,
     0.3
-   ]
+   ],
+   "al": []
   },
   "red_lentils": {
    "n": "Red lentils (dried)",
@@ -1320,7 +1343,8 @@
     10,
     0.03
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "rice": {
    "n": "Basmati rice",
@@ -1341,7 +1365,8 @@
     1,
     0
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "rice_pouch": {
    "n": "Microwave rice pouches (250 g)",
@@ -1365,7 +1390,8 @@
    "g": 250,
    "mc": [
     "milk"
-   ]
+   ],
+   "al": []
   },
   "pasta": {
    "n": "Pasta (fusilli or similar)",
@@ -1500,7 +1526,8 @@
     5,
     1,
     10
-   ]
+   ],
+   "al": []
   },
   "hendersons": {
    "n": "Henderson's Relish",
@@ -1515,7 +1542,8 @@
    ],
    "p": 1.6,
    "u": "tsp",
-   "g": 5
+   "g": 5,
+   "al": []
   },
   "garlic_paste": {
    "n": "Garlic paste",
@@ -1536,7 +1564,8 @@
     2,
     2
    ],
-   "g": 5
+   "g": 5,
+   "al": []
   },
   "lemon_juice": {
    "n": "Bottled lemon juice",
@@ -1560,7 +1589,8 @@
    "g": 15,
    "mc": [
     "sulphites"
-   ]
+   ],
+   "al": []
   },
   "lime_juice": {
    "n": "Bottled lime juice",
@@ -1584,7 +1614,8 @@
    "g": 15,
    "mc": [
     "sulphites"
-   ]
+   ],
+   "al": []
   },
   "peas": {
    "n": "Frozen peas",
@@ -1605,7 +1636,8 @@
     5,
     0
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "edamame": {
    "n": "Frozen edamame / soya beans",
@@ -1660,7 +1692,8 @@
     2.5,
     0.3
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "frozen_peppers": {
    "n": "Frozen sliced peppers",
@@ -1681,7 +1714,8 @@
     1.6,
     0
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "frozen_broccoli": {
    "n": "Frozen broccoli",
@@ -1702,7 +1736,8 @@
     2.8,
     0.05
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "frozen_onion": {
    "n": "Frozen chopped onion",
@@ -1723,7 +1758,8 @@
     1.4,
     0
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "quorn_pieces": {
    "n": "Quorn pieces (frozen)",
@@ -1787,7 +1823,8 @@
    ],
    "g": 2,
    "rack": "spices",
-   "u": "tsp"
+   "u": "tsp",
+   "al": []
   },
   "oil": {
    "n": "Rapeseed or olive oil",
@@ -1815,7 +1852,8 @@
    ],
    "p": 1.79,
    "u": "tbsp",
-   "g": 13.6
+   "g": 13.6,
+   "al": []
   },
   "salt": {
    "n": "Salt",
@@ -1838,7 +1876,8 @@
     1,
     ""
    ],
-   "p": 0.65
+   "p": 0.65,
+   "al": []
   },
   "pepper": {
    "n": "Black pepper",
@@ -1852,7 +1891,8 @@
     1,
     ""
    ],
-   "p": 0.99
+   "p": 0.99,
+   "al": []
   },
   "cumin": {
    "n": "Ground cumin",
@@ -1866,7 +1906,8 @@
     1,
     ""
    ],
-   "p": 0.79
+   "p": 0.79,
+   "al": []
   },
   "turmeric": {
    "n": "Ground turmeric",
@@ -1880,7 +1921,8 @@
     1,
     ""
    ],
-   "p": 0.79
+   "p": 0.79,
+   "al": []
   },
   "garam_masala": {
    "n": "Garam masala",
@@ -1897,7 +1939,8 @@
    "p": 0.89,
    "mc": [
     "mustard"
-   ]
+   ],
+   "al": []
   },
   "chilli": {
    "n": "Chilli flakes",
@@ -1911,7 +1954,8 @@
     1,
     ""
    ],
-   "p": 0.79
+   "p": 0.79,
+   "al": []
   },
   "smoked_paprika": {
    "n": "Smoked paprika",
@@ -1925,7 +1969,8 @@
     1,
     ""
    ],
-   "p": 0.89
+   "p": 0.89,
+   "al": []
   },
   "oregano": {
    "n": "Dried oregano",
@@ -1939,7 +1984,8 @@
     1,
     ""
    ],
-   "p": 0.69
+   "p": 0.69,
+   "al": []
   },
   "ground_coriander": {
    "n": "Ground coriander",
@@ -1953,7 +1999,8 @@
     1,
     ""
    ],
-   "p": 0.79
+   "p": 0.79,
+   "al": []
   },
   "mixed_herbs": {
    "n": "Mixed dried herbs",
@@ -1967,7 +2014,8 @@
     1,
     ""
    ],
-   "p": 0.69
+   "p": 0.69,
+   "al": []
   },
   "cauliflower": {
    "n": "Cauliflower",
@@ -1990,7 +2038,8 @@
    ],
    "g": 600,
    "ko": 4,
-   "fz": true
+   "fz": true,
+   "al": []
   },
   "spring_onion": {
    "n": "Spring onions",
@@ -2012,7 +2061,8 @@
     0
    ],
    "g": 15,
-   "ko": 4
+   "ko": 4,
+   "al": []
   },
   "cucumber": {
    "n": "Cucumber",
@@ -2034,7 +2084,8 @@
     0
    ],
    "g": 300,
-   "ko": 2
+   "ko": 2,
+   "al": []
   },
   "salad_leaves": {
    "n": "Mixed salad leaves",
@@ -2057,7 +2108,8 @@
    ],
    "g": 1,
    "ko": 1,
-   "kt": "Bin it if it's slimy or smells, whatever the day."
+   "kt": "Bin it if it's slimy or smells, whatever the day.",
+   "al": []
   },
   "white_cabbage": {
    "n": "White cabbage",
@@ -2079,7 +2131,8 @@
     0.02
    ],
    "g": 900,
-   "ko": 5
+   "ko": 5,
+   "al": []
   },
   "beansprouts": {
    "n": "Beansprouts",
@@ -2102,7 +2155,8 @@
    ],
    "g": 1,
    "ko": 1,
-   "kt": "Always cook until piping hot all the way through, and don't keep cooked leftovers with them."
+   "kt": "Always cook until piping hot all the way through, and don't keep cooked leftovers with them.",
+   "al": []
   },
   "avocado": {
    "n": "Avocados",
@@ -2124,7 +2178,8 @@
     0
    ],
    "g": 140,
-   "ko": 2
+   "ko": 2,
+   "al": []
   },
   "naan": {
    "n": "Plain naans",
@@ -2351,7 +2406,8 @@
     "sesame",
     "gluten"
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "hummus": {
    "n": "Houmous",
@@ -2399,7 +2455,8 @@
    ],
    "g": 1,
    "ko": 3,
-   "fz": true
+   "fz": true,
+   "al": []
   },
   "cannellini": {
    "n": "Cannellini beans",
@@ -2424,7 +2481,8 @@
    "u": "tin",
    "ko": 2,
    "fz": true,
-   "kt": "Move it out of the tin into a covered container."
+   "kt": "Move it out of the tin into a covered container.",
+   "al": []
   },
   "roasted_peppers": {
    "n": "Roasted red peppers (jar)",
@@ -2445,7 +2503,8 @@
     1.5,
     0.6
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "olives": {
    "n": "Pitted black olives",
@@ -2469,7 +2528,8 @@
    "f": [
     "salt"
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "salsa": {
    "n": "Tomato salsa (jar)",
@@ -2490,7 +2550,8 @@
     1.2,
     1.0
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "couscous": {
    "n": "Couscous",
@@ -2535,7 +2596,8 @@
     1.5,
     0
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "dried_apricots": {
    "n": "Dried apricots",
@@ -2559,7 +2621,8 @@
    "g": 1,
    "mc": [
     "sulphites"
-   ]
+   ],
+   "al": []
   },
   "sweetcorn": {
    "n": "Frozen sweetcorn",
@@ -2580,7 +2643,8 @@
     2.5,
     0
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "mixed_veg": {
    "n": "Frozen mixed veg",
@@ -2601,7 +2665,8 @@
     3,
     0.05
    ],
-   "g": 1
+   "g": 1,
+   "al": []
   },
   "cinnamon": {
    "n": "Ground cinnamon",
@@ -2615,7 +2680,8 @@
     1,
     ""
    ],
-   "p": 0.79
+   "p": 0.79,
+   "al": []
   },
   "sesame_seeds": {
    "n": "Sesame seeds",
@@ -2669,7 +2735,8 @@
    ],
    "f": [
     "salt"
-   ]
+   ],
+   "al": []
   },
   "sweet_chilli": {
    "n": "Sweet chilli sauce",
@@ -2693,7 +2760,8 @@
     0,
     0.5,
     1.5
-   ]
+   ],
+   "al": []
   },
   "cornflour": {
    "n": "Cornflour",
@@ -2717,7 +2785,8 @@
     0.1,
     0.1,
     0
-   ]
+   ],
+   "al": []
   },
   "df_yoghurt": {
    "n": "Plain unsweetened coconut yoghurt alternative",
@@ -2793,6 +2862,7311 @@
     1.0,
     0.1
    ]
+  },
+  "aubergine": {
+   "n": "Aubergine",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.69,
+   "g": 300,
+   "nu": [
+    20,
+    0.9,
+    2.2,
+    2,
+    0.4,
+    0.1,
+    2.3,
+    0
+   ],
+   "al": []
+  },
+  "butternut_squash": {
+   "n": "Butternut squash",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.09,
+   "g": 1000,
+   "nu": [
+    36,
+    1.1,
+    8.3,
+    4.5,
+    0.1,
+    0,
+    1.6,
+    0
+   ],
+   "al": []
+  },
+  "leek": {
+   "n": "Leeks",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    2,
+    ""
+   ],
+   "p": 0.89,
+   "g": 200,
+   "nu": [
+    22,
+    1.6,
+    2.9,
+    2.2,
+    0.5,
+    0.1,
+    2.2,
+    0
+   ],
+   "al": []
+  },
+  "parsnip": {
+   "n": "Parsnips",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.55,
+   "g": 1,
+   "nu": [
+    64,
+    1.6,
+    12.5,
+    5.7,
+    1.1,
+    0.2,
+    4.6,
+    0
+   ],
+   "al": []
+  },
+  "swede": {
+   "n": "Swede",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.69,
+   "g": 700,
+   "nu": [
+    24,
+    0.7,
+    5,
+    4.6,
+    0.3,
+    0,
+    1.9,
+    0
+   ],
+   "al": []
+  },
+  "beetroot_cooked": {
+   "n": "Cooked beetroot (not in vinegar)",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    46,
+    1.7,
+    9.5,
+    8,
+    0.1,
+    0,
+    1.9,
+    0.1
+   ],
+   "al": []
+  },
+  "kale": {
+   "n": "Kale",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    33,
+    3.4,
+    1.4,
+    1.3,
+    1.6,
+    0.2,
+    3.1,
+    0.1
+   ],
+   "al": []
+  },
+  "cavolo_nero": {
+   "n": "Cavolo nero",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    35,
+    3,
+    2,
+    1.5,
+    1.3,
+    0.2,
+    3.5,
+    0.1
+   ],
+   "al": []
+  },
+  "savoy_cabbage": {
+   "n": "Savoy cabbage",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "g": 700,
+   "nu": [
+    27,
+    2.1,
+    3.9,
+    3.4,
+    0.5,
+    0.1,
+    3.1,
+    0
+   ],
+   "al": []
+  },
+  "red_cabbage": {
+   "n": "Red cabbage",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "g": 900,
+   "nu": [
+    21,
+    1.1,
+    3.7,
+    3.5,
+    0.3,
+    0,
+    2.5,
+    0
+   ],
+   "al": []
+  },
+  "sweetheart_cabbage": {
+   "n": "Sweetheart cabbage",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "g": 500,
+   "nu": [
+    26,
+    1.5,
+    4.2,
+    3.6,
+    0.4,
+    0.1,
+    2.4,
+    0
+   ],
+   "al": []
+  },
+  "spring_greens": {
+   "n": "Spring greens",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    33,
+    3,
+    3.1,
+    2.5,
+    1,
+    0.1,
+    3.4,
+    0
+   ],
+   "al": []
+  },
+  "pak_choi": {
+   "n": "Pak choi",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    13,
+    1.5,
+    2.2,
+    1.2,
+    0.2,
+    0,
+    1,
+    0.2
+   ],
+   "al": []
+  },
+  "green_beans": {
+   "n": "Green beans",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    220,
+    "g"
+   ],
+   "p": 0.85,
+   "g": 1,
+   "nu": [
+    25,
+    1.9,
+    3.2,
+    2.3,
+    0.5,
+    0.1,
+    3.4,
+    0
+   ],
+   "al": []
+  },
+  "mangetout": {
+   "n": "Mangetout",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    150,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    32,
+    3.6,
+    4.2,
+    3.4,
+    0.2,
+    0,
+    2.3,
+    0
+   ],
+   "al": []
+  },
+  "sugar_snaps": {
+   "n": "Sugar snap peas",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    150,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    34,
+    3.2,
+    5,
+    3.9,
+    0.2,
+    0,
+    2.5,
+    0
+   ],
+   "al": []
+  },
+  "asparagus": {
+   "n": "Asparagus",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 1.69,
+   "g": 1,
+   "nu": [
+    25,
+    2.9,
+    2,
+    1.9,
+    0.6,
+    0.1,
+    1.7,
+    0
+   ],
+   "al": []
+  },
+  "sprouts": {
+   "n": "Brussels sprouts",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.89,
+   "g": 1,
+   "nu": [
+    42,
+    3.5,
+    4.1,
+    3.1,
+    1.4,
+    0.3,
+    4.1,
+    0
+   ],
+   "al": []
+  },
+  "fennel": {
+   "n": "Fennel bulb",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "g": 250,
+   "nu": [
+    12,
+    0.9,
+    1.8,
+    1.8,
+    0.2,
+    0,
+    2.4,
+    0
+   ],
+   "al": []
+  },
+  "radishes": {
+   "n": "Radishes",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    240,
+    "g"
+   ],
+   "p": 0.55,
+   "g": 1,
+   "nu": [
+    12,
+    0.7,
+    1.9,
+    1.9,
+    0.2,
+    0,
+    0.9,
+    0.1
+   ],
+   "al": []
+  },
+  "rocket": {
+   "n": "Rocket",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    60,
+    "g"
+   ],
+   "p": 0.75,
+   "g": 1,
+   "nu": [
+    25,
+    2.6,
+    2.1,
+    2,
+    0.7,
+    0.1,
+    1.6,
+    0.1
+   ],
+   "al": []
+  },
+  "iceberg": {
+   "n": "Iceberg lettuce",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.59,
+   "g": 500,
+   "nu": [
+    13,
+    0.7,
+    1.9,
+    1.9,
+    0.3,
+    0,
+    0.6,
+    0
+   ],
+   "al": []
+  },
+  "little_gem": {
+   "n": "Little gem lettuces",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    2,
+    ""
+   ],
+   "p": 0.69,
+   "g": 150,
+   "nu": [
+    15,
+    1,
+    1.8,
+    1.7,
+    0.4,
+    0,
+    1.2,
+    0
+   ],
+   "al": []
+  },
+  "watercress": {
+   "n": "Watercress",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    85,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    22,
+    3,
+    0.4,
+    0.4,
+    1,
+    0.3,
+    1.5,
+    0.1
+   ],
+   "al": []
+  },
+  "salad_tomatoes": {
+   "n": "Salad tomatoes",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 0.69,
+   "g": 85,
+   "nu": [
+    17,
+    0.7,
+    3.1,
+    3.1,
+    0.3,
+    0.1,
+    1,
+    0
+   ],
+   "al": []
+  },
+  "vine_tomatoes": {
+   "n": "Tomatoes on the vine",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 1.15,
+   "g": 90,
+   "nu": [
+    18,
+    0.7,
+    3.1,
+    3.1,
+    0.3,
+    0.1,
+    1,
+    0
+   ],
+   "al": []
+  },
+  "plum_tomatoes_fresh": {
+   "n": "Baby plum tomatoes",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 0.95,
+   "g": 1,
+   "nu": [
+    20,
+    0.8,
+    3.4,
+    3.3,
+    0.3,
+    0.1,
+    1.2,
+    0
+   ],
+   "al": []
+  },
+  "yellow_pepper": {
+   "n": "Yellow peppers",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.55,
+   "g": 160,
+   "nu": [
+    26,
+    1,
+    5.3,
+    5.1,
+    0.2,
+    0.1,
+    1.7,
+    0
+   ],
+   "al": []
+  },
+  "green_pepper": {
+   "n": "Green peppers",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.49,
+   "g": 160,
+   "nu": [
+    15,
+    0.8,
+    2.6,
+    2.4,
+    0.3,
+    0.1,
+    1.6,
+    0
+   ],
+   "al": []
+  },
+  "mixed_peppers": {
+   "n": "Mixed peppers (pack of 3)",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    3,
+    ""
+   ],
+   "p": 1.29,
+   "g": 160,
+   "nu": [
+    25,
+    1,
+    5,
+    4.8,
+    0.3,
+    0.1,
+    1.7,
+    0
+   ],
+   "al": []
+  },
+  "fresh_chilli": {
+   "n": "Fresh red chillies",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    50,
+    "g"
+   ],
+   "p": 0.49,
+   "g": 1,
+   "nu": [
+    30,
+    1.8,
+    4.2,
+    4.2,
+    0.6,
+    0.1,
+    1.5,
+    0
+   ],
+   "al": []
+  },
+  "shallots": {
+   "n": "Shallots",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    400,
+    "g"
+   ],
+   "p": 0.85,
+   "g": 1,
+   "nu": [
+    20,
+    1.5,
+    3.3,
+    2.8,
+    0.2,
+    0,
+    1.4,
+    0
+   ],
+   "al": []
+  },
+  "baby_potatoes": {
+   "n": "Baby potatoes",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    70,
+    1.7,
+    15,
+    1.2,
+    0.3,
+    0.1,
+    1.5,
+    0
+   ],
+   "al": []
+  },
+  "baking_potatoes": {
+   "n": "Baking potatoes",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    4,
+    ""
+   ],
+   "p": 0.95,
+   "g": 250,
+   "nu": [
+    77,
+    2.1,
+    17,
+    0.6,
+    0.2,
+    0,
+    1.6,
+    0
+   ],
+   "al": []
+  },
+  "celeriac": {
+   "n": "Celeriac",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.19,
+   "g": 800,
+   "nu": [
+    18,
+    1.2,
+    2.3,
+    1.8,
+    0.4,
+    0.1,
+    3.7,
+    0.2
+   ],
+   "al": [
+    "celery"
+   ]
+  },
+  "corn_cobs": {
+   "n": "Corn on the cob",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    2,
+    ""
+   ],
+   "p": 1.19,
+   "g": 200,
+   "nu": [
+    86,
+    3.3,
+    16,
+    3.2,
+    1.4,
+    0.2,
+    2.7,
+    0
+   ],
+   "al": []
+  },
+  "chestnut_mushrooms": {
+   "n": "Chestnut mushrooms",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 0.95,
+   "g": 1,
+   "nu": [
+    13,
+    1.8,
+    0.4,
+    0.2,
+    0.5,
+    0.1,
+    1.1,
+    0
+   ],
+   "al": []
+  },
+  "portobello": {
+   "n": "Portobello mushrooms",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    2,
+    ""
+   ],
+   "p": 1.19,
+   "g": 90,
+   "nu": [
+    22,
+    2.1,
+    3.3,
+    1.9,
+    0.4,
+    0.1,
+    1.3,
+    0
+   ],
+   "al": []
+  },
+  "lemongrass": {
+   "n": "Lemongrass",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.99,
+   "g": 30,
+   "nu": [
+    99,
+    1.8,
+    25,
+    0,
+    0.5,
+    0.1,
+    0,
+    0
+   ],
+   "al": []
+  },
+  "parsley": {
+   "n": "Fresh flat-leaf parsley",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.59,
+   "g": 30,
+   "nu": [
+    36,
+    3,
+    6.3,
+    0.9,
+    0.8,
+    0.1,
+    3.3,
+    0.1
+   ],
+   "al": []
+  },
+  "basil": {
+   "n": "Fresh basil",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.59,
+   "g": 25,
+   "nu": [
+    23,
+    3.2,
+    2.7,
+    0.3,
+    0.6,
+    0,
+    1.6,
+    0
+   ],
+   "al": []
+  },
+  "mint": {
+   "n": "Fresh mint",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.59,
+   "g": 25,
+   "nu": [
+    70,
+    3.8,
+    15,
+    0,
+    0.9,
+    0.2,
+    8,
+    0
+   ],
+   "al": []
+  },
+  "chives": {
+   "n": "Fresh chives",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.59,
+   "g": 25,
+   "nu": [
+    30,
+    3.3,
+    4.4,
+    1.9,
+    0.7,
+    0.1,
+    2.5,
+    0
+   ],
+   "al": []
+  },
+  "dill": {
+   "n": "Fresh dill",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.59,
+   "g": 25,
+   "nu": [
+    43,
+    3.5,
+    7,
+    0,
+    1.1,
+    0,
+    2.1,
+    0.1
+   ],
+   "al": []
+  },
+  "fresh_thyme": {
+   "n": "Fresh thyme",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.69,
+   "g": 20,
+   "nu": [
+    101,
+    5.6,
+    24,
+    0,
+    1.7,
+    0.5,
+    14,
+    0
+   ],
+   "al": []
+  },
+  "fresh_rosemary": {
+   "n": "Fresh rosemary",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.69,
+   "g": 20,
+   "nu": [
+    131,
+    3.3,
+    21,
+    0,
+    5.9,
+    2.8,
+    14,
+    0.1
+   ],
+   "al": []
+  },
+  "apples": {
+   "n": "Apples",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 0.99,
+   "g": 150,
+   "nu": [
+    51,
+    0.6,
+    11.8,
+    11.8,
+    0.1,
+    0,
+    1.8,
+    0
+   ],
+   "al": []
+  },
+  "bananas": {
+   "n": "Bananas",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    5,
+    ""
+   ],
+   "p": 0.79,
+   "g": 120,
+   "nu": [
+    95,
+    1.2,
+    20.9,
+    18.1,
+    0.3,
+    0.1,
+    1.4,
+    0
+   ],
+   "al": []
+  },
+  "oranges": {
+   "n": "Oranges",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    4,
+    ""
+   ],
+   "p": 1.09,
+   "g": 160,
+   "nu": [
+    37,
+    1.1,
+    8.5,
+    8.5,
+    0.1,
+    0,
+    1.7,
+    0
+   ],
+   "al": []
+  },
+  "easy_peelers": {
+   "n": "Easy peelers",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    600,
+    "g"
+   ],
+   "p": 1.09,
+   "g": 1,
+   "nu": [
+    39,
+    0.9,
+    8.7,
+    8.7,
+    0.1,
+    0,
+    1.3,
+    0
+   ],
+   "al": []
+  },
+  "pears": {
+   "n": "Pears",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    4,
+    ""
+   ],
+   "p": 0.99,
+   "g": 170,
+   "nu": [
+    40,
+    0.3,
+    10,
+    10,
+    0.1,
+    0,
+    2.2,
+    0
+   ],
+   "al": []
+  },
+  "grapes": {
+   "n": "Seedless grapes",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    60,
+    0.4,
+    15.4,
+    15.4,
+    0.1,
+    0,
+    0.7,
+    0
+   ],
+   "al": [],
+   "note": "Quarter them lengthways for little ones"
+  },
+  "strawberries": {
+   "n": "Strawberries",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    400,
+    "g"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    27,
+    0.6,
+    6.1,
+    6.1,
+    0.1,
+    0,
+    1.1,
+    0
+   ],
+   "al": []
+  },
+  "blueberries": {
+   "n": "Blueberries",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    150,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    57,
+    0.7,
+    14.5,
+    10,
+    0.3,
+    0,
+    2.4,
+    0
+   ],
+   "al": []
+  },
+  "raspberries": {
+   "n": "Raspberries",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    150,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    25,
+    1.4,
+    4.6,
+    4.6,
+    0.3,
+    0.1,
+    2.5,
+    0
+   ],
+   "al": []
+  },
+  "mango": {
+   "n": "Mango",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "g": 300,
+   "nu": [
+    57,
+    0.7,
+    14.1,
+    13.8,
+    0.2,
+    0.1,
+    2.6,
+    0
+   ],
+   "al": []
+  },
+  "pineapple": {
+   "n": "Pineapple",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.19,
+   "g": 900,
+   "nu": [
+    41,
+    0.4,
+    10.1,
+    10.1,
+    0.2,
+    0,
+    1.2,
+    0
+   ],
+   "al": []
+  },
+  "kiwi": {
+   "n": "Kiwi fruit",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 1.09,
+   "g": 70,
+   "nu": [
+    49,
+    1.1,
+    10.6,
+    10.3,
+    0.5,
+    0,
+    1.9,
+    0
+   ],
+   "al": []
+  },
+  "melon": {
+   "n": "Melon",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.19,
+   "g": 1000,
+   "nu": [
+    24,
+    0.6,
+    5.5,
+    5.5,
+    0.1,
+    0,
+    0.9,
+    0
+   ],
+   "al": []
+  },
+  "pomegranate": {
+   "n": "Pomegranate seeds",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    80,
+    "g"
+   ],
+   "p": 1.15,
+   "g": 1,
+   "nu": [
+    83,
+    1.7,
+    18.7,
+    13.7,
+    1.2,
+    0.1,
+    4,
+    0
+   ],
+   "al": []
+  },
+  "tenderstem": {
+   "n": "Tenderstem broccoli",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    35,
+    3.6,
+    2.8,
+    2.1,
+    0.6,
+    0.1,
+    3,
+    0
+   ],
+   "al": []
+  },
+  "cherries": {
+   "n": "Cherries",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    300,
+    "g"
+   ],
+   "p": 2.49,
+   "g": 1,
+   "nu": [
+    48,
+    0.9,
+    11.5,
+    11.5,
+    0.1,
+    0,
+    0.9,
+    0
+   ],
+   "al": []
+  },
+  "plums": {
+   "n": "Plums",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    400,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    36,
+    0.6,
+    8.8,
+    8.8,
+    0.1,
+    0,
+    1.6,
+    0
+   ],
+   "al": []
+  },
+  "nectarines": {
+   "n": "Nectarines",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    4,
+    ""
+   ],
+   "p": 1.29,
+   "g": 140,
+   "nu": [
+    40,
+    1.4,
+    9,
+    9,
+    0.1,
+    0,
+    1.2,
+    0
+   ],
+   "al": []
+  },
+  "turnip": {
+   "n": "Turnips",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    23,
+    0.9,
+    4.7,
+    4.1,
+    0.3,
+    0,
+    2.4,
+    0.1
+   ],
+   "al": []
+  },
+  "runner_beans": {
+   "n": "Runner beans",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    22,
+    1.6,
+    3.2,
+    2.8,
+    0.4,
+    0.1,
+    2,
+    0
+   ],
+   "al": []
+  },
+  "beef_tomatoes": {
+   "n": "Beef tomatoes",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    2,
+    ""
+   ],
+   "p": 0.99,
+   "g": 220,
+   "nu": [
+    18,
+    0.7,
+    3.1,
+    3.1,
+    0.3,
+    0.1,
+    1,
+    0
+   ],
+   "al": []
+  },
+  "okra": {
+   "n": "Okra",
+   "a": "veg",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.25,
+   "g": 1,
+   "nu": [
+    31,
+    2.8,
+    3,
+    2.2,
+    1,
+    0.3,
+    4,
+    0
+   ],
+   "al": []
+  },
+  "whole_milk": {
+   "n": "Whole milk",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    2272,
+    "ml"
+   ],
+   "p": 1.65,
+   "g": 1,
+   "nu": [
+    64,
+    3.4,
+    4.7,
+    4.7,
+    3.6,
+    2.3,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "skimmed_milk": {
+   "n": "Skimmed milk",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    2272,
+    "ml"
+   ],
+   "p": 1.65,
+   "g": 1,
+   "nu": [
+    34,
+    3.5,
+    5,
+    5,
+    0.1,
+    0.1,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "single_cream": {
+   "n": "Single cream",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    300,
+    "ml"
+   ],
+   "p": 0.85,
+   "g": 1,
+   "nu": [
+    193,
+    2.6,
+    3.9,
+    3.9,
+    19,
+    12,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "double_cream": {
+   "n": "Double cream",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    300,
+    "ml"
+   ],
+   "p": 1.35,
+   "g": 1,
+   "nu": [
+    445,
+    1.7,
+    2.6,
+    2.6,
+    48,
+    30,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "creme_fraiche": {
+   "n": "Crème fraîche",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    300,
+    "ml"
+   ],
+   "p": 1.09,
+   "g": 1,
+   "nu": [
+    292,
+    2.4,
+    2.9,
+    2.9,
+    30,
+    20,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "half_fat_creme_fraiche": {
+   "n": "Half-fat crème fraîche",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    300,
+    "ml"
+   ],
+   "p": 1.09,
+   "g": 1,
+   "nu": [
+    162,
+    3,
+    4.4,
+    4.4,
+    15,
+    10,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "soured_cream": {
+   "n": "Soured cream",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    300,
+    "ml"
+   ],
+   "p": 0.89,
+   "g": 1,
+   "nu": [
+    191,
+    2.9,
+    4.2,
+    4.2,
+    18,
+    12,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "mascarpone": {
+   "n": "Mascarpone",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 1.59,
+   "g": 1,
+   "nu": [
+    409,
+    4.5,
+    4,
+    4,
+    42,
+    29,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "soft_cheese": {
+   "n": "Soft cheese (like Philadelphia)",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 0.89,
+   "g": 1,
+   "nu": [
+    235,
+    5.4,
+    4,
+    4,
+    22,
+    14,
+    0,
+    0.7
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "red_leicester": {
+   "n": "Red Leicester",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    400,
+    "g"
+   ],
+   "p": 2.89,
+   "g": 1,
+   "nu": [
+    403,
+    24,
+    0.1,
+    0.1,
+    34,
+    21,
+    0,
+    1.6
+   ],
+   "al": [
+    "milk"
+   ],
+   "f": [
+    "veg"
+   ]
+  },
+  "mild_cheddar": {
+   "n": "Mild cheddar",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    400,
+    "g"
+   ],
+   "p": 2.79,
+   "g": 1,
+   "nu": [
+    416,
+    25,
+    0.1,
+    0.1,
+    35,
+    22,
+    0,
+    1.7
+   ],
+   "al": [
+    "milk"
+   ],
+   "f": [
+    "veg"
+   ]
+  },
+  "grated_cheddar": {
+   "n": "Grated cheddar",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 2.09,
+   "g": 1,
+   "nu": [
+    410,
+    25,
+    1.4,
+    0.1,
+    34,
+    21,
+    0,
+    1.7
+   ],
+   "al": [
+    "milk"
+   ],
+   "f": [
+    "veg"
+   ]
+  },
+  "grated_mozzarella": {
+   "n": "Grated mozzarella",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    318,
+    25,
+    2,
+    0.5,
+    24,
+    16,
+    0,
+    1.1
+   ],
+   "al": [
+    "milk"
+   ],
+   "f": [
+    "veg"
+   ]
+  },
+  "wensleydale": {
+   "n": "Wensleydale",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    300,
+    "g"
+   ],
+   "p": 2.39,
+   "g": 1,
+   "nu": [
+    380,
+    23,
+    0.1,
+    0.1,
+    32,
+    20,
+    0,
+    1.4
+   ],
+   "al": [
+    "milk"
+   ],
+   "f": [
+    "veg"
+   ]
+  },
+  "brie": {
+   "n": "Brie",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.69,
+   "g": 1,
+   "nu": [
+    343,
+    19,
+    0.5,
+    0.5,
+    29,
+    18,
+    0,
+    1.6
+   ],
+   "al": [
+    "milk"
+   ],
+   "f": [
+    "veg"
+   ]
+  },
+  "goats_cheese": {
+   "n": "Soft goat's cheese",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    125,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    270,
+    15,
+    1,
+    1,
+    23,
+    16,
+    0,
+    1.2
+   ],
+   "al": [
+    "milk"
+   ],
+   "f": [
+    "veg"
+   ]
+  },
+  "blue_cheese": {
+   "n": "Blue cheese (Stilton-style)",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 2.19,
+   "g": 1,
+   "nu": [
+    410,
+    23,
+    0.1,
+    0.1,
+    35,
+    23,
+    0,
+    2
+   ],
+   "al": [
+    "milk"
+   ],
+   "f": [
+    "veg"
+   ]
+  },
+  "emmental": {
+   "n": "Emmental",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 2.09,
+   "g": 1,
+   "nu": [
+    380,
+    28,
+    0,
+    0,
+    30,
+    19,
+    0,
+    0.7
+   ],
+   "al": [
+    "milk"
+   ],
+   "f": [
+    "veg"
+   ]
+  },
+  "vegan_cheese": {
+   "n": "Dairy-free cheese block",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 2.29,
+   "g": 1,
+   "nu": [
+    290,
+    0,
+    21,
+    0,
+    23,
+    21,
+    0,
+    2
+   ],
+   "al": [
+    "coconut"
+   ],
+   "note": "Usually made with coconut oil"
+  },
+  "quark": {
+   "n": "Quark",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    66,
+    12,
+    4,
+    4,
+    0.2,
+    0.1,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "skyr": {
+   "n": "Skyr (plain)",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    450,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    63,
+    11,
+    4,
+    4,
+    0.2,
+    0.1,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "fromage_frais": {
+   "n": "Fromage frais (plain)",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    86,
+    6.8,
+    4.4,
+    4.4,
+    4.4,
+    3,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "unsalted_butter": {
+   "n": "Unsalted butter",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    737,
+    0.6,
+    0.6,
+    0.6,
+    82,
+    52,
+    0,
+    0
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "spreadable_butter": {
+   "n": "Spreadable butter",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 2.99,
+   "g": 1,
+   "nu": [
+    690,
+    0.5,
+    0.5,
+    0.5,
+    76,
+    39,
+    0,
+    1.2
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "baking_spread": {
+   "n": "Baking spread (plant-based)",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    535,
+    0,
+    0,
+    0,
+    59,
+    20,
+    0,
+    1.1
+   ],
+   "al": [],
+   "mc": [
+    "milk"
+   ]
+  },
+  "buttermilk": {
+   "n": "Buttermilk",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    284,
+    "ml"
+   ],
+   "p": 0.65,
+   "g": 1,
+   "nu": [
+    44,
+    3.3,
+    4.8,
+    4.8,
+    1,
+    0.7,
+    0,
+    0.1
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "condensed_milk": {
+   "n": "Condensed milk",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    397,
+    "g"
+   ],
+   "p": 1.15,
+   "g": 1,
+   "nu": [
+    321,
+    7.9,
+    55,
+    55,
+    8,
+    5,
+    0,
+    0.3
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "evaporated_milk": {
+   "n": "Evaporated milk",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    410,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    151,
+    8.2,
+    11,
+    11,
+    8,
+    5,
+    0,
+    0.3
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "oat_milk": {
+   "n": "Oat drink",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "ml"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    46,
+    0.3,
+    6.7,
+    3.3,
+    1.5,
+    0.2,
+    0.8,
+    0.1
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "soya_milk": {
+   "n": "Soya drink (unsweetened)",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "ml"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    33,
+    3,
+    0.4,
+    0.2,
+    1.8,
+    0.3,
+    0.6,
+    0.1
+   ],
+   "al": [
+    "soya"
+   ]
+  },
+  "almond_milk": {
+   "n": "Almond drink (unsweetened)",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "ml"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    13,
+    0.4,
+    0,
+    0,
+    1.1,
+    0.1,
+    0.3,
+    0.1
+   ],
+   "al": [
+    "nuts"
+   ]
+  },
+  "coconut_drink": {
+   "n": "Coconut drink",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "ml"
+   ],
+   "p": 1.15,
+   "g": 1,
+   "nu": [
+    20,
+    0.1,
+    2.7,
+    1.6,
+    0.9,
+    0.9,
+    0.1,
+    0.1
+   ],
+   "al": [
+    "coconut"
+   ]
+  },
+  "ghee": {
+   "n": "Ghee",
+   "a": "dairy",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 4.49,
+   "g": 1,
+   "nu": [
+    898,
+    0.3,
+    0,
+    0,
+    99.8,
+    66,
+    0,
+    0
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "smoked_tofu": {
+   "n": "Smoked tofu",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    225,
+    "g"
+   ],
+   "p": 1.89,
+   "g": 1,
+   "nu": [
+    170,
+    17,
+    2,
+    0.5,
+    10,
+    1.6,
+    1,
+    1
+   ],
+   "al": [
+    "soya"
+   ]
+  },
+  "silken_tofu": {
+   "n": "Silken tofu",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    300,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    55,
+    5.4,
+    1.7,
+    0.6,
+    2.7,
+    0.4,
+    0.2,
+    0
+   ],
+   "al": [
+    "soya"
+   ]
+  },
+  "tempeh": {
+   "n": "Tempeh",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 2.79,
+   "g": 1,
+   "nu": [
+    192,
+    20,
+    7.6,
+    0,
+    11,
+    2.2,
+    5,
+    0
+   ],
+   "al": [
+    "soya"
+   ]
+  },
+  "puff_pastry": {
+   "n": "Ready-rolled puff pastry",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    320,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    409,
+    6,
+    36,
+    1.3,
+    26,
+    12,
+    2,
+    0.8
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "milk",
+    "egg"
+   ]
+  },
+  "shortcrust_pastry": {
+   "n": "Ready-rolled shortcrust pastry",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    320,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    439,
+    6,
+    47,
+    1.5,
+    25,
+    11,
+    2,
+    0.8
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "milk",
+    "egg"
+   ]
+  },
+  "fresh_lasagne": {
+   "n": "Fresh lasagne sheets",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    275,
+    11,
+    52,
+    1,
+    2.6,
+    0.6,
+    2,
+    0.1
+   ],
+   "al": [
+    "gluten",
+    "egg"
+   ]
+  },
+  "fresh_tagliatelle": {
+   "n": "Fresh egg tagliatelle",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    300,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    270,
+    11,
+    50,
+    1,
+    2.6,
+    0.7,
+    2,
+    0.1
+   ],
+   "al": [
+    "gluten",
+    "egg"
+   ]
+  },
+  "veggie_sausages": {
+   "n": "Vegetarian sausages",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    300,
+    "g"
+   ],
+   "p": 1.99,
+   "g": 50,
+   "nu": [
+    203,
+    14,
+    10,
+    1.5,
+    11,
+    1.5,
+    4,
+    1.3
+   ],
+   "al": [
+    "gluten",
+    "soya"
+   ],
+   "mc": [
+    "egg",
+    "milk",
+    "celery",
+    "mustard"
+   ],
+   "note": "Check the pack: some contain egg or milk"
+  },
+  "plant_mince": {
+   "n": "Meat-free mince",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    454,
+    "g"
+   ],
+   "p": 2.29,
+   "g": 1,
+   "nu": [
+    150,
+    17,
+    6,
+    1,
+    5,
+    1,
+    5,
+    0.9
+   ],
+   "al": [
+    "soya"
+   ],
+   "mc": [
+    "gluten",
+    "egg",
+    "milk"
+   ],
+   "note": "Check the pack: some contain egg or wheat"
+  },
+  "tzatziki": {
+   "n": "Tzatziki",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    120,
+    4,
+    4,
+    3,
+    9.5,
+    5,
+    0.3,
+    0.6
+   ],
+   "al": [
+    "milk"
+   ]
+  },
+  "fresh_pesto": {
+   "n": "Fresh basil pesto",
+   "a": "chilled",
+   "s": "aldi",
+   "pk": [
+    140,
+    "g"
+   ],
+   "p": 1.89,
+   "g": 1,
+   "nu": [
+    450,
+    5,
+    5,
+    2,
+    46,
+    6,
+    1.5,
+    1.5
+   ],
+   "al": [
+    "milk",
+    "nuts"
+   ],
+   "f": [
+    "veg"
+   ],
+   "note": "Classic pesto uses Parmesan, which isn't vegetarian: look for a vegetarian one"
+  },
+  "white_bread": {
+   "n": "Sliced white bread",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    22,
+    "slices"
+   ],
+   "p": 0.75,
+   "g": 36,
+   "nu": [
+    235,
+    8,
+    46,
+    3.5,
+    1.8,
+    0.4,
+    2.7,
+    1
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "milk",
+    "sesame",
+    "soya"
+   ]
+  },
+  "seeded_bread": {
+   "n": "Seeded batch loaf",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    18,
+    "slices"
+   ],
+   "p": 1.29,
+   "g": 44,
+   "nu": [
+    265,
+    10,
+    40,
+    3.2,
+    6.5,
+    0.9,
+    6,
+    0.9
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "sesame",
+    "soya",
+    "milk"
+   ]
+  },
+  "pitta": {
+   "n": "Pitta breads",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 0.55,
+   "g": 60,
+   "nu": [
+    255,
+    9,
+    51,
+    2.5,
+    1.2,
+    0.2,
+    2.6,
+    1
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "sesame"
+   ]
+  },
+  "wholemeal_pitta": {
+   "n": "Wholemeal pitta breads",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 0.55,
+   "g": 60,
+   "nu": [
+    240,
+    10,
+    44,
+    2.5,
+    1.6,
+    0.3,
+    6.2,
+    1
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "sesame"
+   ]
+  },
+  "bagels": {
+   "n": "Plain bagels",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    5,
+    ""
+   ],
+   "p": 0.99,
+   "g": 85,
+   "nu": [
+    260,
+    10,
+    49,
+    5,
+    1.8,
+    0.3,
+    2.5,
+    1
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "sesame",
+    "egg",
+    "milk"
+   ]
+  },
+  "english_muffins": {
+   "n": "English muffins",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 0.85,
+   "g": 65,
+   "nu": [
+    225,
+    9,
+    41,
+    3,
+    2,
+    0.4,
+    2.7,
+    0.9
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "milk",
+    "soya"
+   ]
+  },
+  "crumpets": {
+   "n": "Crumpets",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 0.49,
+   "g": 55,
+   "nu": [
+    185,
+    6,
+    38,
+    2,
+    0.8,
+    0.2,
+    2,
+    1.1
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "baguette": {
+   "n": "Baguette",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.65,
+   "g": 250,
+   "nu": [
+    264,
+    9,
+    53,
+    2.5,
+    1.5,
+    0.3,
+    2.5,
+    1.2
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "ciabatta": {
+   "n": "Ciabatta",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.95,
+   "g": 270,
+   "nu": [
+    265,
+    9,
+    48,
+    2,
+    4,
+    0.6,
+    2.5,
+    1.2
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "brioche_buns": {
+   "n": "Brioche buns",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 1.29,
+   "g": 50,
+   "nu": [
+    325,
+    9,
+    49,
+    11,
+    10,
+    6,
+    2,
+    0.9
+   ],
+   "al": [
+    "gluten",
+    "egg",
+    "milk"
+   ]
+  },
+  "bread_rolls": {
+   "n": "White bread rolls",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 0.69,
+   "g": 60,
+   "nu": [
+    260,
+    9,
+    49,
+    3,
+    2.5,
+    0.5,
+    2.5,
+    1
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "sesame",
+    "milk"
+   ]
+  },
+  "hot_dog_rolls": {
+   "n": "Finger rolls",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    6,
+    ""
+   ],
+   "p": 0.69,
+   "g": 55,
+   "nu": [
+    265,
+    9,
+    50,
+    4,
+    3,
+    0.7,
+    2.5,
+    1
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "sesame",
+    "milk"
+   ]
+  },
+  "rye_bread": {
+   "n": "Rye bread",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    220,
+    6,
+    41,
+    3,
+    1.5,
+    0.3,
+    7,
+    1.1
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "tortillas_large": {
+   "n": "Large wholemeal wraps",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    8,
+    ""
+   ],
+   "p": 1.09,
+   "g": 64,
+   "nu": [
+    280,
+    9,
+    44,
+    2.5,
+    6,
+    1.2,
+    6,
+    1
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "milk"
+   ]
+  },
+  "corn_tortillas": {
+   "n": "Corn tortillas",
+   "a": "bakery",
+   "s": "aldi",
+   "pk": [
+    8,
+    ""
+   ],
+   "p": 1.49,
+   "g": 30,
+   "nu": [
+    218,
+    5.7,
+    44,
+    0.9,
+    2.9,
+    0.4,
+    6,
+    0.1
+   ],
+   "al": [],
+   "mc": [
+    "gluten"
+   ]
+  },
+  "plum_tomatoes": {
+   "n": "Plum tomatoes (whole, tinned)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 0.45,
+   "g": 400,
+   "nu": [
+    22,
+    1.1,
+    3.5,
+    3.5,
+    0.1,
+    0,
+    0.8,
+    0.1
+   ],
+   "al": [],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "cherry_tomatoes_tin": {
+   "n": "Cherry tomatoes (tinned)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 0.79,
+   "g": 400,
+   "nu": [
+    24,
+    1.2,
+    3.9,
+    3.7,
+    0.2,
+    0,
+    1,
+    0.1
+   ],
+   "al": [],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "coconut_milk": {
+   "n": "Coconut milk",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 0.99,
+   "g": 400,
+   "nu": [
+    169,
+    1.4,
+    2.4,
+    2.2,
+    17,
+    15,
+    0,
+    0.1
+   ],
+   "al": [
+    "coconut"
+   ],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "light_coconut_milk": {
+   "n": "Light coconut milk",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 0.99,
+   "g": 400,
+   "nu": [
+    72,
+    0.6,
+    1.3,
+    1.1,
+    7,
+    6.3,
+    0,
+    0.1
+   ],
+   "al": [
+    "coconut"
+   ],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "coconut_cream": {
+   "n": "Coconut cream",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    160,
+    "ml"
+   ],
+   "p": 0.89,
+   "g": 1,
+   "nu": [
+    190,
+    1.9,
+    3,
+    2.5,
+    19,
+    17,
+    0,
+    0.1
+   ],
+   "al": [
+    "coconut"
+   ]
+  },
+  "butter_beans": {
+   "n": "Butter beans (tinned)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 0.55,
+   "g": 235,
+   "nu": [
+    77,
+    5.9,
+    13,
+    1,
+    0.5,
+    0.1,
+    4.6,
+    0.1
+   ],
+   "al": [],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "borlotti": {
+   "n": "Borlotti beans (tinned)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 0.65,
+   "g": 240,
+   "nu": [
+    103,
+    7.5,
+    15,
+    0.5,
+    0.5,
+    0.1,
+    6,
+    0.1
+   ],
+   "al": [],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "haricot": {
+   "n": "Haricot beans (tinned)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 0.55,
+   "g": 240,
+   "nu": [
+    87,
+    6.6,
+    13,
+    0.5,
+    0.5,
+    0.1,
+    6.1,
+    0.1
+   ],
+   "al": [],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "mixed_beans": {
+   "n": "Mixed beans (tinned)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 0.55,
+   "g": 240,
+   "nu": [
+    95,
+    6.8,
+    14,
+    1,
+    0.6,
+    0.1,
+    5.5,
+    0.1
+   ],
+   "al": [],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "pinto_beans": {
+   "n": "Pinto beans (tinned)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 0.65,
+   "g": 240,
+   "nu": [
+    105,
+    6.5,
+    17,
+    0.5,
+    0.6,
+    0.1,
+    6,
+    0.1
+   ],
+   "al": [],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "refried_beans": {
+   "n": "Refried beans",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 1.19,
+   "g": 430,
+   "nu": [
+    95,
+    5,
+    14,
+    1,
+    1.5,
+    0.2,
+    5,
+    0.6
+   ],
+   "al": [],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "jackfruit": {
+   "n": "Young jackfruit (tinned)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    1,
+    "tin"
+   ],
+   "p": 1.49,
+   "g": 225,
+   "nu": [
+    35,
+    0.9,
+    6,
+    1,
+    0.3,
+    0,
+    3.5,
+    0.1
+   ],
+   "al": [],
+   "u": "tin",
+   "ko": 2,
+   "fz": true
+  },
+  "artichokes": {
+   "n": "Artichoke hearts (jar)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    280,
+    "g"
+   ],
+   "p": 1.79,
+   "g": 1,
+   "nu": [
+    55,
+    1.5,
+    3,
+    1,
+    4.5,
+    0.6,
+    3,
+    0.8
+   ],
+   "al": []
+  },
+  "sundried_tomatoes": {
+   "n": "Sun-dried tomatoes (jar)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    280,
+    "g"
+   ],
+   "p": 1.69,
+   "g": 1,
+   "nu": [
+    215,
+    3.5,
+    13,
+    9,
+    16,
+    1.8,
+    6,
+    1.6
+   ],
+   "al": [],
+   "mc": [
+    "sulphites"
+   ]
+  },
+  "jalapenos": {
+   "n": "Sliced jalapeños (jar)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    220,
+    "g"
+   ],
+   "p": 1.09,
+   "g": 1,
+   "nu": [
+    20,
+    1,
+    2.5,
+    1.5,
+    0.4,
+    0.1,
+    2.5,
+    2.2
+   ],
+   "al": [],
+   "mc": [
+    "sulphites"
+   ]
+  },
+  "gherkins": {
+   "n": "Gherkins",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    340,
+    "g"
+   ],
+   "p": 0.95,
+   "g": 1,
+   "nu": [
+    23,
+    0.6,
+    4,
+    3.5,
+    0.2,
+    0,
+    1.2,
+    1.6
+   ],
+   "al": [],
+   "mc": [
+    "mustard",
+    "sulphites"
+   ]
+  },
+  "green_olives": {
+   "n": "Pitted green olives",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    340,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    145,
+    1,
+    0.5,
+    0,
+    15,
+    2.3,
+    3,
+    2.6
+   ],
+   "al": []
+  },
+  "green_pesto": {
+   "n": "Green pesto (jar)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    190,
+    "g"
+   ],
+   "p": 1.25,
+   "g": 1,
+   "nu": [
+    430,
+    5,
+    6,
+    3,
+    43,
+    6,
+    2,
+    2.6
+   ],
+   "al": [
+    "milk",
+    "nuts"
+   ],
+   "f": [
+    "veg"
+   ],
+   "note": "Most use Parmesan, which isn't vegetarian: look for one marked vegetarian"
+  },
+  "red_pesto": {
+   "n": "Red pesto (jar)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    190,
+    "g"
+   ],
+   "p": 1.25,
+   "g": 1,
+   "nu": [
+    350,
+    4,
+    9,
+    7,
+    32,
+    4,
+    2.5,
+    2.4
+   ],
+   "al": [
+    "milk",
+    "nuts"
+   ],
+   "f": [
+    "veg"
+   ],
+   "note": "Most use Parmesan, which isn't vegetarian: look for one marked vegetarian"
+  },
+  "ketchup": {
+   "n": "Tomato ketchup",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    560,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    100,
+    1.2,
+    23,
+    22,
+    0.1,
+    0,
+    0.8,
+    1.8
+   ],
+   "al": [],
+   "mc": [
+    "celery"
+   ]
+  },
+  "mayonnaise": {
+   "n": "Mayonnaise",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    500,
+    "ml"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    690,
+    1,
+    1.5,
+    1.3,
+    75,
+    6,
+    0,
+    1.5
+   ],
+   "al": [
+    "egg"
+   ],
+   "mc": [
+    "mustard"
+   ],
+   "f": [
+    "welfare"
+   ]
+  },
+  "english_mustard": {
+   "n": "English mustard",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    180,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    170,
+    7,
+    19,
+    10,
+    8,
+    0.5,
+    2.5,
+    6
+   ],
+   "al": [
+    "mustard"
+   ]
+  },
+  "dijon_mustard": {
+   "n": "Dijon mustard",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    185,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    150,
+    7.5,
+    3.5,
+    2,
+    11,
+    0.6,
+    3,
+    5.5
+   ],
+   "al": [
+    "mustard",
+    "sulphites"
+   ]
+  },
+  "wholegrain_mustard": {
+   "n": "Wholegrain mustard",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    185,
+    "g"
+   ],
+   "p": 0.89,
+   "g": 1,
+   "nu": [
+    180,
+    8,
+    9,
+    5,
+    11,
+    0.6,
+    5,
+    4.5
+   ],
+   "al": [
+    "mustard",
+    "sulphites"
+   ]
+  },
+  "honey": {
+   "n": "Runny honey",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    340,
+    "g"
+   ],
+   "p": 1.69,
+   "g": 1,
+   "nu": [
+    329,
+    0.4,
+    82,
+    82,
+    0,
+    0,
+    0,
+    0
+   ],
+   "al": [],
+   "note": "No honey for babies under 1"
+  },
+  "maple_syrup": {
+   "n": "Maple syrup",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    250,
+    "ml"
+   ],
+   "p": 2.99,
+   "g": 1,
+   "nu": [
+    260,
+    0,
+    67,
+    60,
+    0.1,
+    0,
+    0,
+    0
+   ],
+   "al": []
+  },
+  "golden_syrup": {
+   "n": "Golden syrup",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    454,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    325,
+    0,
+    81,
+    81,
+    0,
+    0,
+    0,
+    0.1
+   ],
+   "al": []
+  },
+  "jam": {
+   "n": "Strawberry jam",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    454,
+    "g"
+   ],
+   "p": 0.85,
+   "g": 1,
+   "nu": [
+    250,
+    0.4,
+    61,
+    59,
+    0.1,
+    0,
+    0.6,
+    0
+   ],
+   "al": []
+  },
+  "marmite": {
+   "n": "Yeast extract (like Marmite)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    125,
+    "g"
+   ],
+   "p": 2.49,
+   "g": 1,
+   "nu": [
+    260,
+    39,
+    30,
+    0.5,
+    0.5,
+    0.1,
+    3.5,
+    10.8
+   ],
+   "al": [
+    "celery",
+    "gluten"
+   ]
+  },
+  "almond_butter": {
+   "n": "Almond butter",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    170,
+    "g"
+   ],
+   "p": 2.99,
+   "g": 1,
+   "nu": [
+    625,
+    25,
+    6,
+    4,
+    55,
+    4.5,
+    7,
+    0
+   ],
+   "al": [
+    "nuts"
+   ]
+  },
+  "mango_chutney": {
+   "n": "Mango chutney",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    340,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    230,
+    0.4,
+    56,
+    52,
+    0.2,
+    0,
+    1,
+    1.5
+   ],
+   "al": [],
+   "mc": [
+    "mustard"
+   ]
+  },
+  "lime_pickle": {
+   "n": "Lime pickle",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    300,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    190,
+    1.5,
+    6,
+    4,
+    17,
+    1.3,
+    2,
+    6
+   ],
+   "al": [
+    "mustard"
+   ]
+  },
+  "curry_paste_tikka": {
+   "n": "Tikka masala curry paste",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    283,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    330,
+    4,
+    13,
+    5,
+    28,
+    2.2,
+    6,
+    4.5
+   ],
+   "al": [
+    "mustard"
+   ],
+   "mc": [
+    "nuts",
+    "milk",
+    "celery"
+   ],
+   "note": "Check the jar for allergens"
+  },
+  "curry_paste_korma": {
+   "n": "Korma curry paste",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    283,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    390,
+    5,
+    18,
+    10,
+    32,
+    6,
+    6,
+    3
+   ],
+   "al": [
+    "mustard"
+   ],
+   "mc": [
+    "nuts",
+    "milk",
+    "coconut"
+   ],
+   "note": "Check the jar for allergens"
+  },
+  "thai_curry_paste": {
+   "n": "Thai red curry paste (vegetarian)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    70,
+    "g"
+   ],
+   "p": 1.25,
+   "g": 1,
+   "nu": [
+    150,
+    3,
+    12,
+    8,
+    9,
+    1,
+    6,
+    9
+   ],
+   "al": [],
+   "f": [
+    "veg"
+   ],
+   "note": "Many contain shrimp or fish sauce: check it says vegetarian"
+  },
+  "harissa": {
+   "n": "Harissa paste",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    90,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    180,
+    3,
+    12,
+    7,
+    13,
+    1.8,
+    6,
+    3
+   ],
+   "al": [],
+   "mc": [
+    "sesame",
+    "celery"
+   ]
+  },
+  "hoisin": {
+   "n": "Hoisin sauce",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    220,
+    "ml"
+   ],
+   "p": 1.09,
+   "g": 1,
+   "nu": [
+    215,
+    2,
+    45,
+    35,
+    3,
+    0.5,
+    1,
+    4.5
+   ],
+   "al": [
+    "soya",
+    "gluten"
+   ],
+   "mc": [
+    "sesame"
+   ]
+  },
+  "teriyaki": {
+   "n": "Teriyaki sauce",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    250,
+    "ml"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    150,
+    4,
+    30,
+    26,
+    0.1,
+    0,
+    0.3,
+    6
+   ],
+   "al": [
+    "soya",
+    "gluten"
+   ]
+  },
+  "sriracha": {
+   "n": "Sriracha chilli sauce",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    200,
+    "ml"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    93,
+    1.9,
+    19,
+    15,
+    0.9,
+    0.1,
+    2.2,
+    7
+   ],
+   "al": [],
+   "mc": [
+    "sulphites"
+   ]
+  },
+  "hot_sauce": {
+   "n": "Hot pepper sauce",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    150,
+    "ml"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    20,
+    0.8,
+    2.5,
+    1.5,
+    0.5,
+    0.1,
+    1,
+    6.5
+   ],
+   "al": []
+  },
+  "bbq_sauce": {
+   "n": "Barbecue sauce",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    480,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    150,
+    1,
+    35,
+    32,
+    0.2,
+    0,
+    0.8,
+    2
+   ],
+   "al": [],
+   "mc": [
+    "mustard",
+    "celery"
+   ],
+   "note": "Check it's vegetarian (some use Worcestershire sauce)"
+  },
+  "balsamic": {
+   "n": "Balsamic vinegar",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    250,
+    "ml"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    110,
+    0.5,
+    23,
+    20,
+    0,
+    0,
+    0,
+    0.1
+   ],
+   "al": [
+    "sulphites"
+   ]
+  },
+  "white_wine_vinegar": {
+   "n": "White wine vinegar",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    350,
+    "ml"
+   ],
+   "p": 0.59,
+   "g": 1,
+   "nu": [
+    22,
+    0,
+    0.6,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "al": [
+    "sulphites"
+   ]
+  },
+  "red_wine_vinegar": {
+   "n": "Red wine vinegar",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    350,
+    "ml"
+   ],
+   "p": 0.65,
+   "g": 1,
+   "nu": [
+    22,
+    0,
+    0.3,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "al": [
+    "sulphites"
+   ]
+  },
+  "cider_vinegar": {
+   "n": "Cider vinegar",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    350,
+    "ml"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    21,
+    0,
+    0.9,
+    0.4,
+    0,
+    0,
+    0,
+    0
+   ],
+   "al": [
+    "sulphites"
+   ]
+  },
+  "rice_vinegar": {
+   "n": "Rice vinegar",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    150,
+    "ml"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    18,
+    0.3,
+    0.8,
+    0,
+    0,
+    0,
+    0,
+    0.6
+   ],
+   "al": [],
+   "mc": [
+    "sulphites"
+   ]
+  },
+  "miso": {
+   "n": "Miso paste",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    300,
+    "g"
+   ],
+   "p": 3.49,
+   "g": 1,
+   "nu": [
+    200,
+    12,
+    23,
+    6,
+    6,
+    1,
+    5,
+    11
+   ],
+   "al": [
+    "soya"
+   ],
+   "mc": [
+    "gluten"
+   ]
+  },
+  "gochujang": {
+   "n": "Gochujang paste",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    170,
+    "g"
+   ],
+   "p": 2.79,
+   "g": 1,
+   "nu": [
+    220,
+    4,
+    47,
+    22,
+    1.5,
+    0.2,
+    2,
+    6
+   ],
+   "al": [
+    "soya",
+    "gluten"
+   ]
+  },
+  "pasta_sauce": {
+   "n": "Tomato & basil pasta sauce (jar)",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.85,
+   "g": 1,
+   "nu": [
+    45,
+    1.5,
+    7,
+    5.5,
+    1,
+    0.2,
+    1.3,
+    0.7
+   ],
+   "al": [],
+   "mc": [
+    "celery"
+   ]
+  },
+  "gravy_granules": {
+   "n": "Vegetable gravy granules",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    170,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    420,
+    3,
+    63,
+    3,
+    17,
+    8,
+    1.5,
+    11
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "celery",
+    "soya",
+    "milk"
+   ],
+   "note": "Check it's vegetarian"
+  },
+  "stock_pots": {
+   "n": "Vegetable stock pots",
+   "a": "tins",
+   "s": "aldi",
+   "pk": [
+    4,
+    ""
+   ],
+   "p": 1.49,
+   "g": 28,
+   "nu": [
+    100,
+    1.5,
+    6,
+    2,
+    7,
+    3,
+    0.5,
+    18
+   ],
+   "al": [
+    "celery"
+   ],
+   "mc": [
+    "gluten",
+    "milk"
+   ]
+  },
+  "spaghetti": {
+   "n": "Spaghetti",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.55,
+   "g": 1,
+   "nu": [
+    355,
+    12.5,
+    71,
+    3,
+    1.5,
+    0.3,
+    3,
+    0.01
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "penne": {
+   "n": "Penne",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.55,
+   "g": 1,
+   "nu": [
+    355,
+    12.5,
+    71,
+    3,
+    1.5,
+    0.3,
+    3,
+    0.01
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "macaroni": {
+   "n": "Macaroni",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.55,
+   "g": 1,
+   "nu": [
+    355,
+    12.5,
+    71,
+    3,
+    1.5,
+    0.3,
+    3,
+    0.01
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "lasagne_sheets": {
+   "n": "Dried lasagne sheets",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 0.75,
+   "g": 1,
+   "nu": [
+    355,
+    12.5,
+    71,
+    3,
+    1.5,
+    0.3,
+    3,
+    0.01
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "egg"
+   ]
+  },
+  "tagliatelle": {
+   "n": "Dried egg tagliatelle",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    365,
+    14,
+    68,
+    2.5,
+    3.5,
+    1,
+    3,
+    0.1
+   ],
+   "al": [
+    "gluten",
+    "egg"
+   ]
+  },
+  "wholewheat_pasta": {
+   "n": "Wholewheat pasta",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    339,
+    13,
+    64,
+    2.5,
+    2.5,
+    0.4,
+    9,
+    0.01
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "orzo": {
+   "n": "Orzo",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    355,
+    12.5,
+    71,
+    3,
+    1.5,
+    0.3,
+    3,
+    0.01
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "egg_noodles": {
+   "n": "Egg noodles",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    370,
+    13,
+    71,
+    2,
+    3.5,
+    1,
+    3,
+    0.3
+   ],
+   "al": [
+    "gluten",
+    "egg"
+   ]
+  },
+  "rice_noodles": {
+   "n": "Rice noodles",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    360,
+    6.5,
+    81,
+    0.1,
+    0.6,
+    0.2,
+    1.5,
+    0.1
+   ],
+   "al": []
+  },
+  "udon": {
+   "n": "Udon noodles (ready to wok)",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    2,
+    ""
+   ],
+   "p": 1.29,
+   "g": 150,
+   "nu": [
+    125,
+    3,
+    26,
+    0.5,
+    0.5,
+    0.1,
+    1,
+    0.4
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "long_grain_rice": {
+   "n": "Long grain rice",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    355,
+    7.5,
+    78,
+    0.1,
+    1,
+    0.3,
+    1.3,
+    0
+   ],
+   "al": []
+  },
+  "brown_rice": {
+   "n": "Brown rice",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    350,
+    7.5,
+    74,
+    0.8,
+    2.7,
+    0.6,
+    3.5,
+    0
+   ],
+   "al": []
+  },
+  "jasmine_rice": {
+   "n": "Jasmine rice",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "g"
+   ],
+   "p": 1.79,
+   "g": 1,
+   "nu": [
+    355,
+    7,
+    79,
+    0.1,
+    0.6,
+    0.2,
+    1.3,
+    0
+   ],
+   "al": []
+  },
+  "quinoa": {
+   "n": "Quinoa",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    300,
+    "g"
+   ],
+   "p": 1.69,
+   "g": 1,
+   "nu": [
+    368,
+    14,
+    64,
+    1,
+    6,
+    0.7,
+    7,
+    0
+   ],
+   "al": []
+  },
+  "bulgur": {
+   "n": "Bulgur wheat",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.15,
+   "g": 1,
+   "nu": [
+    342,
+    12,
+    69,
+    0.4,
+    1.3,
+    0.2,
+    12.5,
+    0
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "pearl_barley": {
+   "n": "Pearl barley",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.75,
+   "g": 1,
+   "nu": [
+    352,
+    10,
+    77,
+    0.8,
+    1.2,
+    0.3,
+    15.6,
+    0
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "polenta": {
+   "n": "Polenta (quick-cook)",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    360,
+    8.5,
+    77,
+    0.6,
+    1.2,
+    0.2,
+    3,
+    0
+   ],
+   "al": []
+  },
+  "giant_couscous": {
+   "n": "Giant couscous",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    365,
+    12.5,
+    74,
+    1.5,
+    1.5,
+    0.3,
+    3,
+    0
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "puy_lentils": {
+   "n": "Puy lentils (dried)",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.69,
+   "g": 1,
+   "nu": [
+    325,
+    24,
+    50,
+    2,
+    1.1,
+    0.2,
+    11,
+    0
+   ],
+   "al": []
+  },
+  "split_peas": {
+   "n": "Yellow split peas",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.85,
+   "g": 1,
+   "nu": [
+    328,
+    22,
+    58,
+    2.4,
+    1.2,
+    0.2,
+    7,
+    0
+   ],
+   "al": []
+  },
+  "plain_flour": {
+   "n": "Plain flour",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1500,
+    "g"
+   ],
+   "p": 0.69,
+   "g": 1,
+   "nu": [
+    341,
+    10,
+    72,
+    1.5,
+    1.3,
+    0.2,
+    3.1,
+    0
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "sr_flour": {
+   "n": "Self-raising flour",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1500,
+    "g"
+   ],
+   "p": 0.69,
+   "g": 1,
+   "nu": [
+    330,
+    9.5,
+    70,
+    1.5,
+    1.2,
+    0.2,
+    3.5,
+    0.8
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "wholemeal_flour": {
+   "n": "Wholemeal flour",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1500,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    312,
+    12.6,
+    57,
+    2,
+    2.2,
+    0.3,
+    10,
+    0
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "bread_flour": {
+   "n": "Strong white bread flour",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1500,
+    "g"
+   ],
+   "p": 0.89,
+   "g": 1,
+   "nu": [
+    341,
+    12,
+    69,
+    1.5,
+    1.4,
+    0.2,
+    3.1,
+    0
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "gram_flour": {
+   "n": "Gram (chickpea) flour",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "g"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    313,
+    22,
+    47,
+    10,
+    5.4,
+    0.5,
+    11,
+    0
+   ],
+   "al": [],
+   "mc": [
+    "gluten"
+   ]
+  },
+  "chapati_flour": {
+   "n": "Chapati flour (atta)",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1500,
+    "g"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    340,
+    12,
+    68,
+    2,
+    2,
+    0.3,
+    11,
+    0
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "caster_sugar": {
+   "n": "Caster sugar",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    400,
+    0,
+    100,
+    100,
+    0,
+    0,
+    0,
+    0
+   ],
+   "al": []
+  },
+  "granulated_sugar": {
+   "n": "Granulated sugar",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "g"
+   ],
+   "p": 0.85,
+   "g": 1,
+   "nu": [
+    400,
+    0,
+    100,
+    100,
+    0,
+    0,
+    0,
+    0
+   ],
+   "al": []
+  },
+  "brown_sugar": {
+   "n": "Light brown sugar",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.09,
+   "g": 1,
+   "nu": [
+    394,
+    0.1,
+    98,
+    98,
+    0,
+    0,
+    0,
+    0.1
+   ],
+   "al": []
+  },
+  "icing_sugar": {
+   "n": "Icing sugar",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.89,
+   "g": 1,
+   "nu": [
+    398,
+    0,
+    99.5,
+    99.5,
+    0,
+    0,
+    0,
+    0
+   ],
+   "al": []
+  },
+  "cocoa": {
+   "n": "Cocoa powder",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 2.49,
+   "g": 1,
+   "nu": [
+    380,
+    23,
+    12,
+    1,
+    21,
+    13,
+    34,
+    0.1
+   ],
+   "al": [],
+   "mc": [
+    "milk"
+   ]
+  },
+  "dark_chocolate": {
+   "n": "Dark chocolate (70%)",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    100,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    580,
+    9,
+    33,
+    28,
+    42,
+    25,
+    11,
+    0
+   ],
+   "al": [],
+   "mc": [
+    "milk",
+    "nuts"
+   ]
+  },
+  "milk_chocolate": {
+   "n": "Milk chocolate",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    100,
+    "g"
+   ],
+   "p": 0.69,
+   "g": 1,
+   "nu": [
+    535,
+    7,
+    57,
+    56,
+    30,
+    18,
+    2,
+    0.2
+   ],
+   "al": [
+    "milk"
+   ],
+   "mc": [
+    "nuts",
+    "gluten"
+   ]
+  },
+  "choc_chips": {
+   "n": "Chocolate chips",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    100,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    500,
+    5,
+    60,
+    55,
+    27,
+    16,
+    6,
+    0.1
+   ],
+   "al": [],
+   "mc": [
+    "milk",
+    "nuts"
+   ]
+  },
+  "panko": {
+   "n": "Panko breadcrumbs",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    370,
+    12,
+    76,
+    4,
+    2,
+    0.3,
+    3,
+    1
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "breadcrumbs": {
+   "n": "Dried breadcrumbs",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 0.69,
+   "g": 1,
+   "nu": [
+    355,
+    11,
+    73,
+    3,
+    1.5,
+    0.3,
+    4,
+    1.2
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "raisins": {
+   "n": "Raisins",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    299,
+    2.5,
+    69,
+    69,
+    0.4,
+    0.1,
+    3.7,
+    0
+   ],
+   "al": [],
+   "mc": [
+    "sulphites"
+   ]
+  },
+  "sultanas": {
+   "n": "Sultanas",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    292,
+    2.6,
+    66,
+    66,
+    0.4,
+    0.1,
+    3.5,
+    0.1
+   ],
+   "al": [],
+   "mc": [
+    "sulphites"
+   ]
+  },
+  "dates": {
+   "n": "Pitted dates",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    282,
+    2.5,
+    68,
+    63,
+    0.4,
+    0,
+    8,
+    0
+   ],
+   "al": [],
+   "mc": [
+    "sulphites"
+   ]
+  },
+  "desiccated_coconut": {
+   "n": "Desiccated coconut",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    660,
+    6.9,
+    7,
+    7,
+    62,
+    53,
+    14,
+    0
+   ],
+   "al": [
+    "coconut"
+   ]
+  },
+  "cashews": {
+   "n": "Cashew nuts",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 2.29,
+   "g": 1,
+   "nu": [
+    580,
+    18,
+    26,
+    6,
+    47,
+    9,
+    3.5,
+    0
+   ],
+   "al": [
+    "nuts"
+   ],
+   "mc": [
+    "peanuts"
+   ]
+  },
+  "almonds": {
+   "n": "Whole almonds",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 2.29,
+   "g": 1,
+   "nu": [
+    612,
+    21,
+    7,
+    4,
+    54,
+    4.3,
+    12.5,
+    0
+   ],
+   "al": [
+    "nuts"
+   ],
+   "mc": [
+    "peanuts"
+   ]
+  },
+  "flaked_almonds": {
+   "n": "Flaked almonds",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    100,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    612,
+    21,
+    7,
+    4,
+    54,
+    4.3,
+    12.5,
+    0
+   ],
+   "al": [
+    "nuts"
+   ],
+   "mc": [
+    "peanuts"
+   ]
+  },
+  "ground_almonds": {
+   "n": "Ground almonds",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    150,
+    "g"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    612,
+    21,
+    7,
+    4,
+    54,
+    4.3,
+    12.5,
+    0
+   ],
+   "al": [
+    "nuts"
+   ],
+   "mc": [
+    "peanuts"
+   ]
+  },
+  "walnuts": {
+   "n": "Walnuts",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    150,
+    "g"
+   ],
+   "p": 2.19,
+   "g": 1,
+   "nu": [
+    688,
+    15,
+    3.3,
+    2.6,
+    68,
+    5.6,
+    6,
+    0
+   ],
+   "al": [
+    "nuts"
+   ],
+   "mc": [
+    "peanuts"
+   ]
+  },
+  "pine_nuts": {
+   "n": "Pine nuts",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    70,
+    "g"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    688,
+    14,
+    4,
+    3.6,
+    69,
+    4.8,
+    4,
+    0
+   ],
+   "al": [
+    "nuts"
+   ],
+   "mc": [
+    "peanuts"
+   ]
+  },
+  "pecans": {
+   "n": "Pecans",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    100,
+    "g"
+   ],
+   "p": 2.29,
+   "g": 1,
+   "nu": [
+    700,
+    9,
+    5.8,
+    4,
+    70,
+    6,
+    9.6,
+    0
+   ],
+   "al": [
+    "nuts"
+   ],
+   "mc": [
+    "peanuts"
+   ]
+  },
+  "hazelnuts": {
+   "n": "Hazelnuts",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    150,
+    "g"
+   ],
+   "p": 2.19,
+   "g": 1,
+   "nu": [
+    650,
+    15,
+    6,
+    4,
+    63,
+    4.5,
+    10,
+    0
+   ],
+   "al": [
+    "nuts"
+   ],
+   "mc": [
+    "peanuts"
+   ]
+  },
+  "peanuts": {
+   "n": "Unsalted peanuts",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    585,
+    26,
+    12.5,
+    6,
+    46,
+    8,
+    6.2,
+    0
+   ],
+   "al": [
+    "peanuts"
+   ],
+   "mc": [
+    "nuts"
+   ]
+  },
+  "pumpkin_seeds": {
+   "n": "Pumpkin seeds",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.79,
+   "g": 1,
+   "nu": [
+    590,
+    30,
+    6,
+    1.4,
+    49,
+    8.7,
+    6,
+    0
+   ],
+   "al": [],
+   "mc": [
+    "sesame",
+    "nuts",
+    "peanuts"
+   ]
+  },
+  "sunflower_seeds": {
+   "n": "Sunflower seeds",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    600,
+    21,
+    12,
+    2.6,
+    51,
+    4.5,
+    8.6,
+    0
+   ],
+   "al": [],
+   "mc": [
+    "sesame",
+    "nuts",
+    "peanuts"
+   ]
+  },
+  "chia_seeds": {
+   "n": "Chia seeds",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    150,
+    "g"
+   ],
+   "p": 1.69,
+   "g": 1,
+   "nu": [
+    490,
+    17,
+    8,
+    0,
+    31,
+    3.3,
+    34,
+    0
+   ],
+   "al": [],
+   "mc": [
+    "sesame",
+    "nuts"
+   ]
+  },
+  "linseed": {
+   "n": "Milled linseed",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 1.79,
+   "g": 1,
+   "nu": [
+    530,
+    18,
+    2,
+    1.5,
+    42,
+    3.7,
+    27,
+    0
+   ],
+   "al": [],
+   "mc": [
+    "sesame",
+    "nuts"
+   ]
+  },
+  "tvp": {
+   "n": "Dried soya mince (TVP)",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 1.69,
+   "g": 1,
+   "nu": [
+    345,
+    50,
+    13,
+    9,
+    1.5,
+    0.2,
+    18,
+    0
+   ],
+   "al": [
+    "soya"
+   ]
+  },
+  "crackers": {
+   "n": "Cream crackers",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 0.55,
+   "g": 1,
+   "nu": [
+    440,
+    9.5,
+    68,
+    1.5,
+    14,
+    6,
+    3.5,
+    1.4
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "milk",
+    "sesame"
+   ]
+  },
+  "oatcakes": {
+   "n": "Oatcakes",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    250,
+    "g"
+   ],
+   "p": 1.15,
+   "g": 1,
+   "nu": [
+    450,
+    10,
+    57,
+    2,
+    19,
+    6,
+    8,
+    1.4
+   ],
+   "al": [
+    "gluten"
+   ]
+  },
+  "tortilla_chips": {
+   "n": "Plain tortilla chips",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    200,
+    "g"
+   ],
+   "p": 0.69,
+   "g": 1,
+   "nu": [
+    490,
+    7,
+    61,
+    1.5,
+    23,
+    2,
+    6,
+    1
+   ],
+   "al": [],
+   "mc": [
+    "milk",
+    "gluten"
+   ]
+  },
+  "popcorn_kernels": {
+   "n": "Popcorn kernels",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.29,
+   "g": 1,
+   "nu": [
+    375,
+    11,
+    74,
+    0.6,
+    4.5,
+    0.6,
+    15,
+    0
+   ],
+   "al": []
+  },
+  "rice_cakes": {
+   "n": "Rice cakes (plain)",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    130,
+    "g"
+   ],
+   "p": 0.59,
+   "g": 1,
+   "nu": [
+    385,
+    8,
+    80,
+    0.5,
+    2.8,
+    0.6,
+    3.8,
+    0.3
+   ],
+   "al": [],
+   "mc": [
+    "sesame"
+   ]
+  },
+  "baking_powder": {
+   "n": "Baking powder",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    170,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    53,
+    0,
+    28,
+    0,
+    0,
+    0,
+    0,
+    27
+   ],
+   "al": [],
+   "mc": [
+    "gluten"
+   ]
+  },
+  "dried_yeast": {
+   "n": "Fast-action dried yeast",
+   "a": "dry",
+   "s": "aldi",
+   "pk": [
+    56,
+    "g"
+   ],
+   "p": 0.79,
+   "g": 1,
+   "nu": [
+    325,
+    40,
+    41,
+    0,
+    7.6,
+    1,
+    27,
+    0.1
+   ],
+   "al": []
+  },
+  "petits_pois": {
+   "n": "Frozen petits pois",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    900,
+    "g"
+   ],
+   "p": 1.15,
+   "g": 1,
+   "nu": [
+    66,
+    5,
+    9,
+    3.5,
+    0.9,
+    0.2,
+    4.5,
+    0
+   ],
+   "al": []
+  },
+  "frozen_green_beans": {
+   "n": "Frozen green beans",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    750,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    25,
+    1.9,
+    3.2,
+    2.3,
+    0.5,
+    0.1,
+    3.4,
+    0
+   ],
+   "al": []
+  },
+  "frozen_cauliflower": {
+   "n": "Frozen cauliflower",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    750,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    28,
+    2.2,
+    3,
+    2.3,
+    0.6,
+    0.1,
+    1.9,
+    0
+   ],
+   "al": []
+  },
+  "frozen_butternut": {
+   "n": "Frozen butternut squash",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    36,
+    1.1,
+    8.3,
+    4.5,
+    0.1,
+    0,
+    1.6,
+    0
+   ],
+   "al": []
+  },
+  "frozen_berries": {
+   "n": "Frozen mixed berries",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.89,
+   "g": 1,
+   "nu": [
+    40,
+    1,
+    7,
+    6,
+    0.3,
+    0,
+    3,
+    0
+   ],
+   "al": []
+  },
+  "frozen_mango": {
+   "n": "Frozen mango chunks",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.89,
+   "g": 1,
+   "nu": [
+    57,
+    0.7,
+    14.1,
+    13.8,
+    0.2,
+    0.1,
+    2.6,
+    0
+   ],
+   "al": []
+  },
+  "oven_chips": {
+   "n": "Oven chips",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    1500,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    150,
+    2.6,
+    24,
+    0.5,
+    4.5,
+    0.5,
+    2,
+    0.1
+   ],
+   "al": []
+  },
+  "potato_wedges": {
+   "n": "Frozen potato wedges",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    750,
+    "g"
+   ],
+   "p": 1.15,
+   "g": 1,
+   "nu": [
+    150,
+    2.5,
+    22,
+    0.6,
+    5,
+    0.5,
+    2.6,
+    0.5
+   ],
+   "al": [],
+   "mc": [
+    "gluten",
+    "celery"
+   ]
+  },
+  "roast_potatoes_frozen": {
+   "n": "Frozen roast potatoes",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    1000,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    160,
+    2.5,
+    25,
+    0.5,
+    5,
+    0.6,
+    2.5,
+    0.2
+   ],
+   "al": []
+  },
+  "hash_browns": {
+   "n": "Hash browns",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    750,
+    "g"
+   ],
+   "p": 1.15,
+   "g": 1,
+   "nu": [
+    190,
+    2.3,
+    25,
+    0.5,
+    8.5,
+    0.8,
+    2.6,
+    0.6
+   ],
+   "al": [],
+   "mc": [
+    "gluten"
+   ]
+  },
+  "quorn_mince": {
+   "n": "Quorn mince (frozen)",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 3.0,
+   "g": 1,
+   "nu": [
+    105,
+    14.5,
+    4.5,
+    0.6,
+    2,
+    0.5,
+    6,
+    0.5
+   ],
+   "al": [
+    "egg"
+   ],
+   "mc": [
+    "gluten"
+   ],
+   "f": [
+    "welfare"
+   ],
+   "note": "Contains free-range egg white"
+  },
+  "frozen_chopped_herbs": {
+   "n": "Frozen chopped herbs",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    30,
+    "g"
+   ],
+   "p": 1.09,
+   "g": 1,
+   "nu": [
+    40,
+    3,
+    5,
+    0.5,
+    0.6,
+    0.1,
+    3,
+    0
+   ],
+   "al": []
+  },
+  "frozen_garlic": {
+   "n": "Frozen chopped garlic",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    75,
+    "g"
+   ],
+   "p": 1.09,
+   "g": 1,
+   "nu": [
+    130,
+    6,
+    28,
+    1,
+    0.5,
+    0.1,
+    2,
+    0
+   ],
+   "al": []
+  },
+  "frozen_ginger": {
+   "n": "Frozen chopped ginger",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    75,
+    "g"
+   ],
+   "p": 1.09,
+   "g": 1,
+   "nu": [
+    70,
+    1.8,
+    15,
+    1.7,
+    0.8,
+    0.2,
+    2,
+    0
+   ],
+   "al": []
+  },
+  "frozen_pastry_puff": {
+   "n": "Frozen puff pastry block",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.15,
+   "g": 1,
+   "nu": [
+    409,
+    6,
+    36,
+    1.3,
+    26,
+    12,
+    2,
+    0.8
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "milk",
+    "egg"
+   ]
+  },
+  "frozen_soya_beans": {
+   "n": "Frozen soya beans",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    141,
+    12.4,
+    6.9,
+    2,
+    6.4,
+    0.8,
+    4.2,
+    0
+   ],
+   "al": [
+    "soya"
+   ]
+  },
+  "frozen_spring_rolls": {
+   "n": "Vegetable spring rolls (frozen)",
+   "a": "frozen",
+   "s": "aldi",
+   "pk": [
+    12,
+    ""
+   ],
+   "p": 1.29,
+   "g": 25,
+   "nu": [
+    220,
+    4.5,
+    30,
+    3,
+    9,
+    0.8,
+    2.5,
+    0.8
+   ],
+   "al": [
+    "gluten"
+   ],
+   "mc": [
+    "soya",
+    "sesame",
+    "celery"
+   ]
+  },
+  "tamari": {
+   "n": "Tamari (wheat-free soy sauce)",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    150,
+    "ml"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    80,
+    10,
+    8,
+    1,
+    0.1,
+    0,
+    0.5,
+    15
+   ],
+   "al": [
+    "soya"
+   ]
+  },
+  "mirin": {
+   "n": "Mirin",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    150,
+    "ml"
+   ],
+   "p": 1.99,
+   "g": 1,
+   "nu": [
+    230,
+    0.3,
+    45,
+    40,
+    0,
+    0,
+    0,
+    0
+   ],
+   "al": [],
+   "mc": [
+    "sulphites"
+   ]
+  },
+  "sesame_oil": {
+   "n": "Toasted sesame oil",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    250,
+    "ml"
+   ],
+   "p": 1.69,
+   "g": 1,
+   "nu": [
+    884,
+    0,
+    0,
+    0,
+    100,
+    14,
+    0,
+    0
+   ],
+   "al": [
+    "sesame"
+   ]
+  },
+  "chilli_oil": {
+   "n": "Chilli oil",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    150,
+    "ml"
+   ],
+   "p": 1.79,
+   "g": 1,
+   "nu": [
+    830,
+    1,
+    3,
+    0.5,
+    90,
+    10,
+    1,
+    0.5
+   ],
+   "al": [],
+   "mc": [
+    "sesame",
+    "soya",
+    "peanuts"
+   ]
+  },
+  "tamarind": {
+   "n": "Tamarind paste",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    120,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    140,
+    1.5,
+    33,
+    25,
+    0.3,
+    0.1,
+    3,
+    0.1
+   ],
+   "al": []
+  },
+  "poppadoms": {
+   "n": "Poppadoms (ready to eat)",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    8,
+    ""
+   ],
+   "p": 0.99,
+   "g": 9,
+   "nu": [
+    480,
+    17,
+    40,
+    1,
+    28,
+    3,
+    9,
+    3
+   ],
+   "al": [],
+   "mc": [
+    "gluten",
+    "mustard"
+   ]
+  },
+  "taco_shells": {
+   "n": "Taco shells",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    12,
+    ""
+   ],
+   "p": 1.09,
+   "g": 11,
+   "nu": [
+    495,
+    6,
+    62,
+    1,
+    24,
+    2.5,
+    6,
+    0.8
+   ],
+   "al": [],
+   "mc": [
+    "gluten",
+    "milk"
+   ]
+  },
+  "nori": {
+   "n": "Nori sheets",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    10,
+    ""
+   ],
+   "p": 2.29,
+   "g": 2.5,
+   "nu": [
+    190,
+    41,
+    5,
+    0.5,
+    2,
+    0.3,
+    36,
+    2.5
+   ],
+   "al": [],
+   "mc": [
+    "sesame"
+   ]
+  },
+  "nutritional_yeast": {
+   "n": "Nutritional yeast flakes",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    125,
+    "g"
+   ],
+   "p": 3.49,
+   "g": 1,
+   "nu": [
+    380,
+    50,
+    27,
+    0.5,
+    5,
+    0.7,
+    21,
+    0.1
+   ],
+   "al": []
+  },
+  "black_bean_sauce": {
+   "n": "Black bean sauce",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    195,
+    "g"
+   ],
+   "p": 1.19,
+   "g": 1,
+   "nu": [
+    110,
+    3,
+    18,
+    12,
+    2.5,
+    0.4,
+    2,
+    4.5
+   ],
+   "al": [
+    "soya",
+    "gluten"
+   ]
+  },
+  "sweet_and_sour": {
+   "n": "Sweet & sour sauce (jar)",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    500,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    125,
+    0.5,
+    30,
+    25,
+    0.2,
+    0,
+    0.6,
+    0.7
+   ],
+   "al": [],
+   "mc": [
+    "soya",
+    "gluten"
+   ]
+  },
+  "enchilada_sauce": {
+   "n": "Enchilada sauce",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    400,
+    "g"
+   ],
+   "p": 1.49,
+   "g": 1,
+   "nu": [
+    50,
+    1.5,
+    8,
+    5,
+    1.2,
+    0.1,
+    1.5,
+    1.1
+   ],
+   "al": [],
+   "mc": [
+    "gluten",
+    "celery"
+   ]
+  },
+  "rose_harissa": {
+   "n": "Rose harissa",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    90,
+    "g"
+   ],
+   "p": 1.89,
+   "g": 1,
+   "nu": [
+    200,
+    3,
+    13,
+    8,
+    15,
+    2,
+    6,
+    3
+   ],
+   "al": [],
+   "mc": [
+    "sesame",
+    "celery"
+   ]
+  },
+  "tandoori_spice": {
+   "n": "Tandoori spice mix",
+   "a": "world",
+   "s": "aldi",
+   "pk": [
+    100,
+    "g"
+   ],
+   "p": 0.99,
+   "g": 1,
+   "nu": [
+    300,
+    12,
+    40,
+    8,
+    10,
+    1,
+    20,
+    6
+   ],
+   "al": [],
+   "mc": [
+    "mustard",
+    "celery"
+   ]
+  },
+  "paprika": {
+   "n": "Paprika",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "al": []
+  },
+  "chilli_powder": {
+   "n": "Chilli powder",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "al": []
+  },
+  "cayenne": {
+   "n": "Cayenne pepper",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "al": []
+  },
+  "nutmeg": {
+   "n": "Ground nutmeg",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.99,
+   "al": []
+  },
+  "allspice": {
+   "n": "Ground allspice",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.99,
+   "al": []
+  },
+  "mixed_spice": {
+   "n": "Mixed spice",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "al": []
+  },
+  "cloves": {
+   "n": "Whole cloves",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.09,
+   "al": []
+  },
+  "cardamom": {
+   "n": "Cardamom pods",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.49,
+   "al": []
+  },
+  "star_anise": {
+   "n": "Star anise",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.49,
+   "al": []
+  },
+  "bay_leaves": {
+   "n": "Bay leaves",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "al": []
+  },
+  "dried_thyme": {
+   "n": "Dried thyme",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.69,
+   "al": []
+  },
+  "dried_rosemary": {
+   "n": "Dried rosemary",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.69,
+   "al": []
+  },
+  "dried_basil": {
+   "n": "Dried basil",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.69,
+   "al": []
+  },
+  "dried_parsley": {
+   "n": "Dried parsley",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.69,
+   "al": []
+  },
+  "dried_mint": {
+   "n": "Dried mint",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "al": []
+  },
+  "dried_dill": {
+   "n": "Dried dill",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "al": []
+  },
+  "dried_sage": {
+   "n": "Dried sage",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "al": []
+  },
+  "cumin_seeds": {
+   "n": "Cumin seeds",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "al": []
+  },
+  "coriander_seeds": {
+   "n": "Coriander seeds",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "al": []
+  },
+  "fennel_seeds": {
+   "n": "Fennel seeds",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.99,
+   "al": []
+  },
+  "nigella_seeds": {
+   "n": "Nigella (black onion) seeds",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.09,
+   "al": []
+  },
+  "fenugreek": {
+   "n": "Ground fenugreek",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.09,
+   "al": []
+  },
+  "five_spice": {
+   "n": "Chinese five spice",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "al": []
+  },
+  "ras_el_hanout": {
+   "n": "Ras el hanout",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.19,
+   "al": []
+  },
+  "sumac": {
+   "n": "Sumac",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.29,
+   "al": []
+  },
+  "garlic_granules": {
+   "n": "Garlic granules",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "al": []
+  },
+  "onion_granules": {
+   "n": "Onion granules",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "al": []
+  },
+  "white_pepper": {
+   "n": "Ground white pepper",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.99,
+   "al": []
+  },
+  "dried_oregano_italian": {
+   "n": "Italian seasoning",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "al": []
+  },
+  "smoked_salt": {
+   "n": "Smoked sea salt",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.49,
+   "al": []
+  },
+  "mustard_seeds": {
+   "n": "Mustard seeds",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.99,
+   "al": [
+    "mustard"
+   ]
+  },
+  "curry_powder": {
+   "n": "Medium curry powder",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.79,
+   "al": [],
+   "mc": [
+    "mustard",
+    "celery"
+   ]
+  },
+  "zaatar": {
+   "n": "Za'atar",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.29,
+   "al": [
+    "sesame"
+   ]
+  },
+  "cajun": {
+   "n": "Cajun seasoning",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "al": [],
+   "mc": [
+    "celery",
+    "mustard"
+   ]
+  },
+  "fajita_seasoning": {
+   "n": "Fajita seasoning",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.89,
+   "al": [],
+   "mc": [
+    "celery",
+    "mustard",
+    "gluten"
+   ]
+  },
+  "jerk_seasoning": {
+   "n": "Jerk seasoning",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "spices",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.99,
+   "al": [],
+   "mc": [
+    "celery",
+    "mustard"
+   ]
+  },
+  "sunflower_oil": {
+   "n": "Sunflower oil",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "cupboard",
+   "u": "tbsp",
+   "g": 13.6,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.49,
+   "nu": [
+    884,
+    0,
+    0,
+    0,
+    100,
+    11,
+    0,
+    0
+   ],
+   "al": []
+  },
+  "extra_virgin_olive_oil": {
+   "n": "Extra virgin olive oil",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "cupboard",
+   "u": "tbsp",
+   "g": 13.6,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 4.49,
+   "nu": [
+    884,
+    0,
+    0,
+    0,
+    100,
+    14,
+    0,
+    0
+   ],
+   "al": []
+  },
+  "coconut_oil": {
+   "n": "Coconut oil",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "cupboard",
+   "u": "tbsp",
+   "g": 13.6,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 2.49,
+   "nu": [
+    892,
+    0,
+    0,
+    0,
+    99,
+    87,
+    0,
+    0
+   ],
+   "al": [
+    "coconut"
+   ]
+  },
+  "vanilla": {
+   "n": "Vanilla extract",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "cupboard",
+   "u": "tsp",
+   "g": 4,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.99,
+   "nu": [
+    288,
+    0.1,
+    12.7,
+    12.7,
+    0.1,
+    0,
+    0,
+    0
+   ],
+   "al": []
+  },
+  "bicarb": {
+   "n": "Bicarbonate of soda",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "cupboard",
+   "u": "tsp",
+   "g": 4.6,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 0.69,
+   "nu": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    68
+   ],
+   "al": []
+  },
+  "worcester_veg": {
+   "n": "Vegetarian Worcestershire-style sauce",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "cupboard",
+   "u": "tsp",
+   "g": 5,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.49,
+   "nu": [
+    100,
+    1,
+    22,
+    15,
+    0,
+    0,
+    0,
+    5
+   ],
+   "al": [],
+   "mc": [
+    "celery",
+    "mustard",
+    "gluten"
+   ],
+   "f": [
+    "veg"
+   ],
+   "note": "Ordinary Worcestershire sauce has anchovies: look for vegetarian"
+  },
+  "sea_salt_flakes": {
+   "n": "Sea salt flakes",
+   "a": "cupboard",
+   "s": "aldi",
+   "c": true,
+   "rack": "cupboard",
+   "u": "tsp",
+   "g": 2,
+   "pk": [
+    1,
+    ""
+   ],
+   "p": 1.49,
+   "nu": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    100
+   ],
+   "al": []
   }
  },
  "prices_base_period": "2026 OCT",

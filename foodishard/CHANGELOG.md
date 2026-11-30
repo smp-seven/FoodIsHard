@@ -522,3 +522,9 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.23.3
 - Your meals: typed-in ingredients get an amount and a unit (each, g, kg, ml, litres, tsp, tbsp, tins, packs) instead of free text, so they scale with your portions and add up on the shopping list like catalogue ingredients (still not priced). Meals saved with a written amount keep it until edited. Changing a unit leaves the number as it is.
+
+## 0.24.0
+- Ingredient catalogue: 313 more base ingredients (421 in all) across every aisle: fresh fruit, veg and herbs; dairy, cheeses and plant drinks; chilled (tofus, tempeh, pastry); bakery; tins, jars and sauces; pasta, rice, grains, flours, baking, nuts and seeds; frozen; world foods; and spices. All vegetarian, each with a pack, a rough Aldi/Lidl-level price (shop multipliers and ONS inflation apply), allergens, and nutrition per 100 g (estimated from UK food composition data). Cheeses and sauces that are sometimes not vegetarian are flagged to check.
+- Every ingredient now states its allergens ("none" included), and the recipe checker enforces it, along with aisle, pack, price, nutrition and unique names.
+- Your meals show calories per person and macros, estimated from the listed ingredients (typed-in ones aren't counted).
+- The spice rack & cupboard tracker lists what dinners and your own meals use, plus anything you've marked, rather than every cupboard item in the catalogue.

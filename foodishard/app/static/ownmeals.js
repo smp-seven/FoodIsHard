@@ -86,6 +86,8 @@ function openOwnMeal(id, { pickDay = null, keepScroll = false } = {}) {
     <h1 class="title" style="font-size:27px">${esc(r.name)}</h1>
     ${blocked.length ? `<p class="pill warm" style="white-space:normal;padding:8px 12px">Contains ${esc(blocked.join(", ").toLowerCase())}, so it's hidden from your plans.</p>` : ""}
     <div class="row wrap" style="gap:6px;margin:8px 0 12px"><span class="pill">${r.time} min</span><span class="pill">${money(cost)} a portion${unpricedText(typed)}</span></div>
+    <div class="tiles" style="margin-bottom:${typed ? 4 : 12}px">${household().adults.map((pp, idx) => `<button class="tile card" style="background:var(--surface)" data-act="macros" data-id="${id}" data-who="${idx}"><span class="k muted"><span>${esc(pp.name)}</span><span>›</span></span><span class="v">${kcalFor(r, pp.portion).toLocaleString("en-GB")} kcal</span></button>`).join("")}</div>
+    ${typed ? `<p class="small muted" style="margin:0 0 12px">Estimated from the listed ingredients: typed-in ones aren't counted.</p>` : ""}
     <div class="row wrap" style="margin-bottom:6px">
       ${pickDay != null ? `<button class="btn primary" data-act="put" data-id="${id}" data-i="${pickDay}">Use for this day</button>`
         : steps.length ? `<button class="btn primary" data-act="cook" data-id="${id}">${icon("play", 16)}Cook</button>` : ""}

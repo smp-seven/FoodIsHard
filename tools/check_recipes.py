@@ -156,6 +156,39 @@ for r in recipes["recipes"]:
         if len(s["t"]) > 320:
             warn(r, f"step {i + 1} is long ({len(s['t'])} characters)")
 
+# Every ingredient says what it is, where it's sold, what a pack costs and its allergens ("al", [] for none), so
+# allergy checks never miss one by omission. Anything you eat as an ingredient also has its nutrition per 100 g.
+ALLERGENS = set(json.loads((DATA / "ingredients.json").read_text())["allergens"])
+AISLE_IDS = {a["id"] for a in json.loads((DATA / "ingredients.json").read_text())["aisles"]}
+seen_names = {}
+for k, m in items.items():
+    if not re.fullmatch(r"[a-z0-9_]{1,40}", k):
+        errors.append(f"ingredient {k}: key should be lower-case letters, digits and _")
+    for f in ("n", "a", "pk", "p"):
+        if f not in m:
+            errors.append(f"ingredient {k}: missing {f}")
+    if not isinstance(m.get("al"), list):
+        errors.append(f"ingredient {k}: needs its allergens listed (al: [] if none)")
+    for f in ("al", "mc"):
+        bad = set(m.get(f) or []) - ALLERGENS
+        if bad:
+            errors.append(f"ingredient {k}: unknown allergen in {f}: {sorted(bad)}")
+    if m.get("a") not in AISLE_IDS:
+        errors.append(f"ingredient {k}: unknown aisle {m.get('a')!r}")
+    pk = m.get("pk")
+    if not (isinstance(pk, list) and len(pk) == 2 and isinstance(pk[0], (int, float)) and pk[0] > 0):
+        errors.append(f"ingredient {k}: pk should be [amount, unit]")
+    if not isinstance(m.get("p"), (int, float)) or not 0 < m["p"] < 50:
+        errors.append(f"ingredient {k}: price looks wrong ({m.get('p')})")
+    if "nu" in m and (len(m["nu"]) != 8 or not 0 <= m["nu"][0] <= 900):
+        errors.append(f"ingredient {k}: nu should be 8 numbers per 100 g")
+    if not m.get("c") and "nu" not in m:
+        errors.append(f"ingredient {k}: needs nutrition (nu)")
+    name = m.get("n", "").lower()
+    if name in seen_names:
+        errors.append(f"ingredient {k}: same name as {seen_names[name]}")
+    seen_names[name] = k
+
 # Coconut (and anything made from it) must be tagged, so a household avoiding it is warned.
 for k, m in items.items():
     words = f"{m.get('n', '')} {m.get('note', '')}".lower()

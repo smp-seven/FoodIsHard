@@ -890,8 +890,16 @@ function leftoverText(k, q, u) {
   if (pq === 1) return `${niceNumber(left)} left over`;
   return Math.floor(left) >= 1 ? `${Math.floor(left)} left over` : null;
 }
+// The tracker lists what the app's dinners and your own meals use, plus anything you've marked: the catalogue has far
+// more spices and cupboard things than any one kitchen needs to tick off.
+let rackUsedMemo = { recipes: null, keys: null };
 function rackItems() {
-  return Object.entries(app.ing.items).filter(([, m]) => m.c).map(([k, m]) => ({ k, ...m, status: (app.state.pantry || {})[k] || null }));
+  if (rackUsedMemo.recipes !== app.recipes) {
+    const keys = new Set(); app.recipes.forEach((r) => r.ingredients.forEach((i) => keys.add(i.k)));
+    rackUsedMemo = { recipes: app.recipes, keys };
+  }
+  const pantry = app.state.pantry || {};
+  return Object.entries(app.ing.items).filter(([k, m]) => m.c && (rackUsedMemo.keys.has(k) || pantry[k])).map(([k, m]) => ({ k, ...m, status: pantry[k] || null }));
 }
 function rackUsedThisWeek(week) {
   const used = new Set();
