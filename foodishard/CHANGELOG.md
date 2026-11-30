@@ -582,3 +582,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.27.1
 - Fix: the small pot on Tonight stayed as water until the pot was opened and never redrew. It now fetches the pot quietly when Tonight shows (at most every two minutes) and redraws in place, including straight after you add something. Slightly bigger, so the soup's colour shows.
+
+## 0.27.2
+- Icons: all 35 redrawn as colour pixel art in the communal pot's style (16 x 16, outlined in the app's ink colour, shaded lower-right and lit upper-left), using the app's palette: its greens, terracotta, cream and warm greys. Charcoal parts lighten in dark mode. Drawn once per size and reused. The one-colour pixel set from 0.27.0 is replaced; the line icons stay as the fallback (PIXEL_ICONS_ON in core.js).

@@ -570,3 +570,5 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 @media (prefers-reduced-motion: reduce) { .pot-svg *, .pot-pet { animation: none !important; } }
 .pot-chip { display: inline-flex; align-items: center; }
 .pot-chip .swatch { vertical-align: 0; }
+/* Pixel icons: their charcoal parts lighten in dark mode so they don't vanish */
+@media (prefers-color-scheme: dark) { :root { --pk0: #4f574f; --pk1: #6b746b; --pk2: #8d978d; } }
