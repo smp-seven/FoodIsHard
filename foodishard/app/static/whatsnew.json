@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.25.2",
+   "notes": [
+    "Ingredients: more accurate vegetarian checks, nutrition and prices, after a second review."
+   ]
+  },
+  {
    "version": "0.25.1",
    "notes": [
     "Ingredients: allergen information tightened after a review of the new ingredients."

@@ -4504,7 +4504,11 @@
    ],
    "al": [
     "milk"
-   ]
+   ],
+   "f": [
+    "veg"
+   ],
+   "note": "Some reduced-fat ones contain gelatine"
   },
   "soured_cream": {
    "n": "Soured cream",
@@ -4528,7 +4532,11 @@
    ],
    "al": [
     "milk"
-   ]
+   ],
+   "f": [
+    "veg"
+   ],
+   "note": "Some reduced-fat ones contain gelatine"
   },
   "mascarpone": {
    "n": "Mascarpone",
@@ -5172,7 +5180,7 @@
     500,
     "g"
    ],
-   "p": 4.49,
+   "p": 5.99,
    "g": 1,
    "nu": [
     898,
@@ -5199,14 +5207,14 @@
    "p": 1.89,
    "g": 1,
    "nu": [
-    170,
-    17,
+    145,
+    16.9,
     2,
     0.5,
-    10,
-    1.6,
+    7.7,
+    1.2,
     1,
-    1
+    0.42
    ],
    "al": [
     "soya"
@@ -5339,6 +5347,9 @@
    "al": [
     "gluten",
     "egg"
+   ],
+   "f": [
+    "welfare"
    ]
   },
   "fresh_tagliatelle": {
@@ -5364,6 +5375,9 @@
    "al": [
     "gluten",
     "egg"
+   ],
+   "f": [
+    "welfare"
    ]
   },
   "veggie_sausages": {
@@ -5760,6 +5774,9 @@
     "gluten",
     "egg",
     "milk"
+   ],
+   "f": [
+    "welfare"
    ]
   },
   "bread_rolls": {
@@ -5882,14 +5899,14 @@
    "p": 1.49,
    "g": 30,
    "nu": [
-    218,
-    5.7,
-    44,
-    0.9,
-    2.9,
-    0.4,
-    6,
-    0.1
+    280,
+    7,
+    50,
+    2,
+    5,
+    1.5,
+    4,
+    0.9
    ],
    "al": [
     "gluten"
@@ -6172,7 +6189,11 @@
    "al": [],
    "u": "tin",
    "ko": 2,
-   "fz": true
+   "fz": true,
+   "f": [
+    "veg"
+   ],
+   "note": "Some are made with lard: check it says vegetarian"
   },
   "jackfruit": {
    "n": "Young jackfruit (tinned)",
@@ -6200,7 +6221,7 @@
    "fz": true
   },
   "artichokes": {
-   "n": "Artichoke hearts (jar)",
+   "n": "Artichoke hearts (in brine)",
    "a": "tins",
    "s": "aldi",
    "pk": [
@@ -6443,14 +6464,14 @@
    "p": 0.79,
    "g": 1,
    "nu": [
-    170,
-    7,
-    19,
-    10,
-    8,
-    0.5,
+    195,
+    6.8,
+    13,
+    6,
+    12,
+    0.7,
     2.5,
-    6
+    8.5
    ],
    "al": [
     "mustard",
@@ -6705,7 +6726,7 @@
     283,
     "g"
    ],
-   "p": 1.49,
+   "p": 2.29,
    "g": 1,
    "nu": [
     330,
@@ -6736,7 +6757,7 @@
     283,
     "g"
    ],
-   "p": 1.49,
+   "p": 2.29,
    "g": 1,
    "nu": [
     390,
@@ -6938,7 +6959,10 @@
     "gluten",
     "soya"
    ],
-   "note": "Check it's vegetarian (some use Worcestershire sauce)"
+   "note": "Check it's vegetarian (some use Worcestershire sauce)",
+   "f": [
+    "veg"
+   ]
   },
   "balsamic": {
    "n": "Balsamic vinegar",
@@ -7166,7 +7190,10 @@
     "soya",
     "milk"
    ],
-   "note": "Check it's vegetarian"
+   "note": "Check it's vegetarian",
+   "f": [
+    "veg"
+   ]
   },
   "stock_pots": {
    "n": "Vegetable stock pots",
@@ -7327,6 +7354,9 @@
    "al": [
     "gluten",
     "egg"
+   ],
+   "f": [
+    "welfare"
    ]
   },
   "wholewheat_pasta": {
@@ -7406,6 +7436,9 @@
    "al": [
     "gluten",
     "egg"
+   ],
+   "f": [
+    "welfare"
    ]
   },
   "rice_noodles": {
@@ -7579,7 +7612,7 @@
    "nu": [
     352,
     10,
-    77,
+    62,
     0.8,
     1.2,
     0.3,
@@ -8632,7 +8665,7 @@
    "nu": [
     375,
     11,
-    74,
+    59,
     0.6,
     4.5,
     0.6,
@@ -8913,7 +8946,11 @@
     2.5,
     0.2
    ],
-   "al": []
+   "al": [],
+   "f": [
+    "veg"
+   ],
+   "note": "Avoid ones roasted in duck or goose fat"
   },
   "hash_browns": {
    "n": "Hash browns",
@@ -8951,14 +8988,14 @@
    "p": 3.0,
    "g": 1,
    "nu": [
-    105,
-    14.5,
-    4.5,
+    103,
+    16,
+    2.6,
     0.6,
-    2,
-    0.5,
-    6,
-    0.5
+    1.7,
+    0.4,
+    6.9,
+    0.11
    ],
    "al": [
     "egg"
@@ -9309,8 +9346,8 @@
     0.5,
     2,
     0.3,
-    36,
-    2.5
+    7.7,
+    1.8
    ],
    "al": [],
    "mc": [

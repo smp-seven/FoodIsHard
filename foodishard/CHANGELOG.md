@@ -537,3 +537,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.25.1
 - Ingredient allergens, after an independent review of the new catalogue: English mustard and (most) corn tortillas contain gluten; korma paste contains coconut; may-contain additions for chocolate (soya), plant-based products (coconut), dairy-free cheese (nuts, soya), almond butter (peanuts), vegetarian Worcestershire-style and barbecue sauces, dried pasta (egg), bakery breads (sesame, soya) and spice blends (celery, mustard). Nori notes that it may contain shellfish or fish.
 - The checker now refuses an allergen listed as both "contains" and "may contain".
+
+## 0.25.2
+- Ingredients, from the second review: "check it's vegetarian" flags on gravy granules, barbecue sauce, frozen roast potatoes (duck or goose fat), refried beans (lard) and reduced-fat crème fraîche and soured cream (gelatine); the free-range flag on egg pastas, egg noodles and brioche. Nutrition corrected for Quorn mince (salt), smoked tofu, English mustard, nori, pearl barley and popcorn (UK carbs exclude fibre) and corn-and-wheat tortillas. Ghee and curry paste prices raised; artichoke hearts named as in brine.
