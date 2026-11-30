@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.27.0",
+   "notes": [
+    "A new look: every icon in the app is now pixel art, to match the communal pot."
+   ]
+  },
+  {
    "version": "0.26.2",
    "notes": [
     "The communal pot: a rounder, shinier pot, an empty pot that's just water, and tidier ingredient labels."

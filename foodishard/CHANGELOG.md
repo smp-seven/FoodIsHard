@@ -575,3 +575,7 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.26.2
 - The communal pot: rounded, dithered shading with a curved glint (no flat grey block); an empty pot is blue water with a few bubbles, until the first ingredient goes in; handles and legs show in dark mode; the ingredient labels are centred.
+
+## 0.27.0
+- Pixel-art icons: all 39 of the app's icons redrawn on a 12 x 12 grid in the current text colour (crisp edges, light and dark). The line icons are kept as a fallback (PIXEL_ICONS_ON in core.js).
+- The communal pot's footnote: "Everyone using the app can add to this once a day. New pot every Monday."
