@@ -5,68 +5,9 @@
   {
    "version": "0.28.4",
    "notes": [
+    "New: the communal pot, at the bottom of Tonight. Everyone using FoodIsHard adds one ingredient a day to the same pot of soup, and a fresh pot starts every Monday. It's anonymous: it counts what goes in, never who added it.",
+    "New: Retro mode, in Settings. Pixel icons, a pixel font and a 16-bit look, just on your phone.",
     "Updates to a small extra."
-   ]
-  },
-  {
-   "version": "0.28.3",
-   "notes": [
-    "Updates to a small extra."
-   ]
-  },
-  {
-   "version": "0.28.2",
-   "notes": [
-    "Tidier Retro mode setting."
-   ]
-  },
-  {
-   "version": "0.28.1",
-   "notes": [
-    "Retro mode: a softer 16-bit look, with bold pixel headings, glossy buttons, bevelled panels and a pixel logo.",
-    "The communal pot's tile now matches the shopping list's."
-   ]
-  },
-  {
-   "version": "0.28.0",
-   "notes": [
-    "New: Retro mode (Settings → Appearance). Pixel icons, a pixel font and chunky 16-bit styling, just on your phone. Off, the app looks as it always has."
-   ]
-  },
-  {
-   "version": "0.27.2",
-   "notes": [
-    "The icons are now little colour pixel pictures in the app's own colours, to match the communal pot."
-   ]
-  },
-  {
-   "version": "0.27.1",
-   "notes": [
-    "The little pot on Tonight now shows what's actually in this week's soup."
-   ]
-  },
-  {
-   "version": "0.27.0",
-   "notes": [
-    "A new look: every icon in the app is now pixel art, to match the communal pot."
-   ]
-  },
-  {
-   "version": "0.26.2",
-   "notes": [
-    "The communal pot: a rounder, shinier pot, an empty pot that's just water, and tidier ingredient labels."
-   ]
-  },
-  {
-   "version": "0.26.1",
-   "notes": [
-    "The communal pot: richer soup colours, a shinier pot, and the occasional surprise ingredient in the name."
-   ]
-  },
-  {
-   "version": "0.26.0",
-   "notes": [
-    "New: the communal pot, at the bottom of Tonight. Everyone using FoodIsHard adds one ingredient a day to the same pot of soup, and a fresh pot starts every Monday. It's anonymous: it counts what goes in, never who added it."
    ]
   },
   {
