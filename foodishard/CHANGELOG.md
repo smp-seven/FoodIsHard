@@ -557,3 +557,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.25.7 (release)
 - Released 0.22.8 to 0.25.6 to everyone, with the update notes condensed into one: Your meals, the 421-ingredient catalogue (after two independent reviews), "Choose for me" settings, faster recipe search, and the allergy reminder when adding a meal. (The fridge-door mockup was benched before release; the Force update button only appears on the test version.)
 - Privacy policy: your own meals are listed among what's stored about a household.
+
+## 0.25.8
+- "Make it my own" on every app recipe: opens the own-meal editor with a copy (named "… (my version)", serves your household's portions) of the ingredients as you'd cook them (swaps and allergy changes included, amounts scaled), the minutes and the method (little-ones-only lines left out). Nothing is saved until you tap Save; the app's recipe is never changed. A note says it's a copy and to check cooking times if the main ingredient changes (meat and fish cooked right through).

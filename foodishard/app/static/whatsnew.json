@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.25.8",
+   "notes": [
+    "New: \"Make it my own\" on any recipe copies it into Your meals, so you can change it however you like (another ingredient, more chilli…). The original stays as it is."
+   ]
+  },
+  {
    "version": "0.25.7",
    "notes": [
     "New: add your own meals. Pick ingredients from over 400, each with a price, allergy checks and nutrition, or type in anything else. They go on your shopping list like any other dinner, with a green \"User created\" stamp in the week.",

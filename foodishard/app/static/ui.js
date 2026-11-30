@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.25.7"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.25.8"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -973,6 +973,7 @@ function openRecipe(id, { pickDay = null, keepScroll = false, day = null } = {})
       ${pickDay != null ? `<button class="btn primary" data-act="put" data-id="${id}" data-i="${pickDay}">Use for this day</button>` : `<button class="btn primary" data-act="cook" data-id="${id}"${onDay ? ` data-week="${onDay.week}" data-i="${onDay.i}"` : ""}>${icon("play", 16)}Cook</button>`}
       <button class="btn ${p.fav ? "primary" : ""}" data-act="pref" data-id="${id}" data-f="fav" data-v="${p.fav ? 0 : 1}">${icon("heart", 16)}${p.fav ? "Favourite" : "Favourite"}</button>
       <button class="btn" data-act="pref" data-id="${id}" data-f="ban" data-v="${p.ban ? 0 : 1}">${icon("ban", 16)}${p.ban ? "Allow again" : "Never again"}</button>
+      <button class="btn" data-act="ownCopy" data-id="${id}">${icon("edit", 16)}Make it my own</button>
       ${pickDay == null ? `<select class="input" style="width:auto;min-height:44px" data-set="putDay" data-id="${id}"><option value="">Add to this week…</option>${dayOpts}</select>` : ""}
     </div>
     ${r.own ? "" : `<label class="row small" style="gap:10px;margin:6px 0 2px"><span class="switch sm"><input type="checkbox" data-set="shuffleOff" data-id="${id}" ${(settings().shuffleOff || []).includes(id) ? "" : "checked"}><i></i></span><span class="muted">"Choose for me" can pick this</span></label>`}

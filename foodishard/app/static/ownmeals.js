@@ -123,7 +123,8 @@ function openOwnEditor() {
     return `<li class="own-row"><span class="grow">${esc(x.t)}<br><span class="small muted">Not priced${x.q == null && x.a ? ` · was "${esc(x.a)}"` : ""}</span></span><input class="input own-q" name="q${i}" inputmode="decimal" value="${esc(x.q ?? "")}" placeholder="amount" aria-label="Amount of ${esc(x.t)}">
       <select class="input own-u" name="u${i}" aria-label="Unit">${TYPED_UNITS.map((u) => `<option value="${u}"${u === cur ? " selected" : ""}>${UNIT_NAMES[u]}</option>`).join("")}</select>${del}</li>`;
   }).join("");
-  openSheet(`<p class="eyebrow">Your meals</p><h1 class="title" style="font-size:26px">${d.id ? "Edit your meal" : "Add your own meal"}</h1>
+  openSheet(`<p class="eyebrow">Your meals</p><h1 class="title" style="font-size:26px">${d.id ? "Edit your meal" : d.from ? "Make it your own" : "Add your own meal"}</h1>
+    ${d.from ? `<p class="own-copy-note small">A copy of <b>${esc(d.from)}</b> to change however you like; the original stays as it is. If you change the main ingredient, check the cooking times: meat and fish must be cooked right through.</p>` : ""}
     <form data-form="ownMeal" class="stack" style="gap:12px">
       <label class="stack" style="gap:4px"><b>Name</b><input class="input" name="name" maxlength="80" required value="${esc(d.name)}" placeholder="e.g. Gran's lasagne" autocomplete="off"></label>
       <div class="row" style="gap:10px">
@@ -149,6 +150,25 @@ function startOwnEditor(id, pickDay = null) {
     : { id: null, name: "", serves: Math.max(1, Math.round(household().factor || 4)), time: "", notes: "", items: [], pickDay };
   openOwnEditor();
 }
+// ---- "Make it my own": copy one of the app's recipes into Your meals to change freely ----
+// The app's recipe stays exactly as it is (its steps, timings and little ones' notes are written for its own
+// ingredients); the copy is the household's, stamped "User created" like any other own meal.
+function copyRecipe(id) {
+  const r = app.byId[id]; if (!r || r.own) return;
+  const serves = Math.max(1, Math.min(20, Math.round(household().factor || 4)));
+  const nice = (q, u) => (u === "g" || u === "ml" ? Math.max(5, Math.round(q / 5) * 5) : Math.round(q * 100) / 100);
+  const items = effectiveIngredients(r).slice(0, 40).filter((i) => app.ing.items[i.k]).map((i) => { // as you'd cook it: swaps and allergy changes included
+    if (i.q == null) return { k: i.k, q: "" };
+    const base = ownUnit(i.k), units = ownUnits(i.k), u = i.u || "";
+    if (u === base || units.includes(u)) return { k: i.k, q: String(nice(i.q * serves, u)), ...(u !== base ? { u } : {}) };
+    const q = convertQty(i.k, i.q * serves, u, base);
+    return { k: i.k, q: q != null ? String(nice(q, base)) : "" };
+  });
+  const notes = r.steps.filter((st) => !st.baby).map((st) => scaleStep(st.t, serves).replace(/\s*\[\[.*?\]\]/g, "").trim()).filter(Boolean).join("\n").slice(0, 3000);
+  app.ownDraft = { id: null, name: `${r.name} (my version)`.slice(0, 80), serves, time: r.time || "", notes, items, pickDay: null, from: r.name };
+  openOwnEditor();
+}
+
 // ---- Picking an ingredient: suggestions as you type, forgiving typos ----
 const lev = (a, b) => { // how many letters apart two words are
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -209,6 +229,7 @@ document.addEventListener("focusin", (e) => { if (e.target.id === "ownAdd" && e.
 
 Object.assign(ACTIONS, {
   ownNew: (d) => startOwnEditor(null, d.i != null && d.i !== "" ? +d.i : null),
+  ownCopy: (d) => copyRecipe(d.id),
   ownEdit: (d) => startOwnEditor(d.id),
   ownAddIng: () => ownAddFromBox(),
   ownAllergies: (d, el) => { // the household hasn't said yet: take them to the allergy box (what's typed so far is kept)
