@@ -553,3 +553,7 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.25.6
 - The week: own meals show a small green "User created" stamp (outlined, uppercase, tilted slightly) in the top line of the card, instead of the "Your meal" label. It sits beside "Tonight" on tonight's dinner.
+
+## 0.25.7 (release)
+- Released 0.22.8 to 0.25.6 to everyone, with the update notes condensed into one: Your meals, the 421-ingredient catalogue (after two independent reviews), "Choose for me" settings, faster recipe search, and the allergy reminder when adding a meal. (The fridge-door mockup was benched before release; the Force update button only appears on the test version.)
+- Privacy policy: your own meals are listed among what's stored about a household.

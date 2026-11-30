@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.25.6"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.25.7"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -2153,7 +2153,7 @@ function openAbout() {
     ? `<p>FoodIsHard online runs on a Cloudflare account belonging to its host, who invited you or your household. It's a not-for-profit project, not a business. Your meal plans, shopping lists and settings are kept securely in a database on Cloudflare's servers${app.region === "eu" ? " in the EU" : ""}. They aren't shown to the host in the app. As the account owner they could access them, but only would if you asked, for example to help fix a problem. Cloudflare also sends the sign-in codes.</p>
        <ul>
          <li><b>About you:</b> your name, your email (to sign in), your household's name, who invited you, when you last used the app (so unused places can be freed up), whether you've seen the latest announcement, and when you agreed to the terms of use.</li>
-         <li><b>About your household:</b> meal plans, shopping lists, prices, settings (including any allergies you tick and, if you add little ones, whatever first name or nickname you give them, the month and year they were born, and how many weeks early, if they were. Never their exact date of birth), recipe feedback and, if you use Life is hard, your routines with when and by whom each was last done.</li>
+         <li><b>About your household:</b> meal plans, shopping lists, your own meals, prices, settings (including any allergies you tick and, if you add little ones, whatever first name or nickname you give them, the month and year they were born, and how many weeks early, if they were. Never their exact date of birth), recipe feedback and, if you use Life is hard, your routines with when and by whom each was last done.</li>
          <li><b>Allergies</b> are health information, so they're only stored if you tick them and confirm. Untick them to remove them.</li>
          <li><b>Recipe ratings and notes</b> are shown to the person who runs FoodIsHard without your name or household attached (just the day), so they can improve the recipes. <b>Problem reports</b> include your household's name and first name so they can follow up, plus the app version, your device type and browser, and the last error. Nothing else of your household's is shown to them in the app.</li>
          <li><b>In your household,</b> everyone shares the plans, lists and settings, and can see each other's name, email and when they last used the app.</li>

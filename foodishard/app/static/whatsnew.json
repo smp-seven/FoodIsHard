@@ -3,94 +3,11 @@
  "minVersion": "0.0.0",
  "versions": [
   {
-   "version": "0.25.6",
+   "version": "0.25.7",
    "notes": [
-    "The week: your own meals now have a little green \"User created\" stamp."
-   ]
-  },
-  {
-   "version": "0.25.5",
-   "notes": [
-    "Choosing a dinner: \"Your meals\" is now its own tile with a clear arrow, so it's obvious it opens."
-   ]
-  },
-  {
-   "version": "0.25.4",
-   "notes": [
-    "Adding your own meal: if you haven't told us about allergies yet, a gentle reminder links straight to them, and your half-made meal is kept for when you come back."
-   ]
-  },
-  {
-   "version": "0.25.3",
-   "notes": [
-    "Choosing a dinner: \"Your meals\" folds away (tap to open), so the app's dinners are right there. Searching still finds your own meals."
-   ]
-  },
-  {
-   "version": "0.25.2",
-   "notes": [
-    "Ingredients: more accurate vegetarian checks, nutrition and prices, after a second review."
-   ]
-  },
-  {
-   "version": "0.25.1",
-   "notes": [
-    "Ingredients: allergen information tightened after a review of the new ingredients."
-   ]
-  },
-  {
-   "version": "0.25.0",
-   "notes": [
-    "New in Settings, \"Choose for me\": let it pick your own meals too (rarely, sometimes or often), and choose which dinners it can pick from. A dinner you untick can still be chosen by hand.",
-    "Your own meals have a little \"Your meal\" label in the week."
-   ]
-  },
-  {
-   "version": "0.24.0",
-   "notes": [
-    "Over 300 more ingredients to choose from for your own meals, from aubergines to za'atar, each with a rough price, allergens and nutrition. Your own meals now show calories too."
-   ]
-  },
-  {
-   "version": "0.23.3",
-   "notes": [
-    "Your meals: typed-in ingredients now have an amount and a unit too (g, kg, ml, tins, packs…), so they scale with your portions and add up on the shopping list."
-   ]
-  },
-  {
-   "version": "0.23.2",
-   "notes": [
-    "Your meals: suggestions appear as you type an ingredient (\"oni\" shows Onions, Red onions…), and typos are spotted (\"Did you mean…\"). Amounts can be in the unit you like: 300 g of onions, 0.2 kg of cheddar."
-   ]
-  },
-  {
-   "version": "0.23.1",
-   "notes": [
-    "Recipes: searching is much quicker, and the keyboard stays put while you type."
-   ]
-  },
-  {
-   "version": "0.23.0",
-   "notes": [
-    "New: add your own meals. Pick ingredients from the list to get prices and allergy checks, or type anything else in. They go on your shopping list like any other dinner. Find them at the top of Recipes, or when choosing a dinner for a day."
-   ]
-  },
-  {
-   "version": "0.22.10",
-   "notes": [
-    "Test version: a Force update button at the bottom of Settings fetches the newest version without clearing your data."
-   ]
-  },
-  {
-   "version": "0.22.9",
-   "notes": [
-    "Life is hard: the fridge door is put away for now, so it's back to the Routines | Calendar switch."
-   ]
-  },
-  {
-   "version": "0.22.8",
-   "notes": [
-    "Life is hard: a first look at a fridge door home. Tap the calendar, tonight's dinner or the routines magnet to zoom in, or the handle to open the fridge (recipes). Notes and the to-do list aren't working yet."
+    "New: add your own meals. Pick ingredients from over 400, each with a price, allergy checks and nutrition, or type in anything else. They go on your shopping list like any other dinner, with a green \"User created\" stamp in the week.",
+    "New in Settings, \"Choose for me\": let it pick your own meals too (rarely, sometimes or often), and choose which dinners it can pick from.",
+    "Recipes: searching is much quicker."
    ]
   },
   {
