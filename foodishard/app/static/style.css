@@ -1,6 +1,7 @@
 /* FoodIsHard · "Kitchen table" design */
 /* Fonts are bundled (SIL Open Font License, see fonts/*-OFL.txt), so nothing loads from Google. */
 @font-face { font-family: Fraunces; src: url("fonts/fraunces-600.woff2") format("woff2"); font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "FIH Pixel"; src: url("fonts/fih-pixel.woff") format("woff"); font-display: swap; }
 @font-face { font-family: Inter; src: url("fonts/inter-regular.woff") format("woff"); font-weight: 400; font-display: swap; }
 @font-face { font-family: Inter; src: url("fonts/inter-medium.woff") format("woff"); font-weight: 500; font-display: swap; }
 @font-face { font-family: Inter; src: url("fonts/inter-semibold.woff") format("woff"); font-weight: 600; font-display: swap; }
@@ -572,3 +573,22 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .pot-chip .swatch { vertical-align: 0; }
 /* Pixel icons: their charcoal parts lighten in dark mode so they don't vanish */
 @media (prefers-color-scheme: dark) { :root { --pk0: #4f574f; --pk1: #6b746b; --pk2: #8d978d; } }
+
+/* ---- Retro mode: our own pixel font, square corners, hard pixel shadows ---- */
+html.retro { --sans: "FIH Pixel", ui-monospace, monospace; --serif: "FIH Pixel", ui-monospace, monospace; }
+html.retro body, html.retro button, html.retro input, html.retro select, html.retro textarea { font-family: var(--sans); -webkit-font-smoothing: none; font-synthesis: none; letter-spacing: 0; }
+html.retro *, html.retro *::before, html.retro *::after { border-radius: 0 !important; font-weight: 400 !important; }
+html.retro .title, html.retro .hero h1 { letter-spacing: 0; line-height: 1.15; }
+html.retro .card, html.retro .list, html.retro .day, html.retro .input, html.retro .chip, html.retro .tile { border-width: 2px; box-shadow: 3px 3px 0 var(--line); }
+html.retro .btn { border-width: 2px; border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+html.retro .btn.primary { border-color: var(--accent-dark); box-shadow: 2px 2px 0 var(--accent-dark); }
+html.retro .btn:active, html.retro .chip:active { transform: translate(2px, 2px); box-shadow: none; }
+html.retro .icon-btn { border-width: 2px; box-shadow: 2px 2px 0 var(--line); }
+html.retro .sheet-panel { border-top: 3px solid var(--ink); }
+html.retro .nav { border-top: 3px solid var(--line); }
+html.retro .switch i, html.retro .switch i::after { border-radius: 0 !important; }
+html.retro .pill { border: 1px solid var(--line); }
+html.retro .title { font-size: 23px; }
+html.retro .hero h1 { font-size: 27px; }
+html.retro .day .name { font-size: 17px; }
+html.retro .h2 { font-size: 18px; }

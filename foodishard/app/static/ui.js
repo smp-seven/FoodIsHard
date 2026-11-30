@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.27.2"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.28.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -764,6 +764,10 @@ function viewSettings() {
     <div class="list"><div class="row" style="padding:13px 16px"><span class="grow"><b>Copy your feedback</b><br><span class="small muted">Paste it to Claude</span></span><button class="btn sm" data-act="copyFeedback">${icon("copy", 16)}Copy</button></div></div>`}
     <p class="section-label">About</p>
     <div class="list"><button class="rrow" data-act="about"><span class="grow"><b>About FoodIsHard, your data and safety</b><br><span class="small muted">Includes notes on allergies and babies</span></span><span class="muted">›</span></button></div>
+    <p class="section-label">Appearance</p>
+    <div class="list"><label class="row" style="padding:13px 16px"><span class="grow"><b>Retro mode</b><br><span class="small muted">Pixel icons, a pixel font and chunky 16-bit styling. Just on this phone.</span></span>
+      <span class="switch"><input type="checkbox" data-set="retro" ${retroOn() ? "checked" : ""}><i></i></span></label></div>
+
     <p class="section-label">Your account and data</p>
     <div class="list"><button class="rrow" data-act="accountData" style="padding:13px 16px"><span class="grow"><b>Manage</b><br><span class="small muted">Backups${app.host === "Cloudflare" ? ", sign out, delete account" : ""}</span></span><span class="muted" aria-hidden="true">›</span></button></div>
     <p class="small muted" style="text-align:center;margin-top:24px">${app.mode === "live" ? `Synced through ${esc(app.host || "Home Assistant")}${app.user ? ` · signed in as ${esc(app.user)}` : ""}` : app.mode === "preview" ? "Previewing as a new household: nothing is saved" : "Preview: saved on this device only"} · <span class="fih-ver">FoodIsHard ${APP_VERSION}</span></p>
@@ -2049,6 +2053,12 @@ function onChange(e) {
     case "shuffleOff": { // a tick in "Dinners it can pick" (ticked = in the pool)
       const off = new Set(s.shuffleOff || []); el.checked ? off.delete(d.id) : off.add(d.id);
       send({ op: "settings", patch: { shuffleOff: [...off] } }); return shufflePoolCount();
+    }
+    case "retro": { // just this phone: swap the icons, font and styling over in place
+      try { localStorage.setItem("fihRetro", el.checked ? "1" : "0"); } catch { /* fine */ }
+      document.documentElement.classList.toggle("retro", el.checked);
+      $$("[data-icon]").forEach((x) => { x.innerHTML = ""; }); hydrateIcons(document);
+      render(); toast(el.checked ? "Retro mode on" : "Retro mode off"); return;
     }
     case "bool": send({ op: "settings", patch: { [d.f]: el.checked } }); if (d.f === "lifeOn" && el.checked) toast("Life tab added"); return;
     case "acctName": case "acctHousehold": {

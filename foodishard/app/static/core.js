@@ -97,7 +97,7 @@ const COLOUR_ICONS = {
   basket: ["................", ".....gg..oo.....", "....gggg.ooo....", "...gggggggooo...", ".nnnnnnnnnnnnnn.", ".nnnnnnnnnnnnnn.", "..nNnnNnnNnnNn..", "..nnnnnnnnnnnn..", "..nNnnNnnNnnNn..", "...nnnnnnnnnn...", "...nnnnnnnnnn...", "................", "................", "................", "................", "................"],
   book: ["................", "...tttttttttt...", "...ttttttttttw..", "...ttttttttttw..", "...ttYYYYYYttw..", "...ttttttttttw..", "...ttttttttttw..", "...ttttttttttw..", "...ttttttttttw..", "...ttttttttttw..", "...ttttttttttw..", "...ttttttttttw..", "...tttttttttt...", "................", "................", "................"],
   home: ["................", ".......rr.......", "......rrrr......", ".....rrrrrr.....", "....rrrrrrrr....", "...rrrrrrrrrr...", "..rrrrrrrrrrrr..", "...wwwwwwwwww...", "...wwwwwwwwww...", "...wwNNwwBBww...", "...wwNNwwBBww...", "...wwNNwwwwww...", "...wwNNwwwwww...", "................", "................", "................"],
-  gear: ["................", "......ssss......", "..ss..ssss..ss..", "..ssssssssssss..", "...ssssssssss...", ".ssssss..ssssss.", ".sssss....sssss.", ".sssss....sssss.", ".ssssss..ssssss.", "...ssssssssss...", "..ssssssssssss..", "..ss..ssss..ss..", "......ssss......", "................", "................", "................"],
+  gear: ["................", "................", "......ssss......", "..ss.ssssss.ss..", "..ssssssssssss..", "...ssssssssss...", ".ssssss..ssssss.", ".sssss....sssss.", ".sssss....sssss.", ".ssssss..ssssss.", "...ssssssssss...", "..ssssssssssss..", "..ss.ssssss.ss..", "......ssss......", "................", "................"],
   heart: ["................", "................", "...rrr....rrr...", "..rrrrr..rrrrr..", "..rrrrrrrrrrrr..", "..rrrrrrrrrrrr..", "..rrrrrrrrrrrr..", "...rrrrrrrrrr...", "....rrrrrrrr....", ".....rrrrrr.....", "......rrrr......", ".......rr.......", "................", "................", "................", "................"],
   plus: ["................", "......gggg......", "......gggg......", "......gggg......", "......gggg......", "..gggggggggggg..", "..gggggggggggg..", "..gggggggggggg..", "..gggggggggggg..", "......gggg......", "......gggg......", "......gggg......", "......gggg......", "................", "................", "................"],
   x: ["................", "................", "..sss......sss..", "..ssss....ssss..", "...ssss..ssss...", "....ssssssss....", ".....ssssss.....", "......ssss......", ".....ssssss.....", "....ssssssss....", "...ssss..ssss...", "..ssss....ssss..", "..sss......sss..", "................", "................", "................"],
@@ -114,7 +114,7 @@ const COLOUR_ICONS = {
   refresh: ["................", ".....bbbbb..b...", "...bbbbbbbbbb...", "..bbb.....bbbb..", "..bb.....bbbbb..", ".bb.............", ".bb.............", ".bb.........bb..", "..bb........bb..", "..bbb......bb...", "...bbbbbbbbbb...", ".....bbbbbb.....", "................", "................", "................", "................"],
   bolt: ["................", "........yyyy....", ".......yyyy.....", "......yyyy......", ".....yyyy.......", "....yyyyyyyy....", ".....yyyyyyy....", "........yyy.....", ".......yyy......", "......yyy.......", ".....yy.........", "....y...........", "................", "................", "................", "................"],
   clock: ["................", ".....wwwwww.....", "...wwwwwwwwww...", "..wwwwwwKwwwww..", "..wwwwwwKwwwww..", ".wwwwwwwKwwwwww.", ".wwwwwwwKwwwwww.", ".wwwwwwwKKKwwww.", ".wwwwwwwwwwwwww.", "..wwwwwwwwwwww..", "..wwwwwwwwwwww..", "...wwwwwwwwww...", ".....wwwwww.....", "................", "................", "................"],
-  search: ["................", "..ssssss........", ".sslllllss......", ".sllWllllss.....", ".slWlllllls.....", ".sllllllls......", ".sslllllss......", "..ssssss.n......", "........nn......", ".........nn.....", "..........nn....", "...........nn...", "............n...", "................", "................", "................"],
+  search: ["................", "...ssssss.......", "..ssssssss......", ".sssllllsss.....", ".ssllWlllss.....", ".sslWllllss.....", ".ssllllllss.....", ".ssllllllss.....", ".sssllllsss.....", "..ssssssssn.....", "...ssssssnnn....", "..........nnn...", "...........nnn..", "............nnn.", ".............nn.", "................"],
   baby: ["................", "........N.......", ".......N........", ".....ffffff.....", "...ffffffffff...", "..ffffffffffff..", "..ffKffffffKff..", "..ffffffffffff..", "..fPffffffffPf..", "..ffffKKKKffff..", "...ffffffffff...", ".....ffffff.....", "................", "................", "................", "................"],
   nosignal: ["................", "..R.............", "...R..www.......", "....Rwwwwww.....", "...wwRwwwwww....", "..wwwwRwwwwwww..", ".wwwwwwRwwwwwww.", ".wwwwwwwRwwwwww.", "..wwwwwwwRwwww..", ".........R......", "..........R.....", "...........R....", "................", "................", "................", "................"],
   copy: ["................", "....eeeeeeeee...", "....eeeeeeeee...", "....eeeeeeeee...", ".wwwwwwwwweee...", ".wKKKKKKwweee...", ".wwwwwwwwweee...", ".wKKKKKwwweee...", ".wwwwwwwwweee...", ".wKKKKKKwweee...", ".wwwwwwwww......", ".wKKKKwwww......", ".wwwwwwwww......", "................", "................", "................"],
@@ -128,7 +128,9 @@ const COLOUR_ICONS = {
   play: ["................", "....w...........", "....ww..........", "....www.........", "....wwww........", "....wwwww.......", "....wwwwww......", "....wwwwwww.....", "....wwwwww......", "....wwwww.......", "....wwww........", "....www.........", "....ww..........", "....w...........", "................", "................"],
   ban: ["................", ".....rrrrrr.....", "...rrrrrrrrrr...", "..rrrr.....rrr..", "..rrrrr.....rr..", ".rr..rrr.....rr.", ".rr...rrr....rr.", ".rr....rrr...rr.", ".rr.....rrr..rr.", ".rr......rrr.rr.", "..rr......rrrr..", "..rrr.....rrrr..", "...rrrrrrrrrr...", ".....rrrrrr.....", "................", "................"],
 };
-const PIXEL_ICONS_ON = true; // false: back to the line icons above
+/** Retro mode (Settings → Appearance, just this phone): pixel icons, a pixel font and chunky pixel styling. */
+function retroOn() { try { return localStorage.getItem("fihRetro") === "1"; } catch { return false; } }
+try { document.documentElement.classList.toggle("retro", retroOn()); } catch { /* fine */ }
 const mixHex = (hex, to, amt) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - amt) + to * amt).toString(16).padStart(2, "0")).join("");
 const iconMemo = new Map();
 /** Draw a colour icon: shapes get the outline, a shaded lower-right edge and a lit upper-left one; capitals are details. */
@@ -153,7 +155,7 @@ function colourIcon(name, size) {
   iconMemo.set(key, out); return out;
 }
 function icon(name, size = 20) {
-  if (PIXEL_ICONS_ON && COLOUR_ICONS[name]) return colourIcon(name, size);
+  if (retroOn() && COLOUR_ICONS[name]) return colourIcon(name, size);
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
 }
 
