@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.22.9",
+   "notes": [
+    "Life is hard: the fridge door is put away for now, so it's back to the Routines | Calendar switch."
+   ]
+  },
+  {
    "version": "0.22.8",
    "notes": [
     "Life is hard: a first look at a fridge door home. Tap the calendar, tonight's dinner or the routines magnet to zoom in, or the handle to open the fridge (recipes). Notes and the to-do list aren't working yet."

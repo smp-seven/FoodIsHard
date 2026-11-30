@@ -501,3 +501,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.22.8 (staging only: mockup)
 - Life is hard opens on a flat-illustration fridge door (fridge.js): the calendar page (today's date and next events), tonight's dinner, a routines-left magnet, and placeholder notes and to-do board. Tapping an item zooms into it; "Fridge" goes back and zooms out. The handle swings the door open onto the shelves, then goes to Recipes. Respects reduced motion. Replaces the Routines | Calendar switch.
+
+## 0.22.9 (staging only)
+- The fridge door mockup is benched on its own branch (`fridge-door`); Life is hard is back to the Routines | Calendar switch, as released in 0.22.7.

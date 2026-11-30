@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.22.8"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.22.9"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -2954,16 +2954,14 @@ function choreStatus(c) {
 const WAVES = `<svg class="life-waves" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 C 50 18, 100 18, 150 32 S 250 48, 300 32 S 370 18, 400 26 V60 H0Z"/><path d="M0 44 C 60 32, 110 34, 170 44 S 280 56, 340 44 S 390 36, 400 40 V60 H0Z"/></svg>`;
 /** Life is hard: Routines, or the household's Calendar. */
 function viewLife() {
-  // Life is hard opens on the fridge door; Calendar and Routines are zoomed into from it, with a way back
-  if (!["fridge", "calendar", "routines"].includes(app.lifeView)) app.lifeView = "fridge";
-  const now = new Date(), view = app.lifeView, cal = view === "calendar";
-  const nav = view === "fridge" ? `<h1 class="title fr-title">The fridge</h1>`
-    : `<div class="row fr-subhead"><button class="btn sm fr-back" data-act="fridgeBack">${icon("left", 16)}Fridge</button><h1 class="title fr-title">${cal ? "Calendar" : "Routines"}</h1></div>`;
+  if (app.lifeView == null) { try { app.lifeView = localStorage.getItem("fihLifeView") || "routines"; } catch { app.lifeView = "routines"; } }
+  const now = new Date(), cal = app.lifeView === "calendar";
+  const switcher = `<div class="seg life-seg" role="tablist"><button role="tab" aria-selected="${!cal}" class="${cal ? "" : "on"}" data-act="lifeView" data-v="routines">Routines</button><button role="tab" aria-selected="${cal}" class="${cal ? "on" : ""}" data-act="lifeView" data-v="calendar">Calendar</button></div>`;
+  // No page title: the Routines | Calendar switch sits in its place, under the day, so more fits below the waves.
   // The calendar is new: a beta bar, so nobody swaps their main calendar for it just yet
   const beta = cal ? `<div class="beta-bar" role="note"><b>Beta</b> · Use this alongside your usual calendar for now, not instead of it.</div>` : "";
-  const top = `<div class="life-top">${beta}<header class="head"><div class="grow"><p class="eyebrow">${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard</p>${nav}</div>${settingsButton()}</header>${WAVES}</div>`;
+  const top = `<div class="life-top">${beta}<header class="head"><div class="grow"><p class="eyebrow">${DOW_LONG[(now.getDay() + 6) % 7]} · Life is hard</p>${switcher}</div>${settingsButton()}</header>${WAVES}</div>`;
   if (cal) return `${top}${viewCalendar()}`;
-  if (view === "fridge") return viewFridge(top);
   return viewRoutines(top);
 }
 function viewRoutines(top) {
