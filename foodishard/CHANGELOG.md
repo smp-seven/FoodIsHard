@@ -550,3 +550,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.25.5
 - Choosing a dinner: "Your meals" is a tile of its own (bold name, a count bubble, a round chevron beside the words that turns when it opens, and "Show"/"Hide"), with your meals and "Add your own meal" inside it, instead of a heading-like line.
+
+## 0.25.6
+- The week: own meals show a small green "User created" stamp (outlined, uppercase, tilted slightly) in the top line of the card, instead of the "Your meal" label. It sits beside "Tonight" on tonight's dinner.

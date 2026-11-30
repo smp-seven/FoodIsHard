@@ -529,7 +529,6 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .own-sug-typed { color: var(--muted); }
 .own-sug.nudge { animation: own-nudge .3s; }
 @keyframes own-nudge { 30% { transform: translateX(-4px); } 70% { transform: translateX(4px); } }
-.own-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--warm-soft); color: var(--warm); font-size: 11.5px; font-weight: 700; letter-spacing: .2px; }
 .range { width: 100%; accent-color: var(--accent); }
 .switch.sm { transform: scale(.8); transform-origin: left center; margin-right: -6px; }
 .own-pick-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 14px 16px; border: 0; background: none; color: var(--ink); font-family: inherit; font-size: 16px; text-align: left; cursor: pointer; }
@@ -540,3 +539,6 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .own-pick-tile.open .own-pick, .searching .own-pick { display: block; }
 .own-allergy-hint { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn-ink); }
 .linkish { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: inherit; text-decoration: underline; cursor: pointer; }
+/* A user-created dinner in the week: a little green "stamp" in the card's corner */
+.own-stamp { display: inline-block; margin: 1px 6px 3px 0; vertical-align: middle; padding: 3px 8px 2px; border: 2px solid var(--accent); border-radius: 6px; color: var(--accent); font-size: 10.5px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; line-height: 1.2; transform: rotate(-6deg); opacity: .9; pointer-events: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.own-fam { display: inline-flex; align-items: center; white-space: nowrap; }
