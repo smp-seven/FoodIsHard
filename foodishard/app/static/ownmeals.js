@@ -7,7 +7,9 @@ const OWN_FAMILY = { id: "own", name: "Your meal", plural: "Your meals", another
 /** The unit an own meal's ingredient is counted in behind the scenes: the pack's unit, so it can be priced
     (cupboard and spice-rack things keep their spoon, like in the app's recipes). */
 function ownUnit(k) { const m = app.ing.items[k]; if (!m) return ""; return m.c ? (m.u != null ? m.u : (m.pk && m.pk[1]) || "") : (m.pk ? m.pk[1] || "" : m.u || ""); }
-const UNIT_NAMES = { "": "each", g: "g", kg: "kg", ml: "ml", l: "litres", tsp: "tsp", tbsp: "tbsp", tin: "tins", slices: "slices" };
+const UNIT_NAMES = { "": "each", g: "g", kg: "kg", ml: "ml", l: "litres", tsp: "tsp", tbsp: "tbsp", tin: "tins", slices: "slices", pack: "packs" };
+const TYPED_UNITS = ["", "g", "kg", "ml", "l", "tsp", "tbsp", "tin", "pack"]; // for typed-in ingredients
+const TO_SMALL = { kg: ["g", 1000], l: ["ml", 1000] }; // kg and litres are kept as g and ml, so amounts add up on the list
 /** Grams in one of a unit, for this ingredient (0 if we can't tell). Spoons of a liquid count as 5 and 15 ml. */
 function gramsPer(k, u) {
   const m = app.ing.items[k] || {}, g = +m.g || 0;
@@ -55,9 +57,11 @@ function ownRecipes() {
         return { k: x.k, q: q != null ? q / serves : null, ...(u ? { u } : {}) };
       }
       const k = ownTextKey(x.t), known = ownMatch(x.t), was = app.ownIng[k];
-      const amounts = [...new Set([...(was ? was.amounts : []), x.a].filter(Boolean))];
+      const amounts = [...new Set([...(was ? was.amounts : []), x.q == null ? x.a : null].filter(Boolean))]; // older meals: amount as written
       app.ownIng[k] = { n: x.t, a: known ? app.ing.items[known].a : "other", s: "any", own: true, amounts, note: amounts.join("; ") || null };
-      return { k, q: null, amount: x.a || "" };
+      if (x.q == null) return { k, q: null, amount: x.a || "" };
+      const [u, times] = TO_SMALL[x.u] || [x.u || "", 1];
+      return { k, q: (x.q * times) / serves, ...(u ? { u } : {}) };
     }).filter(Boolean);
     const steps = String(m.notes || "").split(/\n+/).map((t) => t.trim()).filter(Boolean).map((t) => ({ t }));
     return { id: m.id, own: true, name: m.name, blurb: "", time: m.time || 30, family: "own", cuisine: "", tags: [], ingredients, steps, baby: {}, serves };
@@ -72,8 +76,8 @@ function openOwnMeal(id, { pickDay = null, keepScroll = false } = {}) {
   const factor = factorFor(id), blocked = blockedBy(r), cost = recipeCost(r), typed = ownUnpriced(r);
   const ings = effectiveIngredients(r).map((i) => {
     const m = ingMeta(i.k);
-    const amt = m.own ? (i.amount || "") : i.q != null ? fmtQty(i.q * factor, i.u) : "some";
-    const forAll = m.own && amt && r.serves !== factor ? ` <span class="small">(for ${r.serves})</span>` : ""; // typed amounts are for the whole recipe, as written
+    const amt = i.q != null ? fmtQty(i.q * factor, i.u) : m.own ? (i.amount || "") : "some";
+    const forAll = m.own && i.q == null && amt && r.serves !== factor ? ` <span class="small">(for ${r.serves})</span>` : ""; // older typed amounts: for the whole recipe, as written
     return `<li><span>${esc(m.n)}${m.own ? ` <span class="pill">Not priced</span>` : ""}</span><span class="muted" style="white-space:nowrap">${esc(amt)}${forAll}</span></li>`;
   }).join("");
   const dayOpts = DOW_LONG.map((_, i) => { const d = addDays(parseISO(app.weekStart), i); return `<option value="${i}">${DOW_LONG[mondayIndex(d)]} ${d.getDate()}</option>`; }).join("");
@@ -101,7 +105,7 @@ function ownDraftFrom(form) { // keep what's been typed when the panel redraws
   const d = app.ownDraft; if (!d || !form) return;
   const v = (n) => { const el = form.elements[n]; return el ? el.value : ""; };
   d.name = v("name"); d.serves = v("serves"); d.time = v("time"); d.notes = v("notes");
-  d.items.forEach((x, i) => { if (x.k != null) { x.q = v("q" + i); if (form.elements["u" + i]) x.u = v("u" + i); } else x.a = v("a" + i); });
+  d.items.forEach((x, i) => { x.q = v("q" + i); if (form.elements["u" + i]) x.u = v("u" + i); });
 }
 function openOwnEditor() {
   const d = app.ownDraft;
@@ -113,7 +117,9 @@ function openOwnEditor() {
       return `<li class="own-row"><span class="grow">${esc(m.n)}</span><input class="input own-q" name="q${i}" inputmode="decimal" value="${esc(x.q ?? "")}" placeholder="${m.c ? "to taste" : "amount"}" aria-label="Amount of ${esc(m.n)}">
         ${units.length > 1 ? `<select class="input own-u" name="u${i}" aria-label="Unit">${units.map((u) => `<option value="${u}"${u === cur ? " selected" : ""}>${UNIT_NAMES[u] ?? u}</option>`).join("")}</select>` : `<span class="small muted own-u">${UNIT_NAMES[cur] ?? cur}</span>`}${del}</li>`;
     }
-    return `<li class="own-row"><span class="grow">${esc(x.t)}<br><span class="small muted">Not priced</span></span><input class="input own-a" name="a${i}" maxlength="30" value="${esc(x.a || "")}" placeholder="e.g. 1 pack" aria-label="Amount of ${esc(x.t)}">${del}</li>`;
+    const cur = TYPED_UNITS.includes(x.u) ? x.u : "";
+    return `<li class="own-row"><span class="grow">${esc(x.t)}<br><span class="small muted">Not priced${x.q == null && x.a ? ` · was "${esc(x.a)}"` : ""}</span></span><input class="input own-q" name="q${i}" inputmode="decimal" value="${esc(x.q ?? "")}" placeholder="amount" aria-label="Amount of ${esc(x.t)}">
+      <select class="input own-u" name="u${i}" aria-label="Unit">${TYPED_UNITS.map((u) => `<option value="${u}"${u === cur ? " selected" : ""}>${UNIT_NAMES[u]}</option>`).join("")}</select>${del}</li>`;
   }).join("");
   openSheet(`<p class="eyebrow">Your meals</p><h1 class="title" style="font-size:26px">${d.id ? "Edit your meal" : "Add your own meal"}</h1>
     <form data-form="ownMeal" class="stack" style="gap:12px">
@@ -179,7 +185,7 @@ function ownAddItem(k, text) {
   const d = app.ownDraft;
   if (d.items.length >= 40) { toast("That's the most ingredients a meal can have"); return; }
   if (k) { if (!d.items.some((x) => x.k === k)) d.items.push({ k, q: "" }); }
-  else if (text) d.items.push({ t: (text.charAt(0).toUpperCase() + text.slice(1)).slice(0, 60), a: "" }); // "lasagne sheets" → "Lasagne sheets"
+  else if (text) d.items.push({ t: (text.charAt(0).toUpperCase() + text.slice(1)).slice(0, 60), q: "", u: "" }); // "lasagne sheets" → "Lasagne sheets"
   openOwnEditor(); setTimeout(() => { const b = $("#ownAdd"); if (b) b.focus(); }, 30);
 }
 /** Enter or Add: an exact or obvious match is added; a near miss waits for you to pick; anything else is added as typed. */
@@ -219,7 +225,7 @@ globalThis.FORMS = Object.assign(globalThis.FORMS || {}, {
       name: d.name.trim().slice(0, 80), serves: Math.min(20, Math.max(1, Math.round(num(d.serves) || 1))),
       ...(num(d.time) ? { time: Math.min(600, Math.round(num(d.time))) } : {}), ...(d.notes.trim() ? { notes: d.notes.trim().slice(0, 3000) } : {}),
       items: d.items.map((x) => (x.k != null ? { k: x.k, ...(num(x.q) ? { q: Math.min(100000, num(x.q)) } : {}), ...(x.u != null && x.u !== ownUnit(x.k) && ownUnits(x.k).includes(x.u) ? { u: x.u } : {}) }
-        : { t: x.t, ...(x.a && x.a.trim() ? { a: x.a.trim().slice(0, 30) } : {}) })),
+        : { t: x.t, ...(num(x.q) ? { q: Math.min(100000, num(x.q)), ...(x.u ? { u: x.u } : {}) } : x.a && x.a.trim() ? { a: x.a.trim().slice(0, 30) } : {}) })),
     };
     if (!item.name) return toast("Give it a name");
     if (!FoodIsHardOps.ownMealOk(item)) return toast("Something in that meal doesn't look right");

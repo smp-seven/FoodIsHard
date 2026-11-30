@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.23.3",
+   "notes": [
+    "Your meals: typed-in ingredients now have an amount and a unit too (g, kg, ml, tins, packs…), so they scale with your portions and add up on the shopping list."
+   ]
+  },
+  {
    "version": "0.23.2",
    "notes": [
     "Your meals: suggestions appear as you type an ingredient (\"oni\" shows Onions, Red onions…), and typos are spotted (\"Did you mean…\"). Amounts can be in the unit you like: 300 g of onions, 0.2 kg of cheddar."

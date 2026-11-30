@@ -629,6 +629,7 @@ function fmtQty(q, u, { forShopping = false } = {}) {
   }
   if (u === "tbsp" || u === "tsp") return `${niceNumber(q)} ${u}`;
   if (u === "slices") { const n = Math.ceil(q); return `${n} slice${n === 1 ? "" : "s"}`; }
+  if (u === "pack") { const n = forShopping ? Math.max(1, Math.ceil(q - 1e-9)) : niceNumber(q); return `${n} pack${n == 1 ? "" : "s"}`; } // typed-in ingredients of your own meals
   return forShopping ? String(Math.max(1, Math.ceil(q - 1e-9))) : niceNumber(q); // eggs, wraps, buns: buy every one
 }
 // ---- Which ingredients a step mentions (for cooking mode) ----
