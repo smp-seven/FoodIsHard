@@ -120,6 +120,12 @@ export function validateImport(doc) {
   for (const k of ["plans", "prefs", "checks", "extras", "prices", "swaps", "shopFor", "shopPref", "pantry", "feedback"])
     if (k in state && (typeof state[k] !== "object" || state[k] === null || Array.isArray(state[k]))) throw new Error(`Backup has a damaged "${k}" section`);
   if ("chores" in state && !Array.isArray(state.chores)) throw new Error('Backup has a damaged "chores" section');
+  // Your own meals: only well-formed ones, with only their own fields (the same rules as adding one in the app)
+  if ("ownMeals" in state) {
+    const ops = globalThis.FoodIsHardOps;
+    if (!Array.isArray(state.ownMeals) || state.ownMeals.length > 100 || !state.ownMeals.every((m) => ops.ownMealOk(m))) throw new Error('Backup has a damaged "ownMeals" section');
+    state.ownMeals = state.ownMeals.map((m) => ops.cleanOwnMeal(m));
+  }
   // The calendar is locked, so only its shape can be checked: rebuild it from exactly the fields the app makes, so
   // nothing readable (a stray "title" beside a locked event, say) can be stored by importing a hand-edited file.
   const blob = (x) => x && typeof x === "object" && typeof x.iv === "string" && /^[A-Za-z0-9+/=]{16,24}$/.test(x.iv)

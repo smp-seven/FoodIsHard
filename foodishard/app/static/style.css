@@ -513,3 +513,9 @@ details.fold[open] summary::after { transform: rotate(225deg) translate(-1px, -1
 .cal-code { word-break: normal; overflow-wrap: normal; }
 .cal-code span { white-space: nowrap; }
 .cal-cell { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+/* Your meals: the ingredient rows in the editor */
+.own-list { margin: 6px 0 8px; }
+.own-row { display: flex; align-items: center; gap: 8px; }
+.own-row .own-q { width: 76px; min-height: 40px; }
+.own-row .own-a { width: 110px; min-height: 40px; }
+.own-row .own-u { min-width: 30px; }

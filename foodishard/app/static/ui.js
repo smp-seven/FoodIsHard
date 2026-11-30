@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.22.10"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.23.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -616,7 +616,7 @@ function viewRecipes() {
   const row = (r) => {
     const p = prefsFor(r.id), blocked = blockedBy(r);
     return `<button class="rrow ${p.ban || blocked.length ? "off" : ""}" data-act="recipe" data-id="${r.id}"><span class="grow"><b>${esc(r.name)}</b><br>
-      <span class="small muted">${r.time} min (${r.hands || r.time} hands-on) · ${money(recipeCost(r))} a portion · ${Math.round(nutritionPerPortion(r).kcal).toLocaleString("en-GB")} kcal</span>
+      <span class="small muted">${r.own ? `Your meal · ${r.time} min · ${money(recipeCost(r))} a portion${unpricedText(ownUnpriced(r))}` : `${r.time} min (${r.hands || r.time} hands-on) · ${money(recipeCost(r))} a portion · ${Math.round(nutritionPerPortion(r).kcal).toLocaleString("en-GB")} kcal`}</span>
       ${blocked.length ? `<br><span class="small" style="color:var(--warm)">Contains ${esc(blocked.join(", ").toLowerCase())}</span>` : p.ban ? `<br><span class="small muted">Marked "never again"</span>` : allergyChanges(r).length ? `<br><span class="small muted">${veganOnly() ? "Made vegan" : "Adapted for your allergies"}</span>` : ""}</span>
       ${cookedIt(r.id) ? `<span class="pill accent" title="Cooked it">✓</span>` : ""}${p.fav ? `<span style="color:var(--warm)" aria-label="Favourite">♥</span>` : ""}${r.time <= 15 ? `<span class="pill warm">Quick</span>` : ""}</button>`;
   };
@@ -624,6 +624,10 @@ function viewRecipes() {
   const sections = [];
   if (flat) sections.push(list.length ? `<div class="list">${list.sort((a, b) => a.name.localeCompare(b.name)).map(row).join("")}</div>` : `<div class="empty">Nothing matches that.</div>`);
   else {
+    // Your own meals first, with a way to add one
+    const own = list.filter((r) => r.own), open = !app.openFamilies.has("_ownShut");
+    sections.push(`<section class="list"><button class="fam-head" data-act="fam" data-f="_ownShut" aria-expanded="${open}"><span class="h2">Your meals</span><span class="small muted">${own.length} ${open ? "▾" : "▸"}</span></button>
+      ${open ? `${own.map(row).join("")}<button class="rrow" data-act="ownNew"><span class="grow"><b>${icon("plus", 16)} Add your own meal</b><br><span class="small muted">A family favourite that isn't in the app</span></span></button>` : ""}</section>`);
     app.families.forEach((fm) => {
       const rs = list.filter((r) => r.family === fm.id && !r.emergency);
       if (!rs.length) return;
@@ -909,6 +913,7 @@ function leavingApp() {
 
 function openRecipe(id, { pickDay = null, keepScroll = false, day = null } = {}) {
   const r = app.byId[id]; if (!r) return;
+  if (r.own) return openOwnMeal(id, { pickDay, keepScroll }); // your own meals have their own, simpler page
   if (!day && keepScroll && app.recipeDay && app.recipeDay.id === id) day = app.recipeDay; // redrawing the same panel
   const planned = day && planFor(day.week)[day.i], onDay = planned && planned.recipe === id ? day : null;
   app.recipeDay = onDay ? { ...onDay, id } : null;
@@ -995,9 +1000,10 @@ function openPicker(i, { emergency = false } = {}) {
   const list = app.recipes.filter((r) => usable(r) && (!emergency || r.emergency))
     .sort((a, b) => (fits(b) - fits(a)) || (a.time > maxT) - (b.time > maxT) || a.name.localeCompare(b.name));
   const row = (r) => `<button class="rrow" data-act="put" data-id="${r.id}" data-i="${i}" data-text="${esc(`${r.name} ${family(r.family).name} ${r.cuisine} ${r.ingredients.map((x) => ingMeta(x.k).n).join(" ")}`.toLowerCase())}"><span class="grow"><b>${esc(r.name)}</b><br><span class="small muted">${esc(r.emergency ? "Quick" : family(r.family).name)} · ${r.time} min · ${money(recipeCost(r))} a portion</span></span>${prefsFor(r.id).fav ? "♥" : ""}</button>`;
-  const themed = list.filter(fits), rest = list.filter((r) => !fits(r));
+  const own = list.filter((r) => r.own), themed = list.filter((r) => !r.own && fits(r)), rest = list.filter((r) => !r.own && !fits(r));
   openSheet(`<p class="eyebrow">${DOW_LONG[mondayIndex(date)]} ${date.getDate()}</p><h1 class="title" style="font-size:26px">${emergency ? "Something quick" : "Choose a dinner"}</h1>
     <p class="muted">Up to ${maxT} minutes suits this day.</p>${sheetSearch("Search dinners or ingredients")}
+    ${emergency ? "" : `<p class="section-label" data-group>Your meals</p><div class="list" style="margin-bottom:12px">${own.map(row).join("")}<button class="rrow" data-act="ownNew" data-i="${i}" data-text="add your own meal"><span class="grow"><b>${icon("plus", 16)} Add your own meal</b></span></button></div>`}
     ${themed.length ? `<p class="section-label" data-group>${esc(theme.name)}</p><div class="list" style="margin-bottom:12px">${themed.map(row).join("")}</div><p class="section-label" data-group>Everything else</p>` : ""}
     <div class="list">${rest.map(row).join("")}</div><div class="empty" data-none hidden>Nothing matches that.</div>`);
 }

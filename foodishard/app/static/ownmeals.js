@@ -1,0 +1,154 @@
+// "Your meals": a household's own dinners. Each one is turned into an ordinary recipe when the app draws, so the
+// week, shopping list, portions, budget and allergy checks all work on it unchanged. Ingredients picked from the
+// catalogue are priced and sorted into aisles; ones typed in go on the list under Other, without a price.
+// They're never picked by "Choose for me": that stays the app's own, balanced choice.
+
+const OWN_FAMILY = { id: "own", name: "Your meal", plural: "Your meals", another: "Another" };
+/** The unit a catalogue ingredient is measured in, for typing an amount. */
+function ownUnit(k) { const m = app.ing.items[k]; return m ? (m.u != null ? m.u : (m.pk && m.pk[1]) || "") : ""; }
+function ownUnitLabel(k) { const u = ownUnit(k); return { tin: "tins", "": "×" }[u] ?? u; }
+/** A catalogue ingredient for a typed name, allowing for plurals ("onion" → Onions). */
+function ownMatch(name) {
+  const n = String(name || "").trim();
+  return n ? catalogueMatch(n) || catalogueMatch(n + "s") || catalogueMatch(n.replace(/e?s$/i, "")) : null;
+}
+const ownTextKey = (t) => "own_" + (String(t).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "item");
+
+/** Own meals as recipes. Typed-in ingredients get a stand-in catalogue entry (app.ownIng), read by ingMeta. */
+function ownRecipes() {
+  app.ownIng = {};
+  if (app.famById) app.famById.own = OWN_FAMILY;
+  return (app.state.ownMeals || []).map((m) => {
+    const serves = m.serves || 1;
+    const ingredients = m.items.map((x) => {
+      if (x.k != null) {
+        if (!app.ing.items[x.k]) return null; // no longer in the catalogue
+        const u = ownUnit(x.k);
+        return { k: x.k, q: x.q != null ? x.q / serves : null, ...(u ? { u } : {}) };
+      }
+      const k = ownTextKey(x.t), known = ownMatch(x.t), was = app.ownIng[k];
+      const amounts = [...new Set([...(was ? was.amounts : []), x.a].filter(Boolean))];
+      app.ownIng[k] = { n: x.t, a: known ? app.ing.items[known].a : "other", s: "any", own: true, amounts, note: amounts.join("; ") || null };
+      return { k, q: null, amount: x.a || "" };
+    }).filter(Boolean);
+    const steps = String(m.notes || "").split(/\n+/).map((t) => t.trim()).filter(Boolean).map((t) => ({ t }));
+    return { id: m.id, own: true, name: m.name, blurb: "", time: m.time || 30, family: "own", cuisine: "", tags: [], ingredients, steps, baby: {}, serves };
+  });
+}
+const ownUnpriced = (r) => r.ingredients.filter((i) => ingMeta(i.k).own).length;
+const unpricedText = (n) => (n ? ` (+${n} not priced)` : "");
+
+// ---- The meal ----
+function openOwnMeal(id, { pickDay = null, keepScroll = false } = {}) {
+  const r = app.byId[id]; if (!r) return;
+  const factor = factorFor(id), blocked = blockedBy(r), cost = recipeCost(r), typed = ownUnpriced(r);
+  const ings = effectiveIngredients(r).map((i) => {
+    const m = ingMeta(i.k);
+    const amt = m.own ? (i.amount || "") : i.q != null ? fmtQty(i.q * factor, i.u) : "some";
+    const forAll = m.own && amt && r.serves !== factor ? ` <span class="small">(for ${r.serves})</span>` : ""; // typed amounts are for the whole recipe, as written
+    return `<li><span>${esc(m.n)}${m.own ? ` <span class="pill">Not priced</span>` : ""}</span><span class="muted" style="white-space:nowrap">${esc(amt)}${forAll}</span></li>`;
+  }).join("");
+  const dayOpts = DOW_LONG.map((_, i) => { const d = addDays(parseISO(app.weekStart), i); return `<option value="${i}">${DOW_LONG[mondayIndex(d)]} ${d.getDate()}</option>`; }).join("");
+  const steps = visibleSteps(r);
+  openSheet(`<p class="eyebrow">Your meal</p>
+    <h1 class="title" style="font-size:27px">${esc(r.name)}</h1>
+    ${blocked.length ? `<p class="pill warm" style="white-space:normal;padding:8px 12px">Contains ${esc(blocked.join(", ").toLowerCase())}, so it's hidden from your plans.</p>` : ""}
+    <div class="row wrap" style="gap:6px;margin:8px 0 12px"><span class="pill">${r.time} min</span><span class="pill">${money(cost)} a portion${unpricedText(typed)}</span></div>
+    <div class="row wrap" style="margin-bottom:6px">
+      ${pickDay != null ? `<button class="btn primary" data-act="put" data-id="${id}" data-i="${pickDay}">Use for this day</button>`
+        : steps.length ? `<button class="btn primary" data-act="cook" data-id="${id}">${icon("play", 16)}Cook</button>` : ""}
+      <button class="btn" data-act="ownEdit" data-id="${id}">${icon("edit", 16)}Edit</button>
+      ${pickDay == null ? `<select class="input" style="width:auto;min-height:44px" data-set="putDay" data-id="${id}"><option value="">Add to this week…</option>${dayOpts}</select>` : ""}
+    </div>
+    <p class="section-label">Ingredients · for ${niceNumber(factor)} portions</p>
+    <div class="card"><ul class="ing-list">${ings || `<li><span class="muted">No ingredients added</span></li>`}</ul></div>
+    ${typed ? `<p class="small muted">Typed-in ingredients go on your shopping list under Other, with their amounts as you wrote them. We can't price them or check them for allergies.</p>` : ""}
+    ${kids().length ? `<p class="section-label">Little ones</p><div class="stack" style="gap:8px">${kidNotes(r, { withRules: true })}</div>` : ""}
+    ${steps.length ? `<p class="section-label">Method</p><ol class="steps">${steps.map((s) => `<li>${esc(s.t)}</li>`).join("")}</ol>` : ""}`, { keepScroll });
+  app.panel = { type: "ownMeal", id };
+}
+
+// ---- Adding and editing ----
+function ownDraftFrom(form) { // keep what's been typed when the panel redraws
+  const d = app.ownDraft; if (!d || !form) return;
+  const v = (n) => { const el = form.elements[n]; return el ? el.value : ""; };
+  d.name = v("name"); d.serves = v("serves"); d.time = v("time"); d.notes = v("notes");
+  d.items.forEach((x, i) => { if (x.k != null) x.q = v("q" + i); else x.a = v("a" + i); });
+}
+function openOwnEditor() {
+  const d = app.ownDraft;
+  const rows = d.items.map((x, i) => {
+    const del = `<button type="button" class="btn sm ghost" data-act="ownDel" data-n="${i}" aria-label="Remove">✕</button>`;
+    if (x.k != null) {
+      const m = ingMeta(x.k);
+      return `<li class="own-row"><span class="grow">${esc(m.n)}</span><input class="input own-q" name="q${i}" inputmode="decimal" value="${esc(x.q ?? "")}" placeholder="${m.c ? "to taste" : "how much"}" aria-label="Amount of ${esc(m.n)}"><span class="small muted own-u">${esc(ownUnitLabel(x.k))}</span>${del}</li>`;
+    }
+    return `<li class="own-row"><span class="grow">${esc(x.t)}<br><span class="small muted">Not priced</span></span><input class="input own-a" name="a${i}" maxlength="30" value="${esc(x.a || "")}" placeholder="e.g. 1 pack" aria-label="Amount of ${esc(x.t)}">${del}</li>`;
+  }).join("");
+  openSheet(`<p class="eyebrow">Your meals</p><h1 class="title" style="font-size:26px">${d.id ? "Edit your meal" : "Add your own meal"}</h1>
+    <form data-form="ownMeal" class="stack" style="gap:12px">
+      <label class="stack" style="gap:4px"><b>Name</b><input class="input" name="name" maxlength="80" required value="${esc(d.name)}" placeholder="e.g. Gran's lasagne" autocomplete="off"></label>
+      <div class="row" style="gap:10px">
+        <label class="stack grow" style="gap:4px"><b>Serves</b><input class="input" name="serves" type="number" min="1" max="20" inputmode="numeric" value="${esc(d.serves)}"></label>
+        <label class="stack grow" style="gap:4px"><b>Minutes</b><input class="input" name="time" type="number" min="1" max="600" inputmode="numeric" value="${esc(d.time)}" placeholder="30"></label></div>
+      <div><b>Ingredients</b> <span class="small muted">for all ${esc(d.serves || "")} portions</span>
+        <ul class="ing-list own-list">${rows || `<li class="muted small">None yet</li>`}</ul>
+        <div class="row" style="gap:8px"><input class="input grow" id="ownAdd" list="ownCat" placeholder="Add: onions, chopped tomatoes, lasagne sheets…" autocomplete="off" aria-label="Add an ingredient">
+          <button type="button" class="btn" data-act="ownAddIng">Add</button></div>
+        <datalist id="ownCat">${Object.values(app.ing.items).map((m) => `<option value="${esc(m.n)}">`).join("")}</datalist>
+        <p class="small muted" style="margin:6px 0 0">Pick from the list to get a price and allergy checks. Anything else, like meat or a particular brand, goes on your list under Other.</p></div>
+      <label class="stack" style="gap:4px"><b>Method</b> <span class="small muted">Optional. One step per line.</span><textarea class="input" name="notes" rows="4" maxlength="3000">${esc(d.notes || "")}</textarea></label>
+      <button class="btn lg primary">Save</button>
+      ${d.id ? `<button type="button" class="btn ghost" data-act="ownDelete" data-id="${d.id}" style="color:var(--warm)">Delete this meal</button>` : ""}
+    </form>`, { keepScroll: true });
+  app.panel = { type: "ownEdit" };
+}
+function startOwnEditor(id, pickDay = null) {
+  const m = id && (app.state.ownMeals || []).find((x) => x.id === id);
+  app.ownDraft = m ? { id: m.id, name: m.name, serves: m.serves, time: m.time || "", notes: m.notes || "", items: clone(m.items), pickDay }
+    : { id: null, name: "", serves: Math.max(1, Math.round(household().factor || 4)), time: "", notes: "", items: [], pickDay };
+  openOwnEditor();
+}
+function ownAddFromBox() {
+  const box = $("#ownAdd"), name = box ? box.value.trim() : "";
+  if (!name) return false;
+  ownDraftFrom(box.form);
+  const d = app.ownDraft;
+  if (d.items.length >= 40) { toast("That's the most ingredients a meal can have"); return true; }
+  const k = ownMatch(name);
+  if (k) { if (!d.items.some((x) => x.k === k)) d.items.push({ k, q: "" }); }
+  else d.items.push({ t: name.slice(0, 60), a: "" });
+  openOwnEditor(); setTimeout(() => { const b = $("#ownAdd"); if (b) b.focus(); }, 30);
+  return true;
+}
+
+Object.assign(ACTIONS, {
+  ownNew: (d) => startOwnEditor(null, d.i != null && d.i !== "" ? +d.i : null),
+  ownEdit: (d) => startOwnEditor(d.id),
+  ownAddIng: () => ownAddFromBox(),
+  ownDel: (d, el) => { ownDraftFrom(el.form); app.ownDraft.items.splice(+d.n, 1); openOwnEditor(); },
+  ownDelete: async (d) => {
+    const m = (app.state.ownMeals || []).find((x) => x.id === d.id); if (!m) return;
+    if (!(await askConfirm(`Delete "${m.name}"? It'll also come off any day it's planned for.`, { ok: "Delete", danger: true }))) return;
+    send({ op: "own_remove", id: m.id }); app.ownDraft = null; closeSheet(); toast("Deleted");
+  },
+});
+globalThis.FORMS = Object.assign(globalThis.FORMS || {}, {
+  ownMeal: (f) => {
+    if (document.activeElement && document.activeElement.id === "ownAdd" && ownAddFromBox()) return; // Enter in the add box adds
+    ownDraftFrom(f);
+    const d = app.ownDraft, num = (v) => { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) && n > 0 ? n : null; };
+    const item = {
+      id: d.id || "own-" + (uid() + uid()).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16).padEnd(6, "0"),
+      name: d.name.trim().slice(0, 80), serves: Math.min(20, Math.max(1, Math.round(num(d.serves) || 1))),
+      ...(num(d.time) ? { time: Math.min(600, Math.round(num(d.time))) } : {}), ...(d.notes.trim() ? { notes: d.notes.trim().slice(0, 3000) } : {}),
+      items: d.items.map((x) => (x.k != null ? { k: x.k, ...(num(x.q) ? { q: Math.min(100000, num(x.q)) } : {}) } : { t: x.t, ...(x.a && x.a.trim() ? { a: x.a.trim().slice(0, 30) } : {}) })),
+    };
+    if (!item.name) return toast("Give it a name");
+    if (!FoodIsHardOps.ownMealOk(item)) return toast("Something in that meal doesn't look right");
+    send(d.id ? { op: "own_update", id: d.id, item } : { op: "own_add", item });
+    const pick = d.pickDay; app.ownDraft = null;
+    if (pick != null) { dayUpdate(pick, { recipe: item.id, status: "cook", note: null }); closeSheet(); toast(`${item.name} added`); }
+    else { render(); openOwnMeal(item.id); toast("Saved"); }
+  },
+});

@@ -52,6 +52,7 @@ function money(n) { return n == null || isNaN(n) ? "" : `£${n.toFixed(2)}`; }
 const ICONS = {
   pot: '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6Z"/><path d="M2 10h20M9 6c0-1 1-1 1-2m4 2c0-1 1-1 1-2"/>',
   calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="M13 7l4 4"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/>',
   share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7h14v-7"/>',
   basket: '<path d="M3 9h18l-2 10a2 2 0 0 1-2 1.6H7A2 2 0 0 1 5 19L3 9Zm5 0 3-5m5 5-3-5"/>',
@@ -339,7 +340,7 @@ function family(id) { return app.famById[id] || { id, name: id, plural: id }; }
 // ---------------------------------------------------------------------------
 // Ingredients, swaps and food rules
 // ---------------------------------------------------------------------------
-function ingMeta(k) { return app.ing.items[k] || { n: k, a: "other", s: "any" }; }
+function ingMeta(k) { return app.ing.items[k] || (app.ownIng && app.ownIng[k]) || { n: k, a: "other", s: "any" }; } // ownIng: typed-in ingredients of your own meals
 /** Is this ingredient what the dish is named after? ("Paneer & pea curry" -> paneer, peas) */
 function isHeadline(k, r) {
   if (!r) return false;
@@ -387,10 +388,11 @@ function allergyAlt(i) {
 let adaptedFor = null;
 function adaptRecipes() {
   if (!app.recipesRaw) app.recipesRaw = app.recipes;
-  const key = avoidList().includes("milk") ? "milk" : "";
+  const milk = avoidList().includes("milk") ? "milk" : "", own = app.state.ownMeals || [];
+  const key = milk + "|" + JSON.stringify(own); // your own meals join the list too (ownmeals.js)
   if (adaptedFor === key) return;
   adaptedFor = key;
-  app.recipes = app.recipesRaw.map((r) => (key && r.nomilk ? withText(r, r.nomilk) : r));
+  app.recipes = [...app.recipesRaw.map((r) => (milk && r.nomilk ? withText(r, r.nomilk) : r)), ...(typeof ownRecipes === "function" ? ownRecipes() : [])];
   app.byId = Object.fromEntries(app.recipes.map((r) => [r.id, r]));
 }
 function withText(r, a) {
@@ -570,7 +572,8 @@ function pickRecipe(week, i, days, { exclude = new Set(), emergency = false, fam
   const reserved = theme ? [] : reservedThemes();
   const free = (r) => !reserved.some((t) => themeMatch(t, r));
   const maxT = maxTimeFor(week, i);
-  const base = app.recipes.filter((r) => usable(r) && !exclude.has(r.id));
+  if (fam === "own") fam = null;
+  const base = app.recipes.filter((r) => !r.own && usable(r) && !exclude.has(r.id)); // your own meals are never picked for you
   let pool = fam ? base.filter((r) => r.family === fam && !!r.emergency === emergency)
     : theme ? base.filter((r) => themeMatch(theme, r))
     : base.filter((r) => !!r.emergency === emergency);

@@ -500,6 +500,25 @@ await test("life is hard: routines sync with who did them, undo removes only tha
   assert.equal(s.chores[0].log[0].by, "a former member");
   assert.throws(() => logic.validateImport({ settings: { people: [] }, chores: {} }), /chores/);
 });
+await test("your own meals: well-formed only, capped, and deleting one takes it off the plan", async () => {
+  const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "own@example.com": "Ola" } }) });
+  const op = (body) => call("/api/op", { e, email: "own@example.com", body });
+  const meal = { id: "own-abc123", name: "Gran's lasagne", serves: 4, time: 75, items: [{ k: "onion", q: 2 }, { t: "Beef mince", a: "500 g" }], notes: "Bake it." };
+  assert.equal((await op({ op: "own_add", item: meal })).status, 200);
+  for (const bad of [{ ...meal, id: "x" }, { ...meal, name: "" }, { ...meal, serves: 0 }, { ...meal, items: [{ k: "Onion!", q: 1 }] }, { ...meal, items: [{ t: "x".repeat(61) }] },
+    { ...meal, items: Array.from({ length: 41 }, () => ({ k: "onion" })) }, { ...meal, items: [{ k: "onion", t: "both" }] }, { ...meal, notes: "x".repeat(3001) }])
+    assert.equal((await op({ op: "own_add", item: { ...bad, id: bad.id === "x" ? "x" : "own-bad999" } })).status, 400, JSON.stringify(bad).slice(0, 80));
+  await op({ op: "own_update", id: "own-abc123", item: { ...meal, name: "Gran's best lasagne", extra: "dropped" } });
+  let s = (await call("/api/state", { e, email: "own@example.com" })).body.state;
+  assert.equal(s.ownMeals.length, 1); assert.equal(s.ownMeals[0].name, "Gran's best lasagne"); assert.equal(s.ownMeals[0].extra, undefined);
+  await op({ op: "plan", week: "2026-11-30", plan: { days: [{ status: "cook", recipe: "own-abc123" }, { status: "cook", recipe: "dhal-spinach" }] } });
+  await op({ op: "own_remove", id: "own-abc123" });
+  s = (await call("/api/state", { e, email: "own@example.com" })).body.state;
+  assert.equal(s.ownMeals.length, 0); assert.equal(s.plans["2026-11-30"].days[0].recipe, null); assert.equal(s.plans["2026-11-30"].days[1].recipe, "dhal-spinach");
+  assert.throws(() => logic.validateImport({ settings: { people: [] }, ownMeals: [{ ...meal, items: "nope" }] }), /ownMeals/);
+  assert.deepEqual(logic.validateImport({ settings: { people: [] }, ownMeals: [{ ...meal, sneaky: 1 }] }).ownMeals[0].sneaky, undefined);
+});
+
 await test("calendar: the server only ever holds locked events, refuses anything readable, and keeps households apart", async () => {
   const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "alex@example.com": "Alex", "sam@example.com": "Sam" }, b: { "priya@example.com": "Priya" } }) });
   const op = (email, body) => call("/api/op", { e, email, body });

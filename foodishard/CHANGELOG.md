@@ -507,3 +507,8 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.22.10
 - Test version only: a "Force update" button at the bottom of Settings clears the cached app and service worker and reloads, keeping saved data (sign-in, settings, calendar code). Clearing site data instead also removes the calendar code. Hidden on the live app.
+
+## 0.23.0
+- Your meals: add your own dinners (Recipes → Your meals, or "Add your own meal" when choosing a day's dinner). Name, serves, minutes, ingredients and an optional method (one step per line).
+- Ingredients picked from the catalogue are priced (with the usual shop multipliers and ONS inflation), scaled to your portions, sorted into aisles and checked for allergies and dislikes. Typed-in ingredients (meat, a particular brand…) go on the shopping list under Other with their amounts as written, marked "Not priced".
+- Your own meals are never chosen by "Choose for me" or "Another". Little ones get the general tips for their stage. Deleting a meal takes it off any day it was planned. Up to 100 meals of up to 40 ingredients; checked on the server and when importing a backup.

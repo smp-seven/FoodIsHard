@@ -7,6 +7,24 @@ const MAX_CHORES = 30, CHORE_LOG = 8, CHORE_TIMINGS = ["any", "daily", "ampm", "
 // Life is hard's calendar is end-to-end encrypted: phones lock each event with the household's calendar key before
 // sending it, so here it's only ever { iv, ct } (base64). The server can't read, check or recover events.
 const MAX_EVENTS = 500;
+// "Your meals": a household's own dinners. Ingredients are either from the catalogue ({ k, q }: priced, sorted into
+// aisles, checked for allergies) or typed in ({ t, a }: name and amount, listed under Other without a price).
+const MAX_OWN = 100, MAX_OWN_ITEMS = 40;
+/** Is this a well-formed own meal? (Also used when importing a backup.) */
+function ownMealOk(m) {
+  const str = (v, n, req) => (v == null || v === "") ? !req : typeof v === "string" && v.length <= n && (!req || !!v.trim());
+  return !!m && typeof m === "object" && !Array.isArray(m) && typeof m.id === "string" && /^own-[a-z0-9]{4,30}$/.test(m.id)
+    && str(m.name, 80, true) && Number.isInteger(m.serves) && m.serves >= 1 && m.serves <= 20
+    && (m.time == null || (Number.isInteger(m.time) && m.time >= 1 && m.time <= 600)) && str(m.notes, 3000)
+    && Array.isArray(m.items) && m.items.length <= MAX_OWN_ITEMS && m.items.every((x) => x && typeof x === "object" && !Array.isArray(x) && (
+      x.k != null ? typeof x.k === "string" && /^[a-z0-9_]{1,40}$/.test(x.k) && (x.q == null || (typeof x.q === "number" && isFinite(x.q) && x.q > 0 && x.q <= 100000)) && x.t == null
+        : str(x.t, 60, true) && str(x.a, 30)));
+}
+/** Just the fields an own meal has (anything else is dropped). */
+function cleanOwnMeal(m) {
+  return { id: m.id, name: m.name.trim(), serves: m.serves, ...(m.time ? { time: m.time } : {}), ...(m.notes ? { notes: m.notes } : {}),
+    items: m.items.map((x) => (x.k != null ? { k: x.k, ...(x.q != null ? { q: x.q } : {}) } : { t: x.t.trim(), ...(x.a ? { a: x.a } : {}) })) };
+}
 const CAL_REPLACED = "the calendar was replaced on another phone, so this event wasn't saved";
 /* eslint-disable no-unused-vars */
 // Names that would reach JavaScript's shared object machinery if used as keys. Changes come
@@ -41,6 +59,8 @@ function checkOp(op) {
   if (op.op === "event_add" && !(op.item && typeof op.item.id === "string" && op.item.id && !long(op.item.id, 40) && blob(op.item.enc))) bad();
   if (op.op === "event_update" && !blob(op.enc)) bad();
   if ((op.op === "event_add" || op.op === "event_update") && !(typeof op.cal === "string" && /^[a-z0-9]{6,40}$/.test(op.cal))) bad();
+  if ((op.op === "own_add" || op.op === "own_update") && !ownMealOk(op.item)) bad();
+  if (op.op === "own_update" && op.item.id !== op.id) bad();
   if (["chore_add", "chore_update"].includes(op.op)) {
     const c = op.op === "chore_add" ? op.item : op.patch;
     if (!c || typeof c !== "object" || Array.isArray(c)) bad();
@@ -135,6 +155,17 @@ function applyOp(state, op, user) {
     }
     case "event_update": if (!state.calendar || op.cal !== state.calendar.id) throw new Error(CAL_REPLACED); (state.events || []).forEach((e) => { if (e.id === op.id) { e.enc = { iv: op.enc.iv, ct: op.enc.ct }; e.at = now; } }); break;
     case "event_remove": state.events = (state.events || []).filter((e) => e.id !== op.id); break;
+    case "own_add": {
+      const list = state.ownMeals || (state.ownMeals = []);
+      if (list.some((m) => m.id === op.item.id)) break;
+      if (list.length >= MAX_OWN) throw new Error(`You can save up to ${MAX_OWN} of your own meals`);
+      list.push(cleanOwnMeal(op.item)); break;
+    }
+    case "own_update": state.ownMeals = (state.ownMeals || []).map((m) => (m.id === op.id ? cleanOwnMeal(op.item) : m)); break;
+    case "own_remove": // gone from the meals, and from any day it was planned on
+      state.ownMeals = (state.ownMeals || []).filter((m) => m.id !== op.id);
+      Object.values(state.plans || {}).forEach((p) => (p && Array.isArray(p.days) ? p.days : []).forEach((d) => { if (d && d.recipe === op.id) d.recipe = null; }));
+      break;
     case "chore_add": {
       const list = state.chores || (state.chores = []);
       if (list.some((c) => c.id === op.item.id)) break;
@@ -197,4 +228,4 @@ function trimChildren(settings) {
   return settings;
 }
 
-globalThis.FoodIsHardOps = { applyOp, trimChildren };
+globalThis.FoodIsHardOps = { applyOp, trimChildren, ownMealOk, cleanOwnMeal };
