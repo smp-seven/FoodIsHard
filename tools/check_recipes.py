@@ -173,6 +173,9 @@ for k, m in items.items():
         bad = set(m.get(f) or []) - ALLERGENS
         if bad:
             errors.append(f"ingredient {k}: unknown allergen in {f}: {sorted(bad)}")
+    both = set(m.get("al") or []) & set(m.get("mc") or [])
+    if both:
+        errors.append(f"ingredient {k}: {sorted(both)} is in both contains (al) and may contain (mc)")
     if m.get("a") not in AISLE_IDS:
         errors.append(f"ingredient {k}: unknown aisle {m.get('a')!r}")
     pk = m.get("pk")

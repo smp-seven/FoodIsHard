@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.25.1",
+   "notes": [
+    "Ingredients: allergen information tightened after a review of the new ingredients."
+   ]
+  },
+  {
    "version": "0.25.0",
    "notes": [
     "New in Settings, \"Choose for me\": let it pick your own meals too (rarely, sometimes or often), and choose which dinners it can pick from. A dinner you untick can still be chosen by hand.",

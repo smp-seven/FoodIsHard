@@ -4844,7 +4844,11 @@
    "al": [
     "coconut"
    ],
-   "note": "Usually made with coconut oil"
+   "note": "Usually made with coconut oil",
+   "mc": [
+    "nuts",
+    "soya"
+   ]
   },
   "quark": {
    "n": "Quark",
@@ -4988,7 +4992,8 @@
    ],
    "al": [],
    "mc": [
-    "milk"
+    "milk",
+    "coconut"
    ]
   },
   "buttermilk": {
@@ -5389,7 +5394,8 @@
     "egg",
     "milk",
     "celery",
-    "mustard"
+    "mustard",
+    "coconut"
    ],
    "note": "Check the pack: some contain egg or milk"
   },
@@ -5419,7 +5425,8 @@
    "mc": [
     "gluten",
     "egg",
-    "milk"
+    "milk",
+    "coconut"
    ],
    "note": "Check the pack: some contain egg or wheat"
   },
@@ -5667,6 +5674,10 @@
    ],
    "al": [
     "gluten"
+   ],
+   "mc": [
+    "sesame",
+    "soya"
    ]
   },
   "baguette": {
@@ -5691,6 +5702,10 @@
    ],
    "al": [
     "gluten"
+   ],
+   "mc": [
+    "sesame",
+    "soya"
    ]
   },
   "ciabatta": {
@@ -5715,6 +5730,10 @@
    ],
    "al": [
     "gluten"
+   ],
+   "mc": [
+    "sesame",
+    "soya"
    ]
   },
   "brioche_buns": {
@@ -5768,7 +5787,8 @@
    ],
    "mc": [
     "sesame",
-    "milk"
+    "milk",
+    "soya"
    ]
   },
   "hot_dog_rolls": {
@@ -5796,7 +5816,8 @@
    ],
    "mc": [
     "sesame",
-    "milk"
+    "milk",
+    "soya"
    ]
   },
   "rye_bread": {
@@ -5870,10 +5891,10 @@
     6,
     0.1
    ],
-   "al": [],
-   "mc": [
+   "al": [
     "gluten"
-   ]
+   ],
+   "note": "Most supermarket ones are corn and wheat. 100% corn ones are sold as gluten-free"
   },
   "plum_tomatoes": {
    "n": "Plum tomatoes (whole, tinned)",
@@ -6432,7 +6453,8 @@
     6
    ],
    "al": [
-    "mustard"
+    "mustard",
+    "gluten"
    ]
   },
   "dijon_mustard": {
@@ -6621,6 +6643,9 @@
    ],
    "al": [
     "nuts"
+   ],
+   "mc": [
+    "peanuts"
    ]
   },
   "mango_chutney": {
@@ -6698,7 +6723,8 @@
    "mc": [
     "nuts",
     "milk",
-    "celery"
+    "celery",
+    "coconut"
    ],
    "note": "Check the jar for allergens"
   },
@@ -6723,12 +6749,13 @@
     3
    ],
    "al": [
-    "mustard"
+    "mustard",
+    "coconut"
    ],
    "mc": [
     "nuts",
     "milk",
-    "coconut"
+    "peanuts"
    ],
    "note": "Check the jar for allergens"
   },
@@ -6907,7 +6934,9 @@
    "al": [],
    "mc": [
     "mustard",
-    "celery"
+    "celery",
+    "gluten",
+    "soya"
    ],
    "note": "Check it's vegetarian (some use Worcestershire sauce)"
   },
@@ -7189,6 +7218,9 @@
    ],
    "al": [
     "gluten"
+   ],
+   "mc": [
+    "egg"
    ]
   },
   "penne": {
@@ -7213,6 +7245,9 @@
    ],
    "al": [
     "gluten"
+   ],
+   "mc": [
+    "egg"
    ]
   },
   "macaroni": {
@@ -7237,6 +7272,9 @@
    ],
    "al": [
     "gluten"
+   ],
+   "mc": [
+    "egg"
    ]
   },
   "lasagne_sheets": {
@@ -7313,6 +7351,9 @@
    ],
    "al": [
     "gluten"
+   ],
+   "mc": [
+    "egg"
    ]
   },
   "orzo": {
@@ -7337,6 +7378,9 @@
    ],
    "al": [
     "gluten"
+   ],
+   "mc": [
+    "egg"
    ]
   },
   "egg_noodles": {
@@ -7917,7 +7961,8 @@
    "al": [],
    "mc": [
     "milk",
-    "nuts"
+    "nuts",
+    "soya"
    ]
   },
   "milk_chocolate": {
@@ -7945,7 +7990,8 @@
    ],
    "mc": [
     "nuts",
-    "gluten"
+    "gluten",
+    "soya"
    ]
   },
   "choc_chips": {
@@ -7971,7 +8017,8 @@
    "al": [],
    "mc": [
     "milk",
-    "nuts"
+    "nuts",
+    "soya"
    ]
   },
   "panko": {
@@ -9267,8 +9314,11 @@
    ],
    "al": [],
    "mc": [
-    "sesame"
-   ]
+    "sesame",
+    "nuts",
+    "peanuts"
+   ],
+   "note": "May contain crustaceans, fish or molluscs: seaweed is harvested where shellfish live"
   },
   "nutritional_yeast": {
    "n": "Nutritional yeast flakes",
@@ -9449,7 +9499,11 @@
     ""
    ],
    "p": 0.79,
-   "al": []
+   "al": [],
+   "mc": [
+    "celery",
+    "mustard"
+   ]
   },
   "cayenne": {
    "n": "Cayenne pepper",
@@ -9764,7 +9818,11 @@
     ""
    ],
    "p": 0.89,
-   "al": []
+   "al": [],
+   "mc": [
+    "celery",
+    "mustard"
+   ]
   },
   "ras_el_hanout": {
    "n": "Ras el hanout",
@@ -9779,7 +9837,11 @@
     ""
    ],
    "p": 1.19,
-   "al": []
+   "al": [],
+   "mc": [
+    "celery",
+    "mustard"
+   ]
   },
   "sumac": {
    "n": "Sumac",
@@ -9854,7 +9916,11 @@
     ""
    ],
    "p": 0.79,
-   "al": []
+   "al": [],
+   "mc": [
+    "celery",
+    "mustard"
+   ]
   },
   "smoked_salt": {
    "n": "Smoked sea salt",
@@ -10136,7 +10202,8 @@
    "mc": [
     "celery",
     "mustard",
-    "gluten"
+    "gluten",
+    "soya"
    ],
    "f": [
     "veg"

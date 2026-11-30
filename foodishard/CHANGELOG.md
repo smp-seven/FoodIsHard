@@ -533,3 +533,7 @@ Changes from an independent review of the calendar's encryption.
 - Settings → Choose for me: "Include our own meals" (off by default; switching it on first explains that home-made meals don't have the little ones' step-by-step notes), with a Rarely / Sometimes / Often slider (an own meal weighted 0.3×, 1× or 3×, like a favourite). Own meals still count as one kind of dinner for variety, and are never used for theme nights or quick meals.
 - "Dinners it can pick": tick boxes for every dinner, grouped by type, with search and tick/untick all. Unticked dinners stay in Recipes and can be chosen by hand, but aren't picked by "Choose for me", "Shuffle" or "Another" (unless nothing's left). The same switch is on each recipe's page.
 - The week shows a small "Your meal" label on your own meals.
+
+## 0.25.1
+- Ingredient allergens, after an independent review of the new catalogue: English mustard and (most) corn tortillas contain gluten; korma paste contains coconut; may-contain additions for chocolate (soya), plant-based products (coconut), dairy-free cheese (nuts, soya), almond butter (peanuts), vegetarian Worcestershire-style and barbecue sauces, dried pasta (egg), bakery breads (sesame, soya) and spice blends (celery, mustard). Nori notes that it may contain shellfish or fish.
+- The checker now refuses an allergen listed as both "contains" and "may contain".
