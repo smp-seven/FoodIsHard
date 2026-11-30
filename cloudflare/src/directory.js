@@ -53,6 +53,56 @@ export class Directory extends DurableObject {
     if (!this.sql.exec("PRAGMA table_info(feedback_log)").toArray().some((c) => c.name === "kind")) this.sql.exec("ALTER TABLE feedback_log ADD COLUMN kind TEXT");
     // recipe ratings are anonymous: the log only notes that one was left, not which household left it
     this.sql.exec("UPDATE feedback_log SET household = '' WHERE (kind IS NULL OR kind <> 'problem') AND household <> ''");
+    // added in 0.26: the communal pot, shared by everyone and anonymous. It holds only counts. Who has had their go
+    // today, and who has sent a pet in, are kept as salted one-way hashes (today's are cleared each day).
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pot (week TEXT NOT NULL, k TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (week, k))");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pot_week (week TEXT PRIMARY KEY, total INTEGER NOT NULL DEFAULT 0, pets INTEGER NOT NULL DEFAULT 0)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pot_turn (tag TEXT PRIMARY KEY, day TEXT NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pot_pet (tag TEXT PRIMARY KEY)");
+  }
+
+  // ---- the communal pot ------------------------------------------------------
+  async potTag(...parts) {
+    let salt = this.meta("potSalt");
+    if (!salt) { salt = newId() + newId(); this.setMeta("potSalt", salt); }
+    const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode([salt, ...parts].join("|")));
+    return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  }
+  potDay() { return new Date(this.now() * 1000).toISOString().slice(0, 10); }
+  /** The week's Monday (UTC): a fresh pot every week. */
+  potWeek(at = this.now()) { const d = new Date(at * 1000); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
+  async potView(email) {
+    const week = this.potWeek(), w = this.row("SELECT total, pets FROM pot_week WHERE week = ?", week) || { total: 0, pets: 0 };
+    const top = this.rows("SELECT k, n FROM pot WHERE week = ? ORDER BY n DESC, k LIMIT 12", week);
+    const past = this.rows("SELECT week, total, pets FROM pot_week WHERE week < ? ORDER BY week DESC LIMIT 6", week)
+      .map((p) => ({ ...p, top: this.rows("SELECT k, n FROM pot WHERE week = ? ORDER BY n DESC, k LIMIT 3", p.week) }));
+    const turn = this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("turn", email, this.potDay()));
+    const pet = this.row("SELECT tag FROM pot_pet WHERE tag = ?", await this.potTag("pet", email));
+    return { week, total: w.total, pets: w.pets, top, past, doneToday: !!turn, petIn: !!pet };
+  }
+  potCount(week, k) {
+    this.sql.exec("INSERT INTO pot (week, k, n) VALUES (?, ?, 1) ON CONFLICT(week, k) DO UPDATE SET n = n + 1", week, k);
+    this.sql.exec("INSERT INTO pot_week (week, total, pets) VALUES (?, 1, 0) ON CONFLICT(week) DO UPDATE SET total = total + 1", week);
+  }
+  /** One ingredient a day each. k has already been checked against the catalogue. */
+  async potAdd(email, k) {
+    const day = this.potDay(), tag = await this.potTag("turn", email, day);
+    this.sql.exec("DELETE FROM pot_turn WHERE day <> ?", day); // yesterday's goes
+    if (this.row("SELECT tag FROM pot_turn WHERE tag = ?", tag)) throw new UserError("You've added something today. Come back tomorrow!");
+    this.sql.exec("INSERT INTO pot_turn (tag, day) VALUES (?, ?)", tag, day);
+    const week = this.potWeek(); this.potCount(week, k);
+    this.sql.exec("DELETE FROM pot WHERE week < ?", this.potWeek(this.now() - 10 * 7 * 86400)); // keep about ten weeks
+    this.sql.exec("DELETE FROM pot_week WHERE week < ?", this.potWeek(this.now() - 10 * 7 * 86400));
+    return this.potView(email);
+  }
+  /** A pet falling in: once each, ever. After that, pets dodge. */
+  async potPet(email, kind) {
+    const tag = await this.potTag("pet", email);
+    if (this.row("SELECT tag FROM pot_pet WHERE tag = ?", tag)) return { ...(await this.potView(email)), dodged: true };
+    this.sql.exec("INSERT INTO pot_pet (tag) VALUES (?)", tag);
+    const week = this.potWeek(); this.potCount(week, "pet:" + kind);
+    this.sql.exec("UPDATE pot_week SET pets = pets + 1 WHERE week = ?", week);
+    return this.potView(email);
   }
 
   // ---- small helpers -------------------------------------------------------

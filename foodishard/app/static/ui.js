@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.25.9"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.26.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -419,7 +419,8 @@ function viewTonight() {
     <button class="card row" style="width:100%;margin-top:14px;padding:14px 16px;text-align:left" data-act="go" data-to="shop">
       <span class="icon-btn on" style="border-radius:14px">${icon("basket")}</span>
       <span class="grow"><b>${left ? `${left} thing${left === 1 ? "" : "s"} to buy${ahead ? " for next week" : ""}` : "Shopping list"}</b><br><span class="small muted">${left ? `≈ ${money(leftCost)} left` : `≈ ${money(total)} ${ahead ? "next" : "this"} week`}</span></span>
-      <span style="color:var(--accent);font-weight:700">Open</span></button>`;
+      <span style="color:var(--accent);font-weight:700">Open</span></button>
+    ${typeof potEntry === "function" ? potEntry() : ""}`;
 }
 
 // ----- Week -----

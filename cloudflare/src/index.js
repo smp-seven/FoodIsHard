@@ -155,6 +155,21 @@ async function api(request, env, who, url) {
   }
   if (path === "/api/import" && post) return (await termsBlock()) || json({ ...(await household(env, who.household).importState(await readBody(request))), user: who.name });
 
+  // ---- the communal pot: one shared, anonymous pot of soup for everyone ----
+  if (path === "/api/pot" && !post) return json(await dir.potView(who.email));
+  if (path === "/api/pot" && post) {
+    const blocked = await termsBlock(); if (blocked) return blocked;
+    const { k } = await readBody(request);
+    if (typeof k !== "string" || !Object.hasOwn(ingredients.items, k)) return json({ error: "That isn't something that can go in the pot" }, 400);
+    return json(await dir.potAdd(who.email, k));
+  }
+  if (path === "/api/pot/pet" && post) {
+    const blocked = await termsBlock(); if (blocked) return blocked;
+    const { kind } = await readBody(request);
+    if (!["potato", "carrot", "beetroot", "parsnip", "radish"].includes(kind)) return json({ error: "Unknown" }, 400);
+    return json(await dir.potPet(who.email, kind));
+  }
+
   // ---- a message from the admin, shown once ----
   if (path === "/api/notice" && !post) return json({ notice: await dir.noticeFor(who.email), reportBubble: await dir.reportBubble() });
   if (path === "/api/notice/seen" && post) { const { id } = await readBody(request); return json(await dir.markNotice(who.email, id)); }

@@ -500,6 +500,27 @@ await test("life is hard: routines sync with who did them, undo removes only tha
   assert.equal(s.chores[0].log[0].by, "a former member");
   assert.throws(() => logic.validateImport({ settings: { people: [] }, chores: {} }), /chores/);
 });
+await test("communal pot: one ingredient a day each from the catalogue, one pet ever each, and nobody is named", async () => {
+  const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "ana@example.com": "Ana" }, b: { "ben@example.com": "Ben" } }) });
+  const pot = (email, body, path = "/api/pot") => call(path, { e, email, ...(body ? { body } : {}) });
+  let v = (await pot("ana@example.com")).body;
+  assert.equal(v.total, 0); assert.equal(v.doneToday, false); assert.equal(v.petIn, false);
+  assert.equal((await pot("ana@example.com", { k: "onion" })).status, 200);
+  const again = await pot("ana@example.com", { k: "chickpeas" });
+  assert.equal(again.status, 400); assert.match(again.body.error, /tomorrow/);
+  for (const k of ["__proto__", "constructor", "chicken", 5]) assert.equal((await pot("ben@example.com", { k })).status, 400);
+  v = (await pot("ben@example.com", { k: "onion" })).body;
+  assert.equal(v.total, 2); assert.deepEqual(v.top, [{ k: "onion", n: 2 }]); assert.equal(v.doneToday, true);
+  assert.equal((await pot("ben@example.com", { kind: "dragon" }, "/api/pot/pet")).status, 400);
+  v = (await pot("ben@example.com", { kind: "carrot" }, "/api/pot/pet")).body;
+  assert.equal(v.pets, 1); assert.equal(v.petIn, true); assert.ok(v.top.some((t) => t.k === "pet:carrot"));
+  v = (await pot("ben@example.com", { kind: "potato" }, "/api/pot/pet")).body;
+  assert.equal(v.dodged, true); assert.equal(v.pets, 1); // only ever once each
+  v = (await pot("ana@example.com")).body;
+  assert.equal(v.petIn, false); assert.equal(v.doneToday, true);
+  assert.ok(!JSON.stringify(v).includes("@")); // the pot never shows who
+});
+
 await test("your own meals: well-formed only, capped, and deleting one takes it off the plan", async () => {
   const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "own@example.com": "Ola" } }) });
   const op = (body) => call("/api/op", { e, email: "own@example.com", body });

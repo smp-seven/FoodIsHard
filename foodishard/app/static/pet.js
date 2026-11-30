@@ -15,7 +15,6 @@
     radish: { name: "Rad", what: "a radish", fill: "#e0465a", line: "#b02d40", leafy: true, body: "M62 26c20 0 34 14 34 32s-14 30-28 34l-6 14-6-14c-14-4-28-16-28-34s14-32 34-32z" },
   };
   const veg = (p) => VEG[(p && p.kind) || "potato"] || VEG.potato;
-  const LEAVES = `<path d="M62 30c-2-10-10-18-20-20 2 10 10 18 20 20zM62 30c0-12 2-20 6-26 4 8 2 18-6 26zM62 30c4-10 12-16 22-16-4 10-12 16-22 16z" fill="#6fae63" stroke="#4f8a4f" stroke-width="1.5"/>`;
 
   function tick(p) { // catch up on the time away
     const now = Date.now(), hrs = (now - p.at) / HOUR;
@@ -31,31 +30,90 @@
   const asleep = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
   const mood = (p) => { const m = Math.min(p.food, p.fun, p.clean); return m > 55 ? "happy" : m > 20 ? "ok" : "sad"; };
 
-  function spud(p, anim) {
-    const sleeping = asleep(), m = mood(p), v = veg(p);
-    const eyes = sleeping ? `<path d="M44 52q6 4 12 0M68 52q6 4 12 0" stroke="#3b2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>`
-      : `<circle cx="50" cy="52" r="5" fill="#3b2a1a"/><circle cx="74" cy="52" r="5" fill="#3b2a1a"/><circle cx="52" cy="50" r="1.6" fill="#fff"/><circle cx="76" cy="50" r="1.6" fill="#fff"/>`;
-    const mouth = sleeping ? `<circle cx="62" cy="68" r="3" fill="#3b2a1a"/>`
-      : m === "happy" ? `<path d="M52 64q10 10 20 0" stroke="#3b2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>`
-      : m === "ok" ? `<path d="M54 67h16" stroke="#3b2a1a" stroke-width="3" stroke-linecap="round"/>`
-      : `<path d="M52 71q10 -8 20 0" stroke="#3b2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-    const dirt = p.clean < 40 ? `<circle cx="38" cy="74" r="3" fill="#7a5a3a" opacity=".6"/><circle cx="84" cy="40" r="2.5" fill="#7a5a3a" opacity=".6"/><circle cx="80" cy="80" r="2" fill="#7a5a3a" opacity=".6"/>` : "";
-    return `<div class="pet-spud ${anim || ""} ${sleeping ? "zzz" : ""}"><svg viewBox="0 0 124 110" width="150" height="133" aria-hidden="true">
-      <ellipse cx="62" cy="104" rx="34" ry="5" fill="rgba(0,0,0,.12)"/>
-      ${v.leafy ? LEAVES : ""}<path d="${v.body}" fill="${v.fill}" stroke="${v.line}" stroke-width="2"/>
-      ${p.kind && p.kind !== "potato" ? `<path d="M44 80q6 2 10 0M70 84q5 2 9 0" stroke="${v.line}" stroke-width="1.5" fill="none" opacity=".7"/>` : `<circle cx="44" cy="34" r="2" fill="${v.line}"/><circle cx="90" cy="66" r="2" fill="${v.line}"/><circle cx="70" cy="88" r="1.6" fill="${v.line}"/>`}
-      ${m === "happy" && !sleeping ? `<circle cx="42" cy="62" r="5" fill="#f08a7a" opacity=".5"/><circle cx="82" cy="62" r="5" fill="#f08a7a" opacity=".5"/>` : ""}
-      ${eyes}${mouth}${dirt}</svg></div>`;
+  // ---- Pixel art: each veg is worked out on a 32 x 30 grid, outlined, shaded (lit from the top left) and given a face ----
+  const PW = 32, PH = 30, INK = "#2b1d12", BLUSH = "#f08a7a", LEAF = "#6fae63", LEAF2 = "#3f7a44";
+  const PAL = {
+    potato: { body: "#d9a865", shade: "#b98a4c", light: "#ecc58a", line: "#6b4a26" },
+    carrot: { body: "#ef8a2c", shade: "#c96a14", light: "#f7ac5e", line: "#7a3d0a" },
+    beetroot: { body: "#a3324f", shade: "#7a2238", light: "#c4566f", line: "#4a1222" },
+    parsnip: { body: "#efe0bb", shade: "#d1bd8c", light: "#fbf3dd", line: "#7d6a40" },
+    radish: { body: "#e0465a", shade: "#b02d40", light: "#f07484", line: "#5e1520", tip: "#f6eef0" },
+  };
+  function inside(kind, x, y) {
+    const X = x + 0.5, Y = y + 0.5;
+    if (kind === "carrot" || kind === "parsnip") {
+      const top = 9, bottom = kind === "parsnip" ? 29 : 28, sh = kind === "parsnip" ? 11 : 10.5;
+      if (Y < top || Y > bottom) return false;
+      const t = (Y - top) / (bottom - top), half = Y < top + 3 ? sh * Math.sqrt(1 - ((top + 3 - Y) / 3.2) ** 2) : sh * (1 - t) ** (kind === "parsnip" ? 1.35 : 0.95);
+      return Math.abs(X - 16) <= half;
+    }
+    if (kind === "beetroot" || kind === "radish") {
+      const r = kind === "beetroot" ? 9.8 : 8.8, cy = kind === "beetroot" ? 18 : 18.5;
+      if ((X - 16) ** 2 + (Y - cy) ** 2 <= r * r) return true;
+      return Math.abs(X - 16) <= (Y < cy + r + 2 ? 1.2 : 0.6) && Y > cy && Y < cy + r + 3.5;
+    }
+    const dx = (X - 16) / 12, dy = (Y - 17 + (X - 16) * 0.08) / 10.6; // potato: a lumpy oval
+    return dx * dx + dy * dy <= 1 + 0.06 * Math.sin(X * 0.9);
   }
-  // Before the pet: a plant in a mound of soil. Each tug pulls it up a little more.
-  const egg = (pulls, kind) => { const up = pulls * 7, v = VEG[kind] || VEG.potato; return `<div class="pet-spud egg ${pulls ? "tug" : ""}"><svg viewBox="0 0 124 110" width="150" height="133" aria-hidden="true">
-      <g transform="translate(0 ${-up})">
-        <path d="M62 86V44" stroke="#4f8a4f" stroke-width="4" stroke-linecap="round"/>
-        <path d="M62 62c-14-2-22-12-22-22 12 0 20 8 22 22zM62 54c12-2 20-12 20-24-12 2-19 10-20 24zM62 46c-8-6-10-14-6-22 7 4 9 12 6 22z" fill="#6fae63" stroke="#4f8a4f" stroke-width="1.5"/>
-        ${pulls > 1 ? `<path d="M48 96c0-8 6-12 14-12s14 4 14 12-6 12-14 12-14-4-14-12z" fill="${v.fill}" stroke="${v.line}" stroke-width="2"/>` : ""}
-      </g>
-      <path d="M14 104c8-18 28-24 48-24s40 6 48 24z" fill="#7a5a3a"/>
-      <circle cx="36" cy="96" r="2" fill="#5e4329"/><circle cx="84" cy="94" r="2.4" fill="#5e4329"/><circle cx="62" cy="100" r="1.8" fill="#5e4329"/></svg></div>`; };
+  const LEAF_ROWS = ["......G.......G....", ".....GgG..G..GgG...", "....GggG.GgG.GggG..", "....GggGGgggGGggG..", ".....GgGGgggGGgG...", "......GGGgggGGG....", "........GgggG......", ".........GgG......."];
+  const FACE_Y = { potato: 15, carrot: 12, parsnip: 12, beetroot: 17, radish: 17 };
+  /** A veg as a grid of colours (null = clear). mood: happy, ok, sad or asleep. */
+  function sprite(kind, mood, dirty) {
+    const k = PAL[kind] || PAL.potato, g = Array.from({ length: PH }, () => Array(PW).fill(null));
+    const ins = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && inside(kind, x, y);
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
+      if (!ins(x, y)) continue;
+      if (!ins(x - 1, y) || !ins(x + 1, y) || !ins(x, y - 1) || !ins(x, y + 1)) { g[y][x] = k.line; continue; }
+      const shade = !ins(x + 2, y + 1) || !ins(x + 1, y + 2) || !ins(x + 2, y + 2), light = (!ins(x - 2, y - 1) || !ins(x - 1, y - 2)) && ins(x + 2, y + 2);
+      g[y][x] = shade ? k.shade : light ? k.light : k.body;
+    }
+    const put = (x, y, c) => { if (y >= 0 && y < PH && g[y][x] && g[y][x] !== k.line) g[y][x] = c; };
+    if (kind === "radish") for (let y = 24; y < PH; y++) for (let x = 0; x < PW; x++) put(x, y, k.tip);
+    if (kind === "potato") [[9, 12], [22, 20], [13, 22], [21, 11]].forEach(([x, y]) => put(x, y, k.shade));
+    if (kind === "carrot" || kind === "parsnip") [[11, 19, 3], [17, 21, 3], [14, 24, 2]].forEach(([x, y, n]) => { for (let i = 0; i < n; i++) put(x + i, y, k.shade); });
+    if (kind !== "potato") LEAF_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c !== "." && !g[y + 1][x + 6]) g[y + 1][x + 6] = c === "g" ? LEAF : LEAF2; }));
+    const fy = FACE_Y[kind] || 15;
+    if (mood === "asleep") { [11, 12, 19, 20].forEach((x) => put(x, fy + 1, INK)); put(15, fy + 5, INK); put(16, fy + 5, INK); }
+    else {
+      for (const ex of [11, 19]) { put(ex, fy, INK); put(ex + 1, fy, "#ffffff"); put(ex, fy + 1, INK); put(ex + 1, fy + 1, INK); }
+      const m = fy + 4;
+      if (mood === "happy") { put(13, m, INK); [14, 15, 16, 17].forEach((x) => put(x, m + 1, INK)); put(18, m, INK); [9, 10, 21, 22].forEach((x) => put(x, fy + 3, BLUSH)); }
+      else if (mood === "ok") [14, 15, 16, 17].forEach((x) => put(x, m + 1, INK));
+      else { [14, 15, 16, 17].forEach((x) => put(x, m, INK)); put(13, m + 1, INK); put(18, m + 1, INK); }
+    }
+    if (dirty) [[9, 18], [23, 14], [20, 22], [12, 10]].forEach(([x, y]) => put(x, y, "#6b4a2a"));
+    return g;
+  }
+  /** Before the pet: a sprout in a mound of soil. Each tug pulls it up a little; on the second the veg shows. */
+  function eggGrid(pulls, kind) {
+    const g = Array.from({ length: PH }, () => Array(PW).fill(null)), k = PAL[kind] || PAL.potato, up = pulls * 2;
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < PW && y < PH) g[y][x] = c; };
+    for (let y = 8 - up; y < 23 - up; y++) set(16, y, LEAF2); // stem
+    [[12, 12], [13, 11], [14, 12], [13, 12], [12, 13], [14, 13], [15, 13], [19, 9], [18, 10], [17, 10], [19, 10], [20, 10], [18, 11], [19, 11], [12, 16], [13, 16], [14, 16], [15, 17], [13, 17], [14, 17], [18, 15], [19, 15], [20, 14], [17, 16], [18, 16], [19, 16]]
+      .forEach(([x, y]) => set(x, y - up, LEAF));
+    if (pulls > 1) for (let y = 19; y < 24; y++) for (let x = 11; x < 22; x++) if ((x - 16) ** 2 / 30 + (y - 22) ** 2 / 9 <= 1) set(x, y - up + 2, y === 19 || x === 11 || x === 21 ? k.line : k.body);
+    for (let y = 21; y < PH; y++) for (let x = 0; x < PW; x++) { // the mound
+      const top = 21 + Math.abs(x - 16) ** 1.6 / 9;
+      if (y >= top && x > 1 && x < 30) set(x, y, y < top + 1 ? "#5e4329" : (x * 7 + y * 3) % 11 === 0 ? "#5e4329" : "#7a5a3a");
+    }
+    return g;
+  }
+  function pixelSvg(g, w, shadow) {
+    let r = shadow ? `<ellipse cx="16" cy="29.4" rx="10" ry="1.1" fill="rgba(0,0,0,.15)"/>` : "";
+    g.forEach((row, y) => { for (let x = 0; x < PW;) { const c = row[x]; if (!c) { x++; continue; } let n = 1; while (x + n < PW && row[x + n] === c) n++; r += `<rect x="${x}" y="${y}" width="${n}" height="1" fill="${c}"/>`; x += n; } });
+    return `<svg viewBox="0 0 ${PW} ${PH}" width="${w}" height="${Math.round(w * PH / PW)}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  }
+  function spud(p, anim) {
+    const sleeping = asleep(), kind = (p && p.kind) || "potato";
+    return `<div class="pet-spud ${anim || ""} ${sleeping ? "zzz" : ""}">${pixelSvg(sprite(kind, sleeping ? "asleep" : mood(p), p.clean < 40), 150, true)}</div>`;
+  }
+  const egg = (pulls, kind) => `<div class="pet-spud egg ${pulls ? "tug" : ""}">${pixelSvg(eggGrid(pulls, kind), 150, false)}</div>`;
+  // For other little extras (the communal pot): draw a veg, and see or let go of the current one
+  globalThis.FIHPet = {
+    svg: (kind, mood, w) => pixelSvg(sprite(kind, mood || "happy", false), w || 64, false),
+    current: () => { const p = load(); return p && p.stage === "pet" ? { name: p.name, kind: p.kind || "potato", mood: asleep() ? "asleep" : mood(tick(p)) } : null; },
+    lose: () => { const p = load(); if (p && p.stage === "pet") save({ stage: "egg", cracks: 0, mini: false, at: Date.now() }); const m = document.querySelector("#petMini"); if (m) m.remove(); },
+  };
 
   const bar = (label, v) => `<div class="pet-bar"><span>${label}</span><i><b style="width:${Math.round(v)}%;background:${v > 55 ? "#5b9a6b" : v > 20 ? "#e0a93b" : "#d4573b"}"></b></i></div>`;
   const ageText = (p) => { const d = Math.floor((Date.now() - p.born) / (24 * HOUR)); return d < 1 ? "Brand new" : `${d} day${d === 1 ? "" : "s"} old`; };

@@ -563,3 +563,8 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.25.9
 - Terms of use (30 November 2026): a "Your own meals" point under food safety (meals you add or change aren't checked; typed-in ingredients aren't checked for allergies; method, cooking times and food safety are yours; meat and fish cooked right through) and a "The calendar (beta)" section (locked so we can't read it or recover it if the code is lost; use alongside your usual calendar for now). The in-app key points and About → food safety say the same.
+
+## 0.26.0
+- The communal pot (bottom of Tonight): one shared pot of soup for everyone using FoodIsHard. One ingredient from the catalogue a day each (with suggestions as you type, or "Surprise me"); a pixel-art cauldron coloured by what's in it, with bubbles, steam and a fire; the week's soup gets a name from its top ingredients, the same for everyone; a fresh pot every Monday, with recent weeks under "Served before".
+- Anonymous by design: the server keeps only counts per ingredient per week (about ten weeks). The once-a-day limit uses a salted one-way code from the email and date, deleted the next day. Ingredients are checked against the catalogue. The privacy policy says so.
+- Updates to a small extra.

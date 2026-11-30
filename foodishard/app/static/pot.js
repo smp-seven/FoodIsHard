@@ -1,0 +1,124 @@
+// A small extra: the communal pot. Everyone using FoodIsHard adds one ingredient a day to the same pot of soup;
+// it's served (and a fresh one started) every Monday. It's anonymous: the server only counts what goes in.
+// If you've found the pet, it waits beside the pot. Tap it and it falls in (once each; after that, pets dodge).
+// To take it out: delete this file, its <script> line in index.html, "pot.js" in sw.js, and the pot routes.
+
+const POT_AISLE_COLOUR = { veg: "#7cae5a", fruit: "#e0a23b", dairy: "#f1e6c8", chilled: "#e8d3a8", bakery: "#d8a868", tins: "#c4472f",
+  dry: "#e2c48d", world: "#d9822b", frozen: "#9cc98a", cupboard: "#8a5a2b", baby: "#e8c9b5", other: "#a08060" };
+const PET_COLOUR = { potato: "#d9a865", carrot: "#ef8a2c", beetroot: "#a3324f", parsnip: "#efe0bb", radish: "#e0465a" };
+const potName = (k) => (k.startsWith("pet:") ? `a pet ${k.slice(4)}` : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
+// What colour a thing turns the soup: by what it is where we can tell, otherwise by its aisle
+const POT_WORD_COLOUR = [[/tomato|pepper|chilli|paprika|harissa|ketchup|radish|strawberr|raspberr|cherr/, "#c8412c"], [/beetroot|red cabbage|plum|blueberr|blackberr/, "#7a2a4f"],
+  [/carrot|squash|sweet potato|orange|mango|apricot|turmeric|curry|lentil/, "#e08a2c"], [/spinach|kale|pea|bean|herb|basil|coriander|parsley|mint|broccoli|courgette|cabbage|leek|pesto|lettuce|rocket|cucumber|lime|edamame|green/, "#6aa84f"],
+  [/chickpea|cannellini|butter bean|haricot|hummus|houmous|tahini|oat|rice|pasta|noodle|flour|bread|potato|parsnip|onion|garlic|tofu|cauliflower|couscous/, "#e3cc98"],
+  [/cheese|cheddar|mozzarella|cream|milk|yoghurt|butter|mascarpone|ricotta|paneer|halloumi|feta/, "#f3e6be"], [/mushroom|cumin|cinnamon|soy|miso|chocolate|cocoa|coffee|marmite|gravy/, "#7a5232"]];
+const potColour = (k) => {
+  if (k.startsWith("pet:")) return PET_COLOUR[k.slice(4)] || "#d9a865";
+  const m = app.ing.items[k] || {}, n = (m.n || "").toLowerCase(), hit = POT_WORD_COLOUR.find(([re]) => re.test(n));
+  return hit ? hit[1] : POT_AISLE_COLOUR[m.a] || "#a08060";
+};
+const hashOf = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/** This week's soup, named after what's in it (the same name for everyone). */
+function soupName(v) {
+  if (!v.total) return "An empty pot";
+  const h = hashOf(v.week), top = v.top.slice(0, 2).map((t) => potName(t.k));
+  const adj = ["Hearty", "Mysterious", "Bubbling", "Questionable", "Golden", "Rustic", "Chaotic", "Velvety", "Bold", "Suspicious"][h % 10];
+  const style = ["soup", "broth", "stew", "potage", "chowder", "hotpot", "pottage", "bisque"][(h >> 4) % 8];
+  return `${adj} ${top.join(" & ")} ${style}`.replace(/^./, (c) => c.toUpperCase());
+}
+function mixColour(top) {
+  const n = top.reduce((a, t) => a + t.n, 0); if (!n) return "#b9a27c";
+  const rgb = top.reduce((acc, t) => { const c = potColour(t.k); [1, 3, 5].forEach((i, j) => { acc[j] += parseInt(c.slice(i, i + 2), 16) * t.n; }); return acc; }, [0, 0, 0]);
+  return "#" + rgb.map((x) => Math.round(x / n).toString(16).padStart(2, "0")).join("");
+}
+
+/** The cauldron, in pixels (48 x 36): iron pot, rim, handles, legs; soup coloured by what's in it; bubbles and steam. */
+function cauldronSvg(v, w = 240) {
+  const W = 48, H = 36, soup = mixColour(v.top), cells = [];
+  const px = (x, y, c, cls = "") => cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"${cls ? ` class="${cls}"` : ""}/>`);
+  for (let y = 12; y < 33; y++) for (let x = 4; x < 44; x++) { // the body: a wide bowl
+    const dx = (x + 0.5 - 24) / 20, dy = (y + 0.5 - 12) / 21;
+    if (dx * dx + dy * dy > 1) continue;
+    const edge = ((x - 0.5 - 24) / 20) ** 2 + dy * dy > 1 || ((x + 1.5 - 24) / 20) ** 2 + dy * dy > 1 || dx * dx + ((y + 1.5 - 12) / 21) ** 2 > 1;
+    const lx = dx + 0.45, ly = dy - 0.35, glint = lx * lx * 7 + ly * ly * 0.8 < 0.035; // a curved highlight on the upper left
+    px(x, y, edge ? "#1c1f22" : glint ? "#7d868d" : dx < -0.55 && dy < 0.75 ? "#4b5258" : dx > 0.5 || dy > 0.78 ? "#2a2e32" : "#3a3f44");
+  }
+  for (let x = 3; x < 45; x++) { px(x, 11, x === 3 || x === 44 ? "#1c1f22" : "#4a5157"); px(x, 12, "#1c1f22"); } // rim
+  const lighter = "#" + [1, 3, 5].map((i) => Math.min(255, parseInt(soup.slice(i, i + 2), 16) + 28).toString(16).padStart(2, "0")).join("");
+  for (let x = 5; x < 43; x++) px(x, 10, soup); // the soup, mounded a little above the rim
+  for (let x = 8; x < 40; x++) px(x, 9, x % 6 === 1 ? lighter : soup);
+  for (let x = 13; x < 35; x++) px(x, 8, x % 5 === 0 ? lighter : soup);
+  [[1, 15], [1, 16], [2, 14], [2, 17], [46, 15], [46, 16], [45, 14], [45, 17]].forEach(([x, y]) => px(x, y, "#1c1f22")); // handles
+  [[13, 33], [14, 34], [34, 33], [33, 34], [23, 33], [24, 33]].forEach(([x, y]) => px(x, y, "#1c1f22")); // legs
+  for (let x = 12; x < 37; x++) if ((x * 5) % 7 < 3) px(x, 35, x % 2 ? "#e0702a" : "#f2b33a", "flame"); // a little fire
+  const chunks = v.top.slice(0, 4).map((t) => potColour(t.k));
+  [[11, 8], [19, 7], [28, 7], [36, 8], [15, 9], [32, 9]].forEach(([x, y], i) => { const c = chunks[i % Math.max(1, chunks.length)] || "#fff"; px(x, y, c, `bub b${i % 3}`); px(x + 1, y, c, `bub b${i % 3}`); });
+  [[18, 4], [24, 2], [30, 4], [21, 0], [27, 1]].forEach(([x, y], i) => { px(x, y, "#ffffff", `steam s${i % 3}`); px(x + 1, y, "#ffffff", `steam s${i % 3}`); });
+  return `<svg class="pot-svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${Math.round(w * H / W)}" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
+}
+
+function potEntry() {
+  if (app.mode !== "live") return "";
+  return `<button class="pot-entry" data-act="potOpen" aria-label="The communal pot"><span class="pot-mini">${cauldronSvg({ top: (app.pot && app.pot.top) || [], week: "" }, 44)}</span>
+    <span class="grow"><b>The communal pot</b><br><span class="small muted">${app.pot ? `${app.pot.total} thing${app.pot.total === 1 ? "" : "s"} in this week's pot` : "Everyone's soup, one ingredient a day"}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
+}
+
+let potSay = "";
+function drawPot() {
+  const v = app.pot; if (!v || app.panel?.type !== "pot") return;
+  const pet = globalThis.FIHPet && FIHPet.current(), week = parseISO(v.week);
+  const top = v.top.filter((t) => t.n).slice(0, 6);
+  openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
+    <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
+    <div class="pot-stage">${cauldronSvg(v)}${pet ? `<button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 72)}<span class="pot-spoon" aria-hidden="true"></span></button>` : ""}</div>
+    ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
+    <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>
+    ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
+    ${v.doneToday ? `<p class="pot-done">You've added something today. Come back tomorrow!</p>`
+      : `<div class="own-add"><div class="row" style="gap:8px"><input class="input grow" id="potAdd" placeholder="Add an ingredient: carrots, cheddar, cumin…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Add an ingredient to the pot">
+          <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}
+    ${v.past.length ? `<p class="section-label">Served before</p><div class="list">${v.past.map((p) => `<div class="rrow" style="cursor:default"><span class="grow"><b>${esc(soupName(p))}</b><br><span class="small muted">Week of ${parseISO(p.week).getDate()} ${parseISO(p.week).toLocaleDateString("en-GB", { month: "short" })} · ${p.total} thing${p.total === 1 ? "" : "s"}${p.pets ? ` · ${p.pets} pet${p.pets === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>` : ""}
+    <p class="small muted" style="margin-top:14px">Anonymous: the pot counts what goes in, never who added it. A fresh pot every Monday.</p>`, { keepScroll: true });
+  app.panel = { type: "pot" };
+}
+async function potCall(path, body) {
+  const r = await appFetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const res = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(res.error || "Couldn't reach the pot");
+  return res;
+}
+async function potOpen() {
+  app.panel = { type: "pot" }; potSay = "";
+  if (!app.pot) openSheet(`<p class="eyebrow">Everyone's pot</p><h1 class="title" style="font-size:24px">Stirring…</h1>`);
+  app.panel = { type: "pot" };
+  try { app.pot = await potCall("api/pot"); drawPot(); } catch (e) { toast(e.message); }
+}
+async function potDrop(k) {
+  try { app.pot = await potCall("api/pot", { k }); potSay = `In goes ${potName(k)}. Plop.`; drawPot(); const s = $(".pot-svg"); if (s) s.classList.add("plop"); }
+  catch (e) { toast(e.message); }
+}
+function potSuggestions() {
+  const box = $("#potAdd"), sug = $("#potSug"); if (!box || !sug) return;
+  const list = typeof ownSuggest === "function" ? ownSuggest(box.value) : [];
+  sug.hidden = !list.length;
+  sug.innerHTML = list.map((x) => `<button type="button" class="own-sug-row" data-act="potPick" data-k="${x.k}"><b>${esc(x.n)}</b><span class="small muted">${x.close ? "Did you mean?" : ""}</span></button>`).join("");
+}
+document.addEventListener("input", (e) => { if (e.target.id === "potAdd") potSuggestions(); });
+
+Object.assign(ACTIONS, {
+  potOpen: () => potOpen(),
+  potPick: (d) => potDrop(d.k),
+  potRandom: () => { const ks = Object.keys(app.ing.items); potDrop(ks[Math.floor(Math.random() * ks.length)]); },
+  potPet: async (d, el) => {
+    const pet = globalThis.FIHPet && FIHPet.current(); if (!pet) return;
+    if (app.pot && app.pot.petIn) { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = [`${pet.name} saw what happened last time. Nope.`, `${pet.name} sidesteps you neatly.`, `Not a chance, says ${pet.name}.`][Math.floor(Math.random() * 3)]; const s = $(".pot-say"); if (s) s.textContent = potSay; else drawPot(); return; }
+    el.classList.add("fall"); // in it goes, no questions asked
+    setTimeout(async () => {
+      try { app.pot = await potCall("api/pot/pet", { kind: pet.kind }); } catch (e) { toast(e.message); return; }
+      if (!app.pot.dodged) FIHPet.lose();
+      potSay = app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${pet.name} fell in. Oops. Something's sprouting back in the garden…`;
+      drawPot();
+    }, 900);
+  },
+});
