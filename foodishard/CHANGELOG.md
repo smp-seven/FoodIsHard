@@ -547,3 +547,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.25.4
 - Add your own meal: while the household hasn't answered the allergy question (the same rule as the settings cog's glow), a small note under the ingredients says own meals are checked for allergies, with a "Set allergies" link to the allergy box in Settings. The meal being added is kept and picks up where it left off. Gone for good once allergies are set or "No allergies in our household" is tapped.
 - The amount box in the editor is a little wider.
+
+## 0.25.5
+- Choosing a dinner: "Your meals" is a tile of its own (bold name, a count bubble, a round chevron beside the words that turns when it opens, and "Show"/"Hide"), with your meals and "Add your own meal" inside it, instead of a heading-like line.

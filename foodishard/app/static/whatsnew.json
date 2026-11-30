@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.25.5",
+   "notes": [
+    "Choosing a dinner: \"Your meals\" is now its own tile with a clear arrow, so it's obvious it opens."
+   ]
+  },
+  {
    "version": "0.25.4",
    "notes": [
     "Adding your own meal: if you haven't told us about allergies yet, a gentle reminder links straight to them, and your half-made meal is kept for when you come back."

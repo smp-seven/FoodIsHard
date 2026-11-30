@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.25.4"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.25.5"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -1049,8 +1049,9 @@ function openPicker(i, { emergency = false } = {}) {
   const own = list.filter((r) => r.own), themed = list.filter((r) => !r.own && fits(r)), rest = list.filter((r) => !r.own && !fits(r));
   openSheet(`<p class="eyebrow">${DOW_LONG[mondayIndex(date)]} ${date.getDate()}</p><h1 class="title" style="font-size:26px">${emergency ? "Something quick" : "Choose a dinner"}</h1>
     <p class="muted">Up to ${maxT} minutes suits this day.</p>${sheetSearch("Search dinners or ingredients")}
-    ${emergency ? "" : `<button class="section-label own-pick-head" data-group data-act="pickOwnToggle" aria-expanded="${!!app.pickOwnOpen}"><span>Your meals${own.length ? ` · ${own.length}` : ""}</span><span aria-hidden="true">${app.pickOwnOpen ? "▾" : "▸"}</span></button>
-      <div class="list own-pick ${app.pickOwnOpen ? "" : "collapsed"}" style="margin-bottom:12px">${own.map(row).join("")}<button class="rrow" data-act="ownNew" data-i="${i}" data-text="add your own meal"><span class="grow"><b>${icon("plus", 16)} Add your own meal</b></span></button></div>`}
+    ${emergency ? "" : `<div class="list own-pick-tile ${app.pickOwnOpen ? "open" : ""}" style="margin-bottom:14px">
+      <button class="own-pick-head" data-act="pickOwnToggle" aria-expanded="${!!app.pickOwnOpen}"><b>Your meals</b>${own.length ? `<span class="own-count">${own.length}</span>` : ""}<span class="own-chev" aria-hidden="true">${icon("down", 20)}</span><span class="grow"></span><span class="small muted own-pick-hint">${app.pickOwnOpen ? "Hide" : "Show"}</span></button>
+      <div class="own-pick">${own.map(row).join("")}<button class="rrow" data-act="ownNew" data-i="${i}" data-text="add your own meal"><span class="grow"><b>${icon("plus", 16)} Add your own meal</b></span></button></div></div>`}
     ${themed.length ? `<p class="section-label" data-group>${esc(theme.name)}</p><div class="list" style="margin-bottom:12px">${themed.map(row).join("")}</div><p class="section-label" data-group>Everything else</p>` : emergency ? "" : `<p class="section-label" data-group>All dinners</p>`}
     <div class="list">${rest.map(row).join("")}</div><div class="empty" data-none hidden>Nothing matches that.</div>`);
 }
@@ -1741,8 +1742,8 @@ const ACTIONS = {
   poolAll: (d) => { send({ op: "settings", patch: { shuffleOff: d.v === "1" ? [] : app.recipes.filter((r) => !r.own).map((r) => r.id) } }); openShufflePool(); },
   pickOwnToggle: (d, el) => { // fold "Your meals" away in the dinner picker (remembered while the app's open)
     app.pickOwnOpen = !app.pickOwnOpen;
-    el.setAttribute("aria-expanded", app.pickOwnOpen); el.lastElementChild.textContent = app.pickOwnOpen ? "▾" : "▸";
-    const list = el.nextElementSibling; if (list) list.classList.toggle("collapsed", !app.pickOwnOpen);
+    el.setAttribute("aria-expanded", app.pickOwnOpen); el.closest(".own-pick-tile").classList.toggle("open", app.pickOwnOpen);
+    const hint = el.querySelector(".own-pick-hint"); if (hint) hint.textContent = app.pickOwnOpen ? "Hide" : "Show";
   },
   fam: (d) => { app.openFamilies.has(d.f) ? app.openFamilies.delete(d.f) : app.openFamilies.add(d.f); render(); },
   rfilter: (d) => { app.recipeFilter = d.f; render(); },
