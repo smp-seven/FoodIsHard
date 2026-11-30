@@ -156,18 +156,19 @@ async function api(request, env, who, url) {
   if (path === "/api/import" && post) return (await termsBlock()) || json({ ...(await household(env, who.household).importState(await readBody(request))), user: who.name });
 
   // ---- the communal pot: one shared, anonymous pot of soup for everyone ----
-  if (path === "/api/pot" && !post) return json(await dir.potView(who.email));
+  const potFree = async () => who.admin && await dir.potTester(who.email); // only ever an admin, only for themselves
+  if (path === "/api/pot" && !post) return json(await dir.potView(who.email, await potFree()));
   if (path === "/api/pot" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
     const { k } = await readBody(request);
     if (typeof k !== "string" || !Object.hasOwn(ingredients.items, k)) return json({ error: "That isn't something that can go in the pot" }, 400);
-    return json(await dir.potAdd(who.email, k));
+    return json(await dir.potAdd(who.email, k, await potFree()));
   }
   if (path === "/api/pot/pet" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
     const { kind } = await readBody(request);
     if (!["potato", "carrot", "beetroot", "parsnip", "radish", "strawberry", "apple", "banana", "pear", "orange"].includes(kind)) return json({ error: "Unknown" }, 400);
-    return json(await dir.potPet(who.email, kind));
+    return json(await dir.potPet(who.email, kind, await potFree()));
   }
 
   // ---- a message from the admin, shown once ----
@@ -215,7 +216,12 @@ async function api(request, env, who, url) {
   // ---- admins ----
   if (path.startsWith("/api/admin")) {
     if (!who.admin) return json({ error: "Only admins can do that" }, 403);
-    if (path === "/api/admin" && !post) return json({ ...(await dir.overview()), ...signInInfo(), feedback: await dir.feedbackNew(who.email) });
+    if (path === "/api/admin" && !post) return json({ ...(await dir.overview()), ...signInInfo(), feedback: await dir.feedbackNew(who.email), potTest: await dir.potTester(who.email) });
+    if (path === "/api/admin/pot-test" && post) {
+      const { on } = await readBody(request);
+      await dir.setPotTester(who.email, on === true);
+      return json({ ...(await dir.overview()), ...signInInfo(), potTest: on === true });
+    }
     if (path === "/api/admin/feedback" && !post) {
       // Collect every household's recipe ratings. Fine at this size (45 people at most).
       const { households } = await dir.overview();

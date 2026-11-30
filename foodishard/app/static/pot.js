@@ -72,16 +72,25 @@ function stirSvg(kind) {
   const at = (y) => 12 + Math.floor((y - 2) / 2); // leans up and to the left, beside the pet: one across for every two up
   for (let y = 2; y < H; y++) { const x = at(y); px(x - 1, y, INK); px(x, y, "#b07a40"); px(x + 1, y, "#7d5127"); px(x + 2, y, INK); }
   [0, 1].forEach((i) => px(at(2) + i, 1, INK)); // the end of the handle
-  const lighter = "#" + [1, 3, 5].map((i) => Math.min(255, parseInt(hand.slice(i, i + 2), 16) + 40).toString(16).padStart(2, "0")).join("");
-  [6, 12].forEach((hy) => { // a round hand: a 5 x 5 blob with its corners off, wrapped round the handle
-    const hx = at(hy + 2) - 1;
-    for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++) {
-      if ((dx === 0 || dx === 4) && (dy === 0 || dy === 4)) continue;
-      const rim = dx === 0 || dx === 4 || dy === 0 || dy === 4;
-      px(hx + dx, hy + dy, rim ? INK : dx === 1 && dy === 1 ? lighter : hand);
-    }
-  });
+  const lighter = lighten(hand);
+  [6, 12].forEach((hy) => handCells(px, at(hy + 2) - 1, hy, hand, lighter)); // wrapped round the handle
   return `<svg class="pot-stir" viewBox="0 0 ${W} ${H}" width="240" height="${H * 5}" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
+}
+
+const lighten = (c) => "#" + [1, 3, 5].map((i) => Math.min(255, parseInt(c.slice(i, i + 2), 16) + 40).toString(16).padStart(2, "0")).join("");
+/** A round hand: a 5 x 5 blob with its corners off, outlined, with a little shine. */
+function handCells(px, hx, hy, hand, lighter) {
+  for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++) {
+    if ((dx === 0 || dx === 4) && (dy === 0 || dy === 4)) continue;
+    const rim = dx === 0 || dx === 4 || dy === 0 || dy === 4;
+    px(hx + dx, hy + dy, rim ? "#1c1f22" : dx === 1 && dy === 1 ? lighter : hand);
+  }
+}
+/** One hand on its own: thrown up in the air as the pet goes in. */
+function handSvg(kind) {
+  const cells = [], hand = PET_COLOUR[kind] || "#d9a865";
+  handCells((x, y, c) => cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`), 0, 0, hand, lighten(hand));
+  return `<svg viewBox="0 0 5 5" width="25" height="25" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
 }
 
 /** Keep the little pot on Tonight up to date: fetched quietly in the background, at most every couple of minutes. */
@@ -109,7 +118,7 @@ function drawPot() {
   const top = v.top.filter((t) => t.n).slice(0, 6);
   openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
     <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
-    <div class="pot-stage"><div class="pot-scene${pet ? " has-pet" : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128)}</button></div>${stirSvg(pet.kind)}` : ""}${cauldronSvg(v)}</div></div>
+    <div class="pot-stage"><div class="pot-scene${pet ? " has-pet" : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span></button></div>${stirSvg(pet.kind)}` : ""}${cauldronSvg(v)}</div></div>
     ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
     <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>
     ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip pot-chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
@@ -151,7 +160,7 @@ Object.assign(ACTIONS, {
   potPet: async (d, el) => {
     const pet = globalThis.FIHPet && FIHPet.current(); if (!pet) return;
     if (app.pot && app.pot.petIn) { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = [`${pet.name} saw what happened last time. Nope.`, `${pet.name} sidesteps you neatly.`, `Not a chance, says ${pet.name}.`][Math.floor(Math.random() * 3)]; const s = $(".pot-say"); if (s) s.textContent = potSay; else drawPot(); return; }
-    el.classList.add("fall"); const st = $(".pot-stir"); if (st) st.classList.add("gone"); // in it goes, no questions asked
+    el.classList.add("fall"); const st = $(".pot-stir"); if (st) st.remove(); // the spoon goes, the hands go up // in it goes, no questions asked
     setTimeout(async () => {
       try { app.pot = await potCall("api/pot/pet", { kind: pet.kind }); } catch (e) { toast(e.message); return; }
       if (!app.pot.dodged) FIHPet.lose();

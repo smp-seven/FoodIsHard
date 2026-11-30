@@ -71,7 +71,14 @@ export class Directory extends DurableObject {
   potDay() { return new Date(this.now() * 1000).toISOString().slice(0, 10); }
   /** The week's Monday (UTC): a fresh pot every week. */
   potWeek(at = this.now()) { const d = new Date(at * 1000); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
-  async potView(email) {
+  /** An admin can lift the pot's limits for themselves, to test it. Kept as salted tags, not emails. */
+  async potTester(email) { return JSON.parse(this.meta("potTesters") || "[]").includes(await this.potTag("tester", email)); }
+  async setPotTester(email, on) {
+    const tag = await this.potTag("tester", email), list = JSON.parse(this.meta("potTesters") || "[]").filter((t) => t !== tag);
+    if (on) list.push(tag);
+    this.setMeta("potTesters", JSON.stringify(list));
+  }
+  async potView(email, free = false) {
     const week = this.potWeek(), w = this.row("SELECT total, pets FROM pot_week WHERE week = ?", week) || { total: 0, pets: 0 };
     // the biggest ingredients, plus every pet that fell in (they always make the soup's name)
     const withPets = (wk, n) => { const t = this.rows("SELECT k, n FROM pot WHERE week = ? ORDER BY n DESC, k LIMIT ?", wk, n);
@@ -80,31 +87,31 @@ export class Directory extends DurableObject {
     const past = this.rows("SELECT week, total, pets FROM pot_week WHERE week < ? ORDER BY week DESC LIMIT 6", week).map((p) => ({ ...p, top: withPets(p.week, 3) }));
     const turn = this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("turn", email, this.potDay()));
     const pet = this.row("SELECT tag FROM pot_pet WHERE tag = ?", await this.potTag("pet", email));
-    return { week, total: w.total, pets: w.pets, top, past, doneToday: !!turn, petIn: !!pet };
+    return { week, total: w.total, pets: w.pets, top, past, doneToday: !free && !!turn, petIn: !free && !!pet };
   }
   potCount(week, k) {
     this.sql.exec("INSERT INTO pot (week, k, n) VALUES (?, ?, 1) ON CONFLICT(week, k) DO UPDATE SET n = n + 1", week, k);
     this.sql.exec("INSERT INTO pot_week (week, total, pets) VALUES (?, 1, 0) ON CONFLICT(week) DO UPDATE SET total = total + 1", week);
   }
   /** One ingredient a day each. k has already been checked against the catalogue. */
-  async potAdd(email, k) {
+  async potAdd(email, k, free = false) {
     const day = this.potDay(), tag = await this.potTag("turn", email, day);
     this.sql.exec("DELETE FROM pot_turn WHERE day <> ?", day); // yesterday's goes
-    if (this.row("SELECT tag FROM pot_turn WHERE tag = ?", tag)) throw new UserError("You've added something today. Come back tomorrow!");
-    this.sql.exec("INSERT INTO pot_turn (tag, day) VALUES (?, ?)", tag, day);
+    if (!free && this.row("SELECT tag FROM pot_turn WHERE tag = ?", tag)) throw new UserError("You've added something today. Come back tomorrow!");
+    if (!free) this.sql.exec("INSERT INTO pot_turn (tag, day) VALUES (?, ?)", tag, day);
     const week = this.potWeek(); this.potCount(week, k);
     this.sql.exec("DELETE FROM pot WHERE week < ?", this.potWeek(this.now() - 10 * 7 * 86400)); // keep about ten weeks
     this.sql.exec("DELETE FROM pot_week WHERE week < ?", this.potWeek(this.now() - 10 * 7 * 86400));
-    return this.potView(email);
+    return this.potView(email, free);
   }
   /** A pet falling in: once each, ever. After that, pets dodge. */
-  async potPet(email, kind) {
+  async potPet(email, kind, free = false) {
     const tag = await this.potTag("pet", email);
-    if (this.row("SELECT tag FROM pot_pet WHERE tag = ?", tag)) return { ...(await this.potView(email)), dodged: true };
-    this.sql.exec("INSERT INTO pot_pet (tag) VALUES (?)", tag);
+    if (!free && this.row("SELECT tag FROM pot_pet WHERE tag = ?", tag)) return { ...(await this.potView(email)), dodged: true };
+    if (!free) this.sql.exec("INSERT INTO pot_pet (tag) VALUES (?)", tag);
     const week = this.potWeek(); this.potCount(week, "pet:" + kind);
     this.sql.exec("UPDATE pot_week SET pets = pets + 1 WHERE week = ?", week);
-    return this.potView(email);
+    return this.potView(email, free);
   }
 
   // ---- small helpers -------------------------------------------------------

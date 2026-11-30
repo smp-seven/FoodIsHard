@@ -521,6 +521,23 @@ await test("communal pot: one ingredient a day each from the catalogue, one pet 
   assert.ok(!JSON.stringify(v).includes("@")); // the pot never shows who
   assert.equal((await pot("ana@example.com", { kind: "strawberry" }, "/api/pot/pet")).body.pets, 2); // fruit pets too
 });
+await test("communal pot: an admin can lift the limits for themselves only, and nobody else can", async () => {
+  const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada", "ana@example.com": "Ana" } }) });
+  const pot = (email, body, path = "/api/pot") => call(path, { e, email, ...(body ? { body } : {}) });
+  assert.equal((await pot("ana@example.com", { on: true }, "/api/admin/pot-test")).status, 403);
+  assert.equal((await pot("admin@example.com", { on: true }, "/api/admin/pot-test")).status, 200);
+  assert.equal((await call("/api/admin", { e, email: "admin@example.com" })).body.potTest, true);
+  for (const kind of ["carrot", "pear", "potato"]) assert.equal((await pot("admin@example.com", { kind }, "/api/pot/pet")).body.dodged, undefined);
+  assert.equal((await pot("admin@example.com", { k: "onion" })).status, 200);
+  const v = (await pot("admin@example.com", { k: "leek" })).body;
+  assert.equal(v.pets, 3); assert.equal(v.total, 5); assert.equal(v.doneToday, false); assert.equal(v.petIn, false);
+  assert.equal((await pot("ana@example.com", { kind: "apple" }, "/api/pot/pet")).body.pets, 4);
+  assert.equal((await pot("ana@example.com", { kind: "apple" }, "/api/pot/pet")).body.dodged, true); // still once for everyone else
+  await pot("admin@example.com", { on: false }, "/api/admin/pot-test");
+  assert.equal((await pot("admin@example.com")).body.doneToday, false); // switching back on doesn't count the test turns
+  await pot("admin@example.com", { k: "onion" });
+  assert.equal((await pot("admin@example.com", { k: "onion" })).status, 400);
+});
 
 await test("your own meals: well-formed only, capped, and deleting one takes it off the plan", async () => {
   const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "own@example.com": "Ola" } }) });
