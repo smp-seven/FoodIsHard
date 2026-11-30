@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.27.1",
+   "notes": [
+    "The little pot on Tonight now shows what's actually in this week's soup."
+   ]
+  },
+  {
    "version": "0.27.0",
    "notes": [
     "A new look: every icon in the app is now pixel art, to match the communal pot."

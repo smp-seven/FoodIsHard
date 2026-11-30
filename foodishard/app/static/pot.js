@@ -64,9 +64,19 @@ function cauldronSvg(v, w = 240) {
   return `<svg class="pot-svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${Math.round(w * H / W)}" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
 }
 
-function potEntry() {
+/** Keep the little pot on Tonight up to date: fetched quietly in the background, at most every couple of minutes. */
+let potFetchedAt = 0;
+function potRefreshEntry() {
+  if (app.mode !== "live" || Date.now() - potFetchedAt < 120000) return;
+  potFetchedAt = Date.now();
+  potCall("api/pot").then((v) => { app.pot = v; potUpdateEntry(); }).catch(() => { potFetchedAt = 0; });
+}
+function potUpdateEntry() { const el = $(".pot-entry"); if (el) el.outerHTML = potEntry(true); }
+function potEntry(quiet) {
   if (app.mode !== "live") return "";
-  return `<button class="pot-entry" data-act="potOpen" aria-label="The communal pot"><span class="pot-mini">${cauldronSvg({ top: (app.pot && app.pot.top) || [], week: "" }, 44)}</span>
+  if (!quiet) setTimeout(potRefreshEntry, 0);
+  const v = app.pot || { top: [], total: 0 };
+  return `<button class="pot-entry" data-act="potOpen" aria-label="The communal pot"><span class="pot-mini">${cauldronSvg({ top: v.top, total: v.total, week: "" }, 58)}</span>
     <span class="grow"><b>The communal pot</b><br><span class="small muted">${app.pot ? `${app.pot.total} thing${app.pot.total === 1 ? "" : "s"} in this week's pot` : "Everyone's soup, one ingredient a day"}</span></span><span class="muted" aria-hidden="true">›</span></button>`;
 }
 
@@ -98,10 +108,10 @@ async function potOpen() {
   app.panel = { type: "pot" }; potSay = "";
   if (!app.pot) openSheet(`<p class="eyebrow">Everyone's pot</p><h1 class="title" style="font-size:24px">Stirring…</h1>`);
   app.panel = { type: "pot" };
-  try { app.pot = await potCall("api/pot"); drawPot(); } catch (e) { toast(e.message); }
+  try { app.pot = await potCall("api/pot"); potFetchedAt = Date.now(); potUpdateEntry(); drawPot(); } catch (e) { toast(e.message); }
 }
 async function potDrop(k) {
-  try { app.pot = await potCall("api/pot", { k }); potSay = `In goes ${potName(k)}. Plop.`; drawPot(); const s = $(".pot-svg"); if (s) s.classList.add("plop"); }
+  try { app.pot = await potCall("api/pot", { k }); potFetchedAt = Date.now(); potUpdateEntry(); potSay = `In goes ${potName(k)}. Plop.`; drawPot(); const s = $(".pot-svg"); if (s) s.classList.add("plop"); }
   catch (e) { toast(e.message); }
 }
 function potSuggestions() {
@@ -123,6 +133,7 @@ Object.assign(ACTIONS, {
     setTimeout(async () => {
       try { app.pot = await potCall("api/pot/pet", { kind: pet.kind }); } catch (e) { toast(e.message); return; }
       if (!app.pot.dodged) FIHPet.lose();
+      potUpdateEntry();
       potSay = app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${pet.name} fell in. Oops. Something's sprouting back in the garden…`;
       drawPot();
     }, 900);
