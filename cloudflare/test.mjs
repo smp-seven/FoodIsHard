@@ -519,6 +519,7 @@ await test("communal pot: one ingredient a day each from the catalogue, one pet 
   v = (await pot("ana@example.com")).body;
   assert.equal(v.petIn, false); assert.equal(v.doneToday, true);
   assert.ok(!JSON.stringify(v).includes("@")); // the pot never shows who
+  assert.equal((await pot("ana@example.com", { kind: "strawberry" }, "/api/pot/pet")).body.pets, 2); // fruit pets too
 });
 
 await test("your own meals: well-formed only, capped, and deleting one takes it off the plan", async () => {

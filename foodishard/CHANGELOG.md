@@ -568,3 +568,7 @@ Changes from an independent review of the calendar's encryption.
 - The communal pot (bottom of Tonight): one shared pot of soup for everyone using FoodIsHard. One ingredient from the catalogue a day each (with suggestions as you type, or "Surprise me"); a pixel-art cauldron coloured by what's in it, with bubbles, steam and a fire; the week's soup gets a name from its top ingredients, the same for everyone; a fresh pot every Monday, with recent weeks under "Served before".
 - Anonymous by design: the server keeps only counts per ingredient per week (about ten weeks). The once-a-day limit uses a salted one-way code from the email and date, deleted the next day. Ingredients are checked against the catalogue. The privacy policy says so.
 - Updates to a small extra.
+
+## 0.26.1
+- The communal pot: soup colour comes from what each ingredient is (tomatoes red, spinach green, chickpeas beige…), falling back to its aisle; a curved highlight on the pot. Unusual additions always make the soup's name, however few.
+- Updates to a small extra.

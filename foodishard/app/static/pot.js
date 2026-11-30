@@ -5,7 +5,7 @@
 
 const POT_AISLE_COLOUR = { veg: "#7cae5a", fruit: "#e0a23b", dairy: "#f1e6c8", chilled: "#e8d3a8", bakery: "#d8a868", tins: "#c4472f",
   dry: "#e2c48d", world: "#d9822b", frozen: "#9cc98a", cupboard: "#8a5a2b", baby: "#e8c9b5", other: "#a08060" };
-const PET_COLOUR = { potato: "#d9a865", carrot: "#ef8a2c", beetroot: "#a3324f", parsnip: "#efe0bb", radish: "#e0465a" };
+const PET_COLOUR = { potato: "#d9a865", carrot: "#ef8a2c", beetroot: "#a3324f", parsnip: "#efe0bb", radish: "#e0465a", strawberry: "#e0384a", apple: "#d8453a", banana: "#f2d34a", pear: "#b5cc4e", orange: "#f39a2a" };
 const potName = (k) => (k.startsWith("pet:") ? `a pet ${k.slice(4)}` : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
 // What colour a thing turns the soup: by what it is where we can tell, otherwise by its aisle
 const POT_WORD_COLOUR = [[/tomato|pepper|chilli|paprika|harissa|ketchup|radish|strawberr|raspberr|cherr/, "#c8412c"], [/beetroot|red cabbage|plum|blueberr|blackberr/, "#7a2a4f"],
@@ -22,7 +22,10 @@ const hashOf = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 
 /** This week's soup, named after what's in it (the same name for everyone). */
 function soupName(v) {
   if (!v.total) return "An empty pot";
-  const h = hashOf(v.week), top = v.top.slice(0, 2).map((t) => potName(t.k));
+  // the two biggest ingredients, plus any pets that fell in (however few): they always make the name
+  const h = hashOf(v.week), pets = [...new Set(v.top.filter((t) => t.k.startsWith("pet:")).map((t) => t.k.slice(4)))].slice(0, 2);
+  const names = [...v.top.filter((t) => !t.k.startsWith("pet:")).slice(0, 2).map((t) => potName(t.k)), ...pets];
+  const top = names.length > 2 ? [names.slice(0, -1).join(", "), names[names.length - 1]] : names;
   const adj = ["Hearty", "Mysterious", "Bubbling", "Questionable", "Golden", "Rustic", "Chaotic", "Velvety", "Bold", "Suspicious"][h % 10];
   const style = ["soup", "broth", "stew", "potage", "chowder", "hotpot", "pottage", "bisque"][(h >> 4) % 8];
   return `${adj} ${top.join(" & ")} ${style}`.replace(/^./, (c) => c.toUpperCase());

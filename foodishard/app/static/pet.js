@@ -13,6 +13,11 @@
     beetroot: { name: "Beetrice", what: "a beetroot", fill: "#a3324f", line: "#7a2238", leafy: true, body: "M62 24c22 0 36 16 36 38s-16 34-32 36l-4 10-4-10c-16-2-32-14-32-36s14-38 36-38z" },
     parsnip: { name: "Nip", what: "a parsnip", fill: "#efe0bb", line: "#c9b17e", leafy: true, body: "M32 30Q62 18 92 30Q88 62 65 104Q62 108 59 104Q36 62 32 30z" },
     radish: { name: "Rad", what: "a radish", fill: "#e0465a", line: "#b02d40", leafy: true, body: "M62 26c20 0 34 14 34 32s-14 30-28 34l-6 14-6-14c-14-4-28-16-28-34s14-32 34-32z" },
+    strawberry: { name: "Bea", what: "a strawberry", fill: "#e0384a", line: "#a8202f", leafy: true },
+    apple: { name: "Granny", what: "an apple", fill: "#d8453a", line: "#9c2a22", leafy: true },
+    banana: { name: "Nana", what: "a banana", fill: "#f2d34a", line: "#b89520" },
+    pear: { name: "Pearl", what: "a pear", fill: "#b5cc4e", line: "#7d9128", leafy: true },
+    orange: { name: "Jaffa", what: "an orange", fill: "#f39a2a", line: "#c06f10", leafy: true },
   };
   const veg = (p) => VEG[(p && p.kind) || "potato"] || VEG.potato;
 
@@ -38,6 +43,11 @@
     beetroot: { body: "#a3324f", shade: "#7a2238", light: "#c4566f", line: "#4a1222" },
     parsnip: { body: "#efe0bb", shade: "#d1bd8c", light: "#fbf3dd", line: "#7d6a40" },
     radish: { body: "#e0465a", shade: "#b02d40", light: "#f07484", line: "#5e1520", tip: "#f6eef0" },
+    strawberry: { body: "#e0384a", shade: "#b0222f", light: "#f26b78", line: "#5c0f17", seed: "#f6d86b" },
+    apple: { body: "#d8453a", shade: "#a92e25", light: "#ec7b6c", line: "#561510" },
+    banana: { body: "#f2d34a", shade: "#d1ad26", light: "#f9e88a", line: "#6e5410", tip: "#5a3d1a" },
+    pear: { body: "#b5cc4e", shade: "#8fa632", light: "#d3e27e", line: "#3f4c12" },
+    orange: { body: "#f39a2a", shade: "#cf7612", light: "#f8bb63", line: "#6b3606" },
   };
   function inside(kind, x, y) {
     const X = x + 0.5, Y = y + 0.5;
@@ -52,11 +62,27 @@
       if ((X - 16) ** 2 + (Y - cy) ** 2 <= r * r) return true;
       return Math.abs(X - 16) <= (Y < cy + r + 2 ? 1.2 : 0.6) && Y > cy && Y < cy + r + 3.5;
     }
+    if (kind === "strawberry") { // round shoulders, a rounded point
+      if (Y < 9 || Y > 28) return false;
+      const half = Y < 13 ? 11 * Math.sqrt(Math.max(0, 1 - ((13 - Y) / 4.4) ** 2)) : 11 * (1 - (Y - 13) / 16) ** 0.65;
+      return Math.abs(X - 16) <= half;
+    }
+    if (kind === "apple") { if (Y < 11 && Math.abs(X - 16) < 2) return false; return (X - 16) ** 2 + ((Y - 18.5) * 1.05) ** 2 <= 100; }
+    if (kind === "orange") return (X - 16) ** 2 + (Y - 18.5) ** 2 <= 108;
+    if (kind === "pear") {
+      if ((X - 16) ** 2 + (Y - 21) ** 2 <= 90 || (X - 16) ** 2 + (Y - 12.5) ** 2 <= 34) return true;
+      return Y > 12.5 && Y < 21 && Math.abs(X - 16) <= 5.8 + (9.5 - 5.8) * ((Y - 12.5) / 8.5) ** 1.6;
+    }
+    if (kind === "banana") { // a smile-shaped curve
+      if (X < 3 || X > 29.5) return false;
+      const yc = 21 - 0.045 * (X - 16) ** 2, t = 0.9 + 4.6 * Math.sqrt(Math.max(0, 1 - ((X - 16) / 13.5) ** 2));
+      return Math.abs(Y - yc) <= t;
+    }
     const dx = (X - 16) / 12, dy = (Y - 17 + (X - 16) * 0.08) / 10.6; // potato: a lumpy oval
     return dx * dx + dy * dy <= 1 + 0.06 * Math.sin(X * 0.9);
   }
   const LEAF_ROWS = ["......G.......G....", ".....GgG..G..GgG...", "....GggG.GgG.GggG..", "....GggGGgggGGggG..", ".....GgGGgggGGgG...", "......GGGgggGGG....", "........GgggG......", ".........GgG......."];
-  const FACE_Y = { potato: 15, carrot: 12, parsnip: 12, beetroot: 17, radish: 17 };
+  const FACE_Y = { potato: 15, carrot: 12, parsnip: 12, beetroot: 17, radish: 17, strawberry: 13, apple: 16, orange: 16, pear: 18, banana: 18 };
   /** A veg as a grid of colours (null = clear). mood: happy, ok, sad or asleep. */
   function sprite(kind, mood, dirty) {
     const k = PAL[kind] || PAL.potato, g = Array.from({ length: PH }, () => Array(PW).fill(null));
@@ -71,7 +97,24 @@
     if (kind === "radish") for (let y = 24; y < PH; y++) for (let x = 0; x < PW; x++) put(x, y, k.tip);
     if (kind === "potato") [[9, 12], [22, 20], [13, 22], [21, 11]].forEach(([x, y]) => put(x, y, k.shade));
     if (kind === "carrot" || kind === "parsnip") [[11, 19, 3], [17, 21, 3], [14, 24, 2]].forEach(([x, y, n]) => { for (let i = 0; i < n; i++) put(x + i, y, k.shade); });
-    if (kind !== "potato") LEAF_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c !== "." && !g[y + 1][x + 6]) g[y + 1][x + 6] = c === "g" ? LEAF : LEAF2; }));
+    const top = (pts, c) => pts.forEach(([x, y]) => { if (y >= 0 && y < PH && (!g[y][x] || g[y][x] === k.line)) g[y][x] = c; });
+    if (["carrot", "beetroot", "parsnip", "radish"].includes(kind)) LEAF_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c !== "." && !g[y + 1][x + 6]) g[y + 1][x + 6] = c === "g" ? LEAF : LEAF2; }));
+    if (kind === "strawberry") {
+      for (let y = 10; y < 27; y++) for (let x = 0; x < PW; x++) if ((x * 3 + y * 5) % 7 === 0 && !(y >= 12 && y <= 19 && x >= 9 && x <= 23)) put(x, y, k.seed); // seeds, not on the face
+      top([[10, 9], [11, 8], [12, 9], [13, 8], [14, 9], [15, 8], [16, 7], [16, 8], [17, 8], [18, 9], [19, 8], [20, 9], [21, 8], [22, 9], [15, 6], [16, 6], [16, 5]], LEAF2);
+      top([[12, 10], [14, 10], [16, 9], [18, 10], [20, 10], [11, 9], [21, 9]], LEAF);
+    }
+    if (kind === "apple" || kind === "pear") {
+      const sy = kind === "apple" ? 7 : 4;
+      top([[16, sy], [16, sy + 1], [16, sy + 2], [17, sy - 1]], "#6b4a26");
+      top([[18, sy], [19, sy], [20, sy], [18, sy + 1], [19, sy + 1], [20, sy - 1], [21, sy - 1]], LEAF); top([[17, sy + 1], [21, sy]], LEAF2);
+    }
+    if (kind === "orange") {
+      for (let y = 10; y < 28; y++) for (let x = 0; x < PW; x++) if ((x * 5 + y * 3) % 9 === 0) put(x, y, k.light); // dimpled skin
+      top([[16, 7], [16, 8], [17, 6], [18, 6], [19, 6], [18, 7], [19, 7]], LEAF); top([[16, 6], [20, 6]], LEAF2);
+    }
+    if (kind === "banana") { for (let y = 0; y < PH; y++) for (const x of [3, 4, 28, 29]) put(x, y, k.tip); [[13, 25, 4], [18, 24, 3]].forEach(([x, y, n]) => { for (let i = 0; i < n; i++) put(x + i, y, k.shade); }); }
+    if (kind === "apple") [[10, 13], [10, 14], [11, 12]].forEach(([x, y]) => put(x, y, "#fbd3cc"));
     const fy = FACE_Y[kind] || 15;
     if (mood === "asleep") { [11, 12, 19, 20].forEach((x) => put(x, fy + 1, INK)); put(15, fy + 5, INK); put(16, fy + 5, INK); }
     else {

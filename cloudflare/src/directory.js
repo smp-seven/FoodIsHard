@@ -73,9 +73,11 @@ export class Directory extends DurableObject {
   potWeek(at = this.now()) { const d = new Date(at * 1000); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
   async potView(email) {
     const week = this.potWeek(), w = this.row("SELECT total, pets FROM pot_week WHERE week = ?", week) || { total: 0, pets: 0 };
-    const top = this.rows("SELECT k, n FROM pot WHERE week = ? ORDER BY n DESC, k LIMIT 12", week);
-    const past = this.rows("SELECT week, total, pets FROM pot_week WHERE week < ? ORDER BY week DESC LIMIT 6", week)
-      .map((p) => ({ ...p, top: this.rows("SELECT k, n FROM pot WHERE week = ? ORDER BY n DESC, k LIMIT 3", p.week) }));
+    // the biggest ingredients, plus every pet that fell in (they always make the soup's name)
+    const withPets = (wk, n) => { const t = this.rows("SELECT k, n FROM pot WHERE week = ? ORDER BY n DESC, k LIMIT ?", wk, n);
+      return [...t, ...this.rows("SELECT k, n FROM pot WHERE week = ? AND k LIKE 'pet:%' ORDER BY n DESC, k", wk).filter((p) => !t.some((x) => x.k === p.k))]; };
+    const top = withPets(week, 12);
+    const past = this.rows("SELECT week, total, pets FROM pot_week WHERE week < ? ORDER BY week DESC LIMIT 6", week).map((p) => ({ ...p, top: withPets(p.week, 3) }));
     const turn = this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("turn", email, this.potDay()));
     const pet = this.row("SELECT tag FROM pot_pet WHERE tag = ?", await this.potTag("pet", email));
     return { week, total: w.total, pets: w.pets, top, past, doneToday: !!turn, petIn: !!pet };

@@ -166,7 +166,7 @@ async function api(request, env, who, url) {
   if (path === "/api/pot/pet" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
     const { kind } = await readBody(request);
-    if (!["potato", "carrot", "beetroot", "parsnip", "radish"].includes(kind)) return json({ error: "Unknown" }, 400);
+    if (!["potato", "carrot", "beetroot", "parsnip", "radish", "strawberry", "apple", "banana", "pear", "orange"].includes(kind)) return json({ error: "Unknown" }, 400);
     return json(await dir.potPet(who.email, kind));
   }
 
