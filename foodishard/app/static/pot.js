@@ -102,13 +102,13 @@ function handSvg(kind) {
 /** Keep the little pot on Tonight up to date: fetched quietly in the background, at most every couple of minutes. */
 let potFetchedAt = 0;
 function potRefreshEntry() {
-  if (app.mode !== "live" || Date.now() - potFetchedAt < 120000) return;
+  if (!["live", "preview"].includes(app.mode) || Date.now() - potFetchedAt < 120000) return;
   potFetchedAt = Date.now();
   potCall("api/pot").then((v) => { app.pot = v; potUpdateEntry(); }).catch(() => { potFetchedAt = 0; });
 }
 function potUpdateEntry() { const el = $(".pot-entry"); if (el) el.outerHTML = potEntry(true); }
 function potEntry(quiet) {
-  if (app.mode !== "live") return "";
+  if (!["live", "preview"].includes(app.mode)) return ""; // the preview shows the real pot, look-only
   if (!quiet) setTimeout(potRefreshEntry, 0);
   const v = app.pot || { top: [], total: 0 };
   // the same card as the shopping list's just above it, so the two line up
@@ -157,7 +157,7 @@ const POT_FELL = {
 };
 function drawPot() {
   const v = app.pot; if (!v || app.panel?.type !== "pot") return;
-  const pet = globalThis.FIHPet && FIHPet.current(), week = parseISO(v.week);
+  const pet = app.mode !== "preview" && globalThis.FIHPet && FIHPet.current(), week = parseISO(v.week); // a new household has no pet yet
   const top = v.top.filter((t) => t.n).slice(0, 6);
   openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
     <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
@@ -166,7 +166,7 @@ function drawPot() {
     ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
     <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>
     ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip pot-chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
-    ${v.doneToday ? `<p class="pot-done">You've added something today. Come back tomorrow!</p>`
+    ${v.doneToday && app.mode !== "preview" ? `<p class="pot-done">You've added something today. Come back tomorrow!</p>`
       : `<div class="own-add"><div class="row" style="gap:8px"><input class="input grow" id="potAdd" placeholder="Add an ingredient: carrots, cheddar, cumin…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Add an ingredient to the pot">
           <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}
     ${v.past.length ? `<p class="section-label">Served before</p><div class="list">${v.past.map((p) => `<div class="rrow" style="cursor:default"><span class="grow"><b>${esc(soupName(p))}</b><br><span class="small muted">Week of ${parseISO(p.week).getDate()} ${parseISO(p.week).toLocaleDateString("en-GB", { month: "short" })} · ${p.total} thing${p.total === 1 ? "" : "s"}${p.pets ? ` · ${p.pets} pet${p.pets === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>` : ""}
@@ -186,6 +186,7 @@ async function potOpen() {
   try { app.pot = await potCall("api/pot"); potFetchedAt = Date.now(); potUpdateEntry(); drawPot(); } catch (e) { toast(e.message); }
 }
 async function potDrop(k) {
+  if (app.mode === "preview") { toast("Just a preview: nothing goes in the pot"); return; }
   try { app.pot = await potCall("api/pot", { k }); potFetchedAt = Date.now(); potUpdateEntry(); potSay = `In goes ${potName(k)}. Plop.`; drawPot(); const s = $(".pot-svg"); if (s) s.classList.add("plop"); }
   catch (e) { toast(e.message); }
 }
