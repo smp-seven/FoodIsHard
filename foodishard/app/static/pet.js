@@ -299,7 +299,7 @@
       if (audio.state === "suspended") audio.resume();
       const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
       o.type = "square"; o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(hz / 2, t + 0.03);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.04, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.02, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.05);
     } catch { /* no sound, no matter */ }
   };
