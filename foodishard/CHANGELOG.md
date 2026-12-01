@@ -642,3 +642,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.29.0
 - Updates to a small extra.
+
+## 0.29.1
+- The communal pot shows a short note the first time it's opened on a phone (dismissed with "Got it").

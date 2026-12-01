@@ -632,3 +632,7 @@ html.retro .add-slot { border-radius: 6px; }
 .fih-ver:active { transform: translateY(2px); box-shadow: 0 0 0 var(--line); }
 html.retro .fih-ver { border: 2px solid color-mix(in srgb, var(--ink) 35%, var(--line)); border-radius: 6px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .1), 0 2px 0 var(--px-shadow, var(--line)); }
 html.retro .fih-ver:active { box-shadow: inset 0 2px 0 rgba(0, 0, 0, .1); }
+/* the pot's one-off welcome note */
+.pot-intro { background: var(--info-soft); border: 1px solid var(--info); border-radius: 16px; padding: 12px 14px; margin: 4px 0 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; }
+.pot-intro b { color: var(--info); }
+.pot-intro .btn { align-self: flex-start; margin-top: 2px; }
