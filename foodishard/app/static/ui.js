@@ -2494,6 +2494,17 @@ async function hardReset() {
   try { for (const k of await caches.keys()) await caches.delete(k); } catch { /* fine */ }
   location.reload();
 }
+/** Is this phone running a mix of versions (new app code with an old stylesheet or pet code)? That can happen if an
+ *  update was fetched while it was still rolling out. If so, clear the offline copy and reload, once. Data stays. */
+function mixedVersions() {
+  let css = ""; try { css = getComputedStyle(document.documentElement).getPropertyValue("--fih-build").replace(/["'\s]/g, ""); } catch { /* fine */ }
+  return css !== APP_VERSION || globalThis.FIH_PET_BUILD !== APP_VERSION;
+}
+window.addEventListener("load", () => { // once every file's loaded (the pet code comes after this one)
+  if (!mixedVersions()) { try { sessionStorage.removeItem("fihHealed"); } catch { /* fine */ } return; }
+  let tried = false; try { tried = sessionStorage.getItem("fihHealed") === "1"; sessionStorage.setItem("fihHealed", "1"); } catch { /* fine */ }
+  if (!tried && "serviceWorker" in navigator) hardReset(); // one go: never a reload loop
+});
 const newerThan = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 async function updateReady(worker) {
   app.update = { worker, stuck: !worker, notes: [] };

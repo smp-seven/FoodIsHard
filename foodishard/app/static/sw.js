@@ -14,14 +14,21 @@ const SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    const cache = await caches.open(VERSION);
-    // Fetch each file ourselves so a sign-in redirect is never stored as the app.
-    await Promise.all(SHELL.map(async (path) => {
+    const cache = await caches.open(VERSION), want = VERSION.replace("foodishard-", "");
+    // Fetch each file ourselves so a sign-in redirect is never stored as the app. Each asks for this exact version
+    // (a fresh address, so nothing on the way can hand back an older copy).
+    const got = await Promise.all(SHELL.map(async (path) => {
       try {
-        const res = await fetch(path, { cache: "no-store", redirect: "manual" });
-        if (res.ok) await cache.put(path === "./" ? "index.html" : path, res);
-      } catch { /* offline during install: it'll fill in later */ }
+        const res = await fetch(path === "./" ? path : `${path}?v=${want}`, { cache: "no-store", redirect: "manual" });
+        return res.ok ? [path, res] : null;
+      } catch { return null; } // offline during install: it'll fill in later
     }));
+    // Never keep a mixed set: the stylesheet, the app and the pet must all say this version, or this download is thrown away (and tried again later)
+    for (const [file, stamp] of [["ui.js", `APP_VERSION = "${want}"`], ["style.css", `--fih-build: "${want}"`], ["pet.js", `FIH_PET_BUILD = "${want}"`]]) {
+      const hit = got.find((x) => x && x[0] === file);
+      if (hit && !(await hit[1].clone().text()).includes(stamp)) throw new Error(`${file} isn't ${want} yet`);
+    }
+    for (const x of got) if (x) await cache.put(x[0] === "./" ? "index.html" : x[0], x[1]);
   })());
 });
 
