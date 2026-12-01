@@ -649,3 +649,20 @@ html.retro .fih-ver:active { box-shadow: inset 0 2px 0 rgba(0, 0, 0, .1); }
 .pot-plot { padding: 12px 14px; margin-bottom: 14px; }
 .plot-seeds { margin-top: 10px; gap: 6px; }
 .plot-svg { flex: none; }
+/* the seed tin: three slots under the plot */
+.plot-tin { display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.tin-seed { font: inherit; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 4px 8px; color: var(--ink); cursor: pointer; }
+.tin-seed.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.tin-seed.empty { width: 46px; height: 24px; border-style: dashed; cursor: default; }
+/* rare blooms: the week's pot, for everyone */
+.pot-svg.fx-gold { filter: drop-shadow(0 0 6px rgba(242, 198, 58, .55)); }
+.pot-svg.fx-acid { filter: drop-shadow(0 0 7px rgba(125, 255, 58, .7)); }
+.pot-svg.fx-acid .bub { animation-duration: .7s !important; }
+.pot-svg.fx-glow { filter: drop-shadow(0 0 10px var(--glow)); animation: potGlow 2.4s ease-in-out infinite; }
+@keyframes potGlow { 50% { filter: drop-shadow(0 0 16px var(--glow)); } }
+.pot-svg .rb { animation: potRainbow 3s steps(1, end) infinite; }
+.pot-svg .rb1 { animation-delay: -.5s; } .pot-svg .rb2 { animation-delay: -1s; } .pot-svg .rb3 { animation-delay: -1.5s; } .pot-svg .rb4 { animation-delay: -2s; } .pot-svg .rb5 { animation-delay: -2.5s; }
+@keyframes potRainbow { 0% { fill: #e0452a; } 16.6% { fill: #f2a33a; } 33.3% { fill: #f2d34a; } 50% { fill: #5ab05a; } 66.6% { fill: #4a8ad8; } 83.3% { fill: #8a5ad0; } }
+.pot-svg .twinkle { animation: potTwinkle 1.8s steps(1, end) infinite; opacity: 0; }
+.pot-svg .t1 { animation-delay: .6s; } .pot-svg .t2 { animation-delay: 1.2s; }
+@media (prefers-reduced-motion: reduce) { .pot-svg .rb, .pot-svg.fx-glow, .pot-svg .twinkle { animation: none !important; } .pot-svg .twinkle { opacity: 1; } }

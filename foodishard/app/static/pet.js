@@ -24,7 +24,7 @@
   const veg = (p) => VEG[(p && p.kind) || "potato"] || VEG.potato;
 
   function tick(p) { // catch up on the time away
-    const now = Date.now(), hrs = (now - p.at) / HOUR;
+    const now = Date.now(), questing = p.away ? Math.max(0, Math.min(now, p.away) - p.at) : 0, hrs = (now - p.at - questing) / HOUR; // nothing wears down while it's out on a quest
     if (p.stage === "pet") {
       // when everything ran out (worked out, so it's right even after weeks away); two days after that, Spud leaves
       const emptyAt = p.emptyAt || p.at + Math.max(...Object.keys(RATE).map((k) => p[k] / RATE[k])) * HOUR;
@@ -277,7 +277,7 @@
     svg: (kind, mood, w, dirty, cls) => pixelSvg(sprite(kind, mood || "happy", !!dirty, cls), w || 64, false),
     current: () => {
       const p = load(); if (!p || p.stage !== "pet") return null; tick(p);
-      return { name: p.name, kind: p.kind || "potato", mood: asleep(p) ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, cls: p.cls || "", level: level(p), title: titled(p), days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
+      return { away: !!p.away, name: p.name, kind: p.kind || "potato", mood: asleep(p) ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, cls: p.cls || "", level: level(p), title: titled(p), days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
     },
     // for an admin testing the pot: put the pet straight into a state
     test: (what) => {
@@ -288,6 +288,8 @@
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
     zzz,
+    /** A quest started (or found to be running) somewhere: the pet's away until then. 0: it's home. */
+    setAway: (until) => { const p = load(); if (!p || p.stage !== "pet") return; tick(p); p.away = until || 0; save(p); const m = document.querySelector("#petMini"); if (m && until) m.remove(); else if (!until && p.mini) setMini(true); },
     kinds: () => Object.keys(VEG), classes: () => ({ ...CLASSES }),
     /** The admin sandbox: set the pet up exactly (kind, class, level, age), or start again from an egg / hatch one now. */
     sandbox: (o) => {
@@ -321,6 +323,13 @@
     const list = [{ name: titled(p), kind: p.kind || "potato", days: Math.floor((Date.now() - p.born) / (24 * HOUR)), level: level(p), how, at: Date.now() }, ...pastPets()].slice(0, 30);
     try { localStorage.setItem(PAST_KEY, JSON.stringify(list)); } catch { /* fine */ }
   }
+  /** Where the pet was: a little signpost pointing off on the quest (with its pack dropped by it, once it's home). */
+  function signpost(back) {
+    const rows = ["..............", "..oooooooooo..", "..oyyyyyyyyyo.", "..oyykkkkyyyyo", "..oyyyyyyyyyo.", "..oooooooooo..", "......ob......", "......ob......", "......ob......", "......ob......", "......ob......",
+      back ? "..ggg.ob......" : "......ob......", back ? ".gGGGgob......" : "......ob......", back ? ".gGGGgob......" : "......ob......", "dddddddddddddd"];
+    const col = { o: "#5a3a1a", y: "#d9a865", k: "#5a3a1a", b: "#8a5a2b", d: "#7a5634", g: "#3f6a33", G: "#6fae63" };
+    return `<svg viewBox="0 0 14 15" width="84" height="90" shape-rendering="crispEdges" aria-hidden="true">${rows.flatMap((r, y) => [...r].map((c, x) => c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${col[c]}"/>`)).join("")}</svg>`;
+  }
   const titled = (p) => (p.cls && CLASSES[p.cls] ? `${p.name} the ${CLASSES[p.cls]}` : p.name);
   const WAYS = [["plain", "pushed"], ["sleepy", "tired"], ["hungry", "hungry"], ["stuffed", "stuffed"], ["old", "old"], ["mucky", "dirty"]];
   const WENT = { plain: "fell in the pot", sleepy: "fell in the pot, too sleepy to dodge", hungry: "leaned into the pot too far", stuffed: "fell in the pot, too full to dodge",
@@ -331,7 +340,7 @@
     const used = (typeof app !== "undefined" && app.pot && app.pot.petUsed) || past.map((x) => x.how);
     const stat = (label, v) => `<div class="pet-stat"><b>${v}</b><span>${label}</span></div>`;
     return `<div class="pet-stats">
-      <div class="pet-stat-row">${stat("Level", level(p))}${stat("Meals", n.meals || 0)}${stat("Fed", n.fed || 0)}${stat("Played", n.played || 0)}${stat("Washed", n.washed || 0)}${stat("Snacks", n.snacks || 0)}</div>
+      <div class="pet-stat-row">${stat("Level", level(p))}${stat("Meals", n.meals || 0)}${stat("Fed", n.fed || 0)}${stat("Played", n.played || 0)}${stat("Washed", n.washed || 0)}${stat("Snacks", n.snacks || 0)}${n.quests ? stat("Quests", n.quests) : ""}</div>
       <p class="pet-h">Ways into the pot</p>
       <div class="pet-ways">${WAYS.map(([w, word]) => used.includes(w) ? `<span class="on">${word}</span>` : `<span>?</span>`).join("")}</div>
       ${past.length ? `<p class="pet-h">Past pets</p><div class="pet-past">${past.slice(0, 6).map((x) => `<div><b>${esc2(x.name)}</b> <span>(${x.days} day${x.days === 1 ? "" : "s"}, level ${x.level || 1})</span> ${WENT[x.how] || WENT.plain}.</div>`).join("")}</div>` : ""}
@@ -355,6 +364,13 @@
     else {
       const sleeping = asleep(p);
       if (p.news && !say) { say = p.news; anim = "bounce"; } // news from the kitchen
+      if (p.away) { // out on a quest: its spot's empty
+        const back = Date.now() >= p.away, when = new Date(p.away).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
+        box.querySelector(".pet-body").innerHTML = `<div class="pet-away">${signpost(back)}</div><p class="pet-name"><b>${titled(p)}</b></p>
+          <p class="pet-say">${say || (back ? `${p.name}'s back, with something in its pack!` : `Off on a quest. Back around ${when}.`)}</p>
+          ${back ? `<div class="pet-btns"><button class="btn sm primary" data-pet="collect">See what it found</button></div>` : ""}`;
+        anim = ""; say = ""; return;
+      }
       if (stats) body = `<p class="pet-name"><b>${titled(p)}</b> · <span class="muted">${ageText(p)}</span></p>${statsView(p)}`;
       else body = `${spud(p, anim)}<p class="pet-name"><b>${titled(p)}</b> · <span class="muted">Level ${level(p)} · ${ageText(p)}</span></p>
         ${level(p) >= 10 && !p.cls ? (choosing ? `<div class="pet-choose"><p>${p.name} the ${CLASSES[choosing]}? This is for good.</p><div class="pet-btns"><button class="btn sm" data-pet="cls-back">Not yet</button><button class="btn sm primary" data-pet="cls-yes">Yes</button></div></div>`
@@ -363,6 +379,7 @@
         ${bar("Fed", p.food)}${bar("Fun", p.fun)}${bar("Clean", p.clean)}
         ${replant ? `<div class="pet-btns"><button class="btn sm" data-pet="keep">No, keep him</button><button class="btn sm primary" data-pet="restart">Yes, replant</button></div>`
           : `<div class="pet-btns"><button class="btn sm" data-pet="feed">Feed</button><button class="btn sm" data-pet="play">Play</button><button class="btn sm" data-pet="wash">Wash</button></div>
+            ${level(p) >= 10 && !sleeping ? `<div class="pet-btns"><button class="btn sm" data-pet="quest">Send on a quest</button></div>` : ""}
             <button class="pet-link" data-pet="stats">Stats</button>`}`;
     }
     box.querySelector(".pet-body").innerHTML = body; anim = ""; say = "";
@@ -377,6 +394,16 @@
       else say = p.cracks === 1 ? "It's stuck fast. Pull harder!" : "Nearly… one more!";
     } else if (what === "restart") { if (p.stage === "pet" || p.stage === "gone") remember(p, p.stage === "gone" ? "nan" : "replanted"); replant = false; save({ stage: "egg", cracks: 0, mini: p.mini, at: Date.now() }); return draw(); }
     else if (what === "stats" || what === "back") { stats = what === "stats"; return draw(); }
+    else if (what === "quest" || what === "collect") { // off it goes, or home it comes (the server keeps the time and decides the find)
+      const Q = globalThis.FIHQuest; if (!Q) return;
+      (what === "quest" ? Q.start(level(p), p.cls || "") : Q.collect()).then((r) => {
+        const q = tick(load());
+        if (what === "quest") { q.away = r.until; say = `Off ${q.name} goes. Back in about eight hours.`; const m = document.querySelector("#petMini"); if (m) m.remove(); }
+        else { q.away = 0; say = r.say; anim = "pop"; count(q, "quests"); }
+        save(q); draw();
+      }).catch((err) => { say = err.message; draw(); });
+      return;
+    }
     else if (what.startsWith("cls-")) { // choosing a class at level 10: pick, then confirm
       const c = what.slice(4);
       if (c === "back") choosing = "";
@@ -405,7 +432,7 @@
   function setMini(on) {
     const p = load(); if (p) { p.mini = on; save(p); }
     const old = document.querySelector("#petMini"); if (old) old.remove();
-    if (!on) return;
+    if (!on || (p && p.away)) return; // nobody in the corner while it's out on a quest
     css();
     const v = veg(p), sleeping = !!p && p.stage === "pet" && asleep(p);
     let rows = v.leafy ? [".G.G.G..", ...PIX.slice(1)] : [...PIX];
@@ -433,6 +460,7 @@
       .pet-btns{display:flex;gap:8px;justify-content:center;margin-top:12px}
       #petMini.hop{animation:petHop .5s 2}@keyframes petHop{50%{transform:translateY(-8px)}}
       .pet-choose{border:1px solid var(--line,#ddd);border-radius:14px;padding:10px;margin:8px 0}.pet-choose p{margin:0 0 4px;font-size:14px}.pet-choose .pet-btns{flex-wrap:wrap;margin-top:6px}
+      .pet-away{margin:14px 0 6px}
       .pet-link{background:none;border:0;font:inherit;font-size:13px;color:var(--muted,#888);text-decoration:underline;cursor:pointer;margin-top:10px;padding:4px 8px}
       .pet-stats{text-align:left;margin-top:8px}.pet-stat-row{display:flex;gap:6px;justify-content:space-between}
       .pet-stat{flex:1;text-align:center;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 2px}.pet-stat b{display:block;font-size:17px}.pet-stat span{font-size:11px;color:var(--muted,#888)}

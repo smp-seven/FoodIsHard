@@ -23,9 +23,9 @@ import defaults from "../../foodishard/app/data/defaults.json";
 import lunches from "../../foodishard/app/data/lunches.json";
 import {
   verifyAccessToken, withDefaults, prune, validateImport, MAX_STATE_BYTES, ONS_URL, parseOns,
-  parseAdmins, syncAccessPolicy, nightIn,
+  parseAdmins, syncAccessPolicy, nightIn, SPECIAL_SEEDS, rollFind,
 } from "./logic.js";
-import { Directory, POT_MOMENTS } from "./directory.js";
+import { Directory, POT_MOMENTS, SEEDS } from "./directory.js";
 
 export { Directory };
 
@@ -170,6 +170,18 @@ async function api(request, env, who, url) {
     if (!["plant", "water", "harvest"].includes(act)) return json({ error: "Unknown" }, 400);
     return json(await dir.potPlot(who.email, act, typeof seed === "string" ? seed : "", await potFree()));
   }
+  if (path === "/api/pot/tin" && post) { // tip a found seed into the pot
+    const blocked = await termsBlock(); if (blocked) return blocked;
+    const { seed } = await readBody(request);
+    if (typeof seed !== "string" || !Object.hasOwn(SPECIAL_SEEDS, seed)) return json({ error: "Unknown" }, 400);
+    return json(await dir.potDiscard(who.email, seed, await potFree()));
+  }
+  if (path === "/api/pot/quest" && post) {
+    const blocked = await termsBlock(); if (blocked) return blocked;
+    const { act, cls = "", level = 1 } = await readBody(request);
+    if (!["start", "collect"].includes(act) || !["", "knight", "wizard", "bard", "ranger"].includes(cls) || !Number.isInteger(level) || level < 1 || level > 9999) return json({ error: "Unknown" }, 400);
+    return json(await dir.potQuest(who.email, act, { level, cls, free: await potFree() }));
+  }
   if (path === "/api/pot/pet" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
     const { kind, why = "plain", cls = "", level = 1 } = await readBody(request);
@@ -227,8 +239,13 @@ async function api(request, env, who, url) {
     if (path === "/api/admin/pot-sandbox" && post) { // testing tools, on the test version only
       if (!env.STAGING) return json({ error: "Only on the test version" }, 403);
       const { act } = await readBody(request);
-      if (!["grow", "clearPlot", "emptyPot", "forgetMe"].includes(act)) return json({ error: "Unknown" }, 400);
+      if (typeof act !== "string" || !(["grow", "clearPlot", "emptyPot", "forgetMe", "questBack", "questReset", "emptyTin"].includes(act) || /^give:[a-z]+$/.test(act))) return json({ error: "Unknown" }, 400);
       return json(await dir.potSandbox(who.email, act));
+    }
+    if (path === "/api/admin/pot-odds" && post) { // what a thousand quests would bring back, for a level and class
+      const { level = 10, cls = "" } = await readBody(request), tally = {};
+      for (let i = 0; i < 1000; i++) for (const s of rollFind({ level: +level || 10, cls, ordinary: Object.keys(SEEDS) })) { const t = SPECIAL_SEEDS[s] ? SPECIAL_SEEDS[s].tier : "ordinary"; tally[t] = (tally[t] || 0) + 1; }
+      return json({ level: +level || 10, cls, quests: 1000, tally });
     }
     if (path === "/api/admin/pot-test" && post) {
       const { on } = await readBody(request);

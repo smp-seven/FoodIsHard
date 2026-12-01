@@ -587,6 +587,50 @@ await test("the plot: plant, water once a day, harvest into the pot; the sandbox
     v = (await call("/api/admin/pot-sandbox", { e: st, email: "admin@example.com", body: { act: "forgetMe" } })).body; assert.equal(v.doneToday, false);
   } finally { Date.now = realNow; }
 });
+await test("quests, the seed tin and special seeds: nothing can be conjured, and one rare bloom a day", async () => {
+  const realNow = Date.now, monday = Date.parse("2026-11-30T12:00:00Z"), at = (ms) => { Date.now = () => monday + ms; }, H = 3600000;
+  at(0);
+  try {
+    const e = makeEnv({ STAGING: "1", HOUSEHOLDS: JSON.stringify({ a: { "ana@example.com": "Ana", "ben@example.com": "Ben", "admin@example.com": "Ada" } }) });
+    const q = (body, email = "ana@example.com") => call("/api/pot/quest", { e, email, body }), plot = (body, email = "ana@example.com") => call("/api/pot/plot", { e, email, body });
+    assert.equal((await q({ act: "start", level: 9 })).status, 400); // level 10 first
+    assert.equal((await q({ act: "start", level: 12, cls: "thief" })).status, 400);
+    let v = (await q({ act: "start", level: 12, cls: "ranger" })).body; assert.ok(v.quest.until > Date.now()); assert.equal(v.questToday, true);
+    assert.equal((await q({ act: "start", level: 12 })).status, 400); // already out
+    assert.equal((await q({ act: "collect" })).status, 400); // not back yet
+    at(8 * H + 1000);
+    v = (await q({ act: "collect" })).body; assert.ok(v.found.length >= 1); assert.equal(v.quest, null);
+    assert.equal((await q({ act: "start", level: 12 })).status, 400); // once a day
+    // the tin: only what you've got, at most three
+    assert.equal((await call("/api/pot/tin", { e, email: "ben@example.com", body: { seed: "goldheart" } })).status, 400); // can't conjure
+    assert.equal((await plot({ act: "plant", seed: "goldheart" }, "ben@example.com")).status, 400);
+    const give = (s, email = "admin@example.com") => call("/api/admin/pot-sandbox", { e, email, body: { act: "give:" + s } });
+    assert.equal((await give("goldheart", "ben@example.com")).status, 403); // the sandbox is for admins
+    for (const s of ["goldheart", "prismpea", "moonbean", "toxiccap"]) await give(s);
+    v = (await call("/api/pot", { e, email: "admin@example.com" })).body; assert.deepEqual(v.tin, ["goldheart", "prismpea", "moonbean"]); // full at three
+    v = (await call("/api/pot/tin", { e, email: "admin@example.com", body: { seed: "moonbean" } })).body;
+    assert.deepEqual(v.tin, ["goldheart", "prismpea"]); assert.ok(v.top.some((t) => t.k === "seed:moonbean"));
+    // a rare bloom changes the pot for everyone; only one a day
+    v = (await plot({ act: "plant", seed: "goldheart" }, "admin@example.com")).body; assert.equal(v.plot.need, 30); assert.deepEqual(v.tin, ["prismpea"]);
+    await call("/api/admin/pot-sandbox", { e, email: "admin@example.com", body: { act: "grow" } });
+    v = (await plot({ act: "harvest" }, "admin@example.com")).body; assert.equal(v.effect, "gold");
+    v = (await call("/api/pot", { e, email: "ana@example.com" })).body; assert.equal(v.effect, "gold");
+    await give("toxiccap", "admin@example.com");
+    v = (await plot({ act: "plant", seed: "prismpea" }, "admin@example.com")).body; await call("/api/admin/pot-sandbox", { e, email: "admin@example.com", body: { act: "grow" } });
+    const again = await plot({ act: "harvest" }, "admin@example.com"); assert.equal(again.status, 400); assert.match(again.body.error, /tomorrow/);
+    at(26 * H); v = (await plot({ act: "harvest" }, "admin@example.com")).body; assert.equal(v.effect, "rainbow"); // the next day: the newest wins
+    // a name seed renames the week's soup
+    v = (await plot({ act: "plant", seed: "toxiccap" }, "admin@example.com")).body; assert.equal(v.plot.tier, "rare");
+    await call("/api/admin/pot-sandbox", { e, email: "admin@example.com", body: { act: "clearPlot" } });
+    await give("cloudberry"); await plot({ act: "plant", seed: "cloudberry" }, "admin@example.com"); await call("/api/admin/pot-sandbox", { e, email: "admin@example.com", body: { act: "grow" } });
+    v = (await plot({ act: "harvest" }, "admin@example.com")).body; assert.equal(v.adj, "Fluffy");
+    // the odds, for tuning
+    const odds = (await call("/api/admin/pot-odds", { e, email: "admin@example.com", body: { level: 30, cls: "wizard" } })).body;
+    assert.ok(odds.tally.rare > 100 && odds.tally.rare < 300, JSON.stringify(odds));
+    assert.equal(((await call("/api/admin/pot-odds", { e, email: "admin@example.com", body: { level: 15 } })).body.tally.rare || 0), 0); // none before 20
+    assert.ok(!JSON.stringify(v).includes("@"));
+  } finally { Date.now = realNow; }
+});
 await test("communal pot: an admin can lift the limits for themselves only, and nobody else can", async () => {
   const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada", "ana@example.com": "Ana" } }) });
   const pot = (email, body, path = "/api/pot") => call(path, { e, email, ...(body ? { body } : {}) });

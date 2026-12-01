@@ -16,17 +16,25 @@ const petBits = (k) => {
 };
 const petWord = (k) => { const { how, kind } = petBits(k); return how ? `${how} ${kind}` : kind; };
 const anA = (w) => (/^[aeiou]/i.test(w) ? "an" : "a");
-const potName = (k) => (k.startsWith("pet:") ? ((b) => { const w = [b.how, b.level ? `level ${b.level}` : "", b.cls, "pet"].filter(Boolean).join(" "); return `${anA(w)} ${w} ${b.kind}`; })(petBits(k)) : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
+const potName = (k) => (k.startsWith("seed:") ? (SPECIAL_COLOUR[k.slice(5)] ? `${anA(seedName(k.slice(5)))} ${seedName(k.slice(5)).toLowerCase()} seed` : `${k.slice(5)} seeds`)
+  : k.startsWith("crop:") ? `${anA(seedName(k.slice(5)))} ${seedName(k.slice(5)).toLowerCase()}`
+  : k.startsWith("pet:") ? ((b) => { const w = [b.how, b.level ? `level ${b.level}` : "", b.cls, "pet"].filter(Boolean).join(" "); return `${anA(w)} ${w} ${b.kind}`; })(petBits(k)) : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
 // What colour a thing turns the soup: by what it is where we can tell, otherwise by its aisle
 const POT_WORD_COLOUR = [[/tomato|pepper|chilli|paprika|harissa|ketchup|radish|strawberr|raspberr|cherr/, "#c8412c"], [/beetroot|red cabbage|plum|blueberr|blackberr/, "#7a2a4f"],
   [/carrot|squash|sweet potato|orange|mango|apricot|turmeric|curry|lentil/, "#e08a2c"], [/spinach|kale|pea|bean|herb|basil|coriander|parsley|mint|broccoli|courgette|cabbage|leek|pesto|lettuce|rocket|cucumber|lime|edamame|green/, "#6aa84f"],
   [/chickpea|cannellini|butter bean|haricot|hummus|houmous|tahini|oat|rice|pasta|noodle|flour|bread|potato|parsnip|onion|garlic|tofu|cauliflower|couscous/, "#e3cc98"],
   [/cheese|cheddar|mozzarella|cream|milk|yoghurt|butter|mascarpone|ricotta|paneer|halloumi|feta/, "#f3e6be"], [/mushroom|cumin|cinnamon|soy|miso|chocolate|cocoa|coffee|marmite|gravy/, "#7a5232"]];
+// found seeds: "seed:<id>" when tipped in (or an ordinary one a pet brought back), "crop:<id>" when one was grown
+const SPECIAL_COLOUR = { firepepper: "#e0452a", moonbean: "#3d3a7a", honeyroot: "#e0a52a", ghostgarlic: "#e8eef2", thunderleek: "#5a7fb0", cloudberry: "#f4ecf6",
+  grumbleroot: "#6b5a3a", royalsprout: "#8a4fc0", goldheart: "#f2c63a", prismpea: "#d05ad0", toxiccap: "#7dff3a", glowbulb: "#fff6a0", frostmelon: "#bfe6ff", starseed: "#ffe27a" };
+const seedName = (id) => id.replace(/^(fire|moon|honey|ghost|thunder|cloud|grumble|royal|gold|prism|toxic|glow|frost|star)/, "$1 ").replace(/ $/, "").replace(/^./, (c) => c.toUpperCase());
 const potColour = (k) => {
+  if (k.startsWith("seed:") || k.startsWith("crop:")) return SPECIAL_COLOUR[k.slice(5)] || "#9a6a3c";
   if (k.startsWith("pet:")) { const { how, kind } = petBits(k); return how === "dirty" ? "#8a6a44" : PET_COLOUR[kind] || "#d9a865"; } // a dirty one's muddy
   const m = app.ing.items[k] || {}, n = (m.n || "").toLowerCase(), hit = POT_WORD_COLOUR.find(([re]) => re.test(n));
   return hit ? hit[1] : POT_AISLE_COLOUR[m.a] || "#a08060";
 };
+const potMix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
 const hashOf = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /** This week's soup, named after what's in it (the same name for everyone). */
@@ -34,9 +42,10 @@ function soupName(v) {
   if (!v.total) return "An empty pot";
   // the two biggest ingredients, plus any pets that fell in (however few): they always make the name
   const h = hashOf(v.week), pets = [...new Set(v.top.filter((t) => t.k.startsWith("pet:")).map((t) => petWord(t.k)))].slice(0, 2);
-  const names = [...v.top.filter((t) => !t.k.startsWith("pet:")).slice(0, 2).map((t) => potName(t.k)), ...pets];
+  const grown = [...new Set(v.top.filter((t) => t.k.startsWith("crop:")).map((t) => seedName(t.k.slice(5)).toLowerCase()))].slice(0, 2); // a special crop always makes the name too
+  const names = [...v.top.filter((t) => !t.k.startsWith("pet:") && !t.k.startsWith("crop:")).slice(0, 2).map((t) => potName(t.k)), ...grown, ...pets];
   const top = names.length > 2 ? [names.slice(0, -1).join(", "), names[names.length - 1]] : names;
-  const adj = ["Hearty", "Mysterious", "Bubbling", "Questionable", "Golden", "Rustic", "Chaotic", "Velvety", "Bold", "Suspicious"][h % 10];
+  const adj = v.effect === "acid" ? "Toxic" : v.adj || ["Hearty", "Mysterious", "Bubbling", "Questionable", "Golden", "Rustic", "Chaotic", "Velvety", "Bold", "Suspicious"][h % 10]; // a name seed (or a toxic bloom) picks the word
   const style = ["soup", "broth", "stew", "potage", "chowder", "hotpot", "pottage", "bisque"][(h >> 4) % 8];
   return `${adj} ${top.join(" & ")} ${style}`.replace(/^./, (c) => c.toUpperCase());
 }
@@ -49,7 +58,11 @@ function mixColour(top) {
 
 /** The cauldron, in pixels (48 x 36): iron pot, rim, handles, legs; soup coloured by what's in it; bubbles and steam. */
 function cauldronSvg(v, w = 240) {
-  const W = 48, H = 36, soup = mixColour(v.top), cells = [];
+  // a rare bloom this week changes the pot for everyone: gold, rainbow, acid, glow, frost or stars
+  const fx = v.effect || "", W = 48, H = 36, cells = [];
+  const soup = fx === "acid" ? "#7dff3a" : fx === "glow" ? potMix(mixColour(v.top), "#ffffff", 0.35) : fx === "frost" ? potMix(mixColour(v.top), "#d8f0ff", 0.6) : mixColour(v.top);
+  const BODY = fx === "gold" ? ["#5a420c", "#fff2b0", "#f2cf5a", "#d9b23a", "#b8902a", "#8f6c1c"] : ["#1c1f22", "#8a939a", "#525a61", "#41474d", "#33383d", "#272b2f"];
+  const METAL = fx === "gold" ? "#b8902a" : "#5a6168";
   const px = (x, y, c, cls = "") => cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"${cls ? ` class="${cls}"` : ""}/>`);
   for (let y = 12; y < 33; y++) for (let x = 4; x < 44; x++) { // the body: a wide bowl
     const dx = (x + 0.5 - 24) / 20, dy = (y + 0.5 - 12) / 21;
@@ -58,20 +71,27 @@ function cauldronSvg(v, w = 240) {
     // Rounded shading: rings of light around a point on the upper left, dithered where they meet, and a curved glint
     const d = Math.hypot(dx + 0.38, (dy - 0.22) * 1.15) + (((x + y) & 1) ? 0.04 : -0.04);
     const g = Math.hypot(dx + 0.5, dy - 0.32), glint = g > 0.16 && g < 0.24 && dx < -0.44 && dy < 0.46 && dy > 0.2;
-    px(x, y, edge ? "#1c1f22" : glint ? "#8a939a" : d < 0.32 ? "#525a61" : d < 0.62 ? "#41474d" : d < 0.92 ? "#33383d" : "#272b2f");
+    px(x, y, edge ? BODY[0] : glint ? BODY[1] : d < 0.32 ? BODY[2] : d < 0.62 ? BODY[3] : d < 0.92 ? BODY[4] : BODY[5]);
   }
-  for (let x = 3; x < 45; x++) { px(x, 11, x === 3 || x === 44 ? "#1c1f22" : "#4a5157"); px(x, 12, "#1c1f22"); } // rim
+  for (let x = 3; x < 45; x++) { px(x, 11, x === 3 || x === 44 ? BODY[0] : fx === "gold" ? "#e0bd48" : fx === "frost" ? "#cfeaff" : "#4a5157"); px(x, 12, BODY[0]); } // rim
+  if (fx === "frost") { // a frosted rim, icicles, and frost creeping up the sides
+    for (let x = 5; x < 43; x++) { if (x % 3 !== 1) px(x, 13, "#cfeaff"); if (x % 4 === 2) px(x, 14, "#e6f5ff"); if (x % 8 === 2) px(x, 15, "#ffffff"); }
+    for (let y = 14; y < 26; y++) for (let x = 4; x < 44; x++) { const dx = (x + 0.5 - 24) / 20, dy = (y + 0.5 - 12) / 21, r = dx * dx + dy * dy; if (r <= 1 && r > 0.8 && (x * 3 + y) % 4 === 0) px(x, y, "#a9d4f0"); }
+  }
   const lighter = "#" + [1, 3, 5].map((i) => Math.min(255, parseInt(soup.slice(i, i + 2), 16) + 28).toString(16).padStart(2, "0")).join("");
-  for (let x = 5; x < 43; x++) px(x, 10, soup); // the soup, mounded a little above the rim
-  for (let x = 8; x < 40; x++) px(x, 9, x % 6 === 1 ? lighter : soup);
-  for (let x = 13; x < 35; x++) px(x, 8, x % 5 === 0 ? lighter : soup);
-  [[1, 15], [1, 16], [2, 14], [2, 17], [46, 15], [46, 16], [45, 14], [45, 17]].forEach(([x, y]) => px(x, y, "#5a6168")); // handles
-  [[13, 33], [14, 34], [34, 33], [33, 34], [23, 33], [24, 33]].forEach(([x, y]) => px(x, y, "#5a6168")); // legs
+  const rb = (x) => (fx === "rainbow" ? `rb rb${Math.floor(x / 3) % 6}` : ""); // a rainbow soup: bands of colour that roll along
+  for (let x = 5; x < 43; x++) px(x, 10, soup, rb(x)); // the soup, mounded a little above the rim
+  for (let x = 8; x < 40; x++) px(x, 9, x % 6 === 1 ? lighter : soup, rb(x));
+  for (let x = 13; x < 35; x++) px(x, 8, x % 5 === 0 ? lighter : soup, rb(x));
+  [[1, 15], [1, 16], [2, 14], [2, 17], [46, 15], [46, 16], [45, 14], [45, 17]].forEach(([x, y]) => px(x, y, METAL)); // handles
+  [[13, 33], [14, 34], [34, 33], [33, 34], [23, 33], [24, 33]].forEach(([x, y]) => px(x, y, METAL)); // legs
   for (let x = 12; x < 37; x++) if ((x * 5) % 7 < 3) px(x, 35, x % 2 ? "#e0702a" : "#f2b33a", "flame"); // a little fire
   const chunks = v.total ? v.top.slice(0, 4).map((t) => potColour(t.k)) : ["#cfe6fb"]; // empty: just a few bubbles in the water
   [[11, 8], [19, 7], [28, 7], [36, 8], [15, 9], [32, 9]].forEach(([x, y], i) => { const c = chunks[i % Math.max(1, chunks.length)] || "#fff"; px(x, y, c, `bub b${i % 3}`); px(x + 1, y, c, `bub b${i % 3}`); });
-  [[18, 4], [24, 2], [30, 4], [21, 0], [27, 1]].forEach(([x, y], i) => { px(x, y, "#ffffff", `steam s${i % 3}`); px(x + 1, y, "#ffffff", `steam s${i % 3}`); });
-  return `<svg class="pot-svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${Math.round(w * H / W)}" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
+  const steam = fx === "frost" ? "#dff3ff" : fx === "acid" ? "#c6ff7a" : "#ffffff";
+  [[18, 4], [24, 2], [30, 4], [21, 0], [27, 1]].forEach(([x, y], i) => { px(x, y, steam, `steam s${i % 3}`); px(x + 1, y, steam, `steam s${i % 3}`); });
+  if (fx === "stars") [[13, 3], [33, 1], [25, 5], [38, 5], [8, 6], [19, 1], [42, 2]].forEach(([x, y], i) => [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2]].forEach(([a, b]) => px(x + a, y + b, a === 1 && b === 1 ? "#fff6c8" : "#ffd84a", `twinkle t${i % 3}`))); // little stars over the steam
+  return `<svg class="pot-svg${fx ? " fx-" + fx : ""}"${fx === "glow" ? ` style="--glow:${soup}"` : ""} viewBox="0 0 ${W} ${H}" width="${w}" height="${Math.round(w * H / W)}" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
 }
 
 /** The pet's wooden spoon, on the pot's own pixel grid: it goes down into the soup behind the pot's front,
@@ -102,7 +122,7 @@ function sparkleSvg() {
   return `<svg class="pot-sparkle" viewBox="0 0 48 4" width="240" height="20" shape-rendering="crispEdges" aria-hidden="true"><g class="s1">${star(9, 1)}${star(30, 0)}</g><g class="s2">${star(18, 1)}${star(38, 0)}</g><g class="s3">${star(24, 0)}${star(13, 1)}</g></svg>`;
 }
 // ---- the plot beside the pot ----
-let plotPicking = false;
+let plotPicking = false, tinPick = null;
 const SEED_NAME = (id) => id[0].toUpperCase() + id.slice(1);
 /** The plot as pixels: a mound of soil (darker once watered today) and whatever's growing in it. */
 function plotSvg(pl) {
@@ -122,19 +142,28 @@ function plotSvg(pl) {
 function plotCard(v) {
   const pl = v.plot;
   let say, btn;
+  const nameOf = (id) => (v.special && v.special[id] ? seedName(id) : SEED_NAME(id));
   if (!pl) {
     say = "An empty plot.";
     btn = plotPicking ? `<span class="small muted">Pick a seed:</span>` : `<button class="btn sm" data-act="potPlant">Plant a seed</button>`;
-  } else if (pl.ready) { say = `${esc(potName(pl.crop))[0].toUpperCase() + esc(potName(pl.crop)).slice(1)}, ready to pick!`; btn = `<button class="btn sm primary" data-act="potHarvest">Harvest into the pot</button>`; }
-  else { say = `${SEED_NAME(pl.seed)} · watered ${pl.water} of ${pl.need} days`; btn = pl.wateredToday ? `<span class="small muted">Watered today</span>` : `<button class="btn sm" data-act="potWater">Water</button>`; }
-  const seeds = !pl && plotPicking ? `<div class="chips wrap plot-seeds">${(v.seeds || []).map((x) => `<button class="chip" data-act="potSeed" data-s="${x.id}">${SEED_NAME(x.id)} · ${x.days} days</button>`).join("")}</div>` : "";
-  return `<p class="section-label">Your plot</p><div class="card pot-plot"><div class="row" style="gap:14px;align-items:center">${plotSvg(pl)}<div class="grow"><p style="margin:0 0 6px">${say}</p>${btn}</div></div>${seeds}</div>`;
+  } else if (pl.ready) { const nm = esc(pl.crop ? potName(pl.crop) : potName("crop:" + pl.seed)); say = `${nm[0].toUpperCase() + nm.slice(1)}, ready to pick!`; btn = `<button class="btn sm primary" data-act="potHarvest">Harvest into the pot</button>`; }
+  else { say = `${nameOf(pl.seed)} · watered ${pl.water} of ${pl.need} days`; btn = pl.wateredToday ? `<span class="small muted">Watered today</span>` : `<button class="btn sm" data-act="potWater">Water</button>`; }
+  const tin = v.tin || [], specials = v.special || {};
+  const seeds = !pl && plotPicking ? `<div class="chips wrap plot-seeds">${tin.map((id) => `<button class="chip on" data-act="potSeed" data-s="${id}">${seedName(id)} · ${specials[id] ? specials[id].days : "?"} days</button>`).join("")}${(v.seeds || []).map((x) => `<button class="chip" data-act="potSeed" data-s="${x.id}">${SEED_NAME(x.id)} · ${x.days} days</button>`).join("")}</div>` : "";
+  // the seed tin: up to three seeds a pet found; plant one, or tip it in the pot
+  const showTin = tin.length || v.quest || (globalThis.FIHPet && (FIHPet.current() || {}).level >= 10);
+  const tinRow = showTin ? `<div class="plot-tin"><span class="small muted">Seed tin</span>${[0, 1, 2].map((i) => tin[i]
+    ? `<button class="tin-seed${tinPick === i ? " on" : ""}" data-act="tinPick" data-i="${i}"><i class="swatch" style="background:${SPECIAL_COLOUR[tin[i]] || "#9a6a3c"}"></i>${esc(seedName(tin[i]))}</button>`
+    : `<span class="tin-seed empty"></span>`).join("")}</div>${tinPick !== null && tin[tinPick] ? `<div class="row" style="gap:8px;margin-top:8px">${!pl ? `<button class="btn sm" data-act="potSeed" data-s="${tin[tinPick]}">Plant it</button>` : ""}<button class="btn sm" data-act="tinTip" data-s="${tin[tinPick]}">Tip it into the pot</button></div>` : ""}` : "";
+  return `<p class="section-label">Your plot</p><div class="card pot-plot"><div class="row" style="gap:14px;align-items:center">${plotSvg(pl)}<div class="grow"><p style="margin:0 0 6px">${say}</p>${btn}</div></div>${seeds}${tinRow}</div>`;
 }
 async function plotDo(act, seed) {
   if (app.mode === "preview") { toast("Just a preview: nothing grows here"); return; }
   try {
     app.pot = await potCall("api/pot/plot", { act, seed }); plotPicking = false; potUpdateEntry();
-    potSay = act === "harvest" ? `In go ${potName(app.pot.harvested)}, fresh from your plot. Plop.` : act === "plant" ? "Planted." : "";
+    const bloom = act === "harvest" && app.pot.harvested.startsWith("crop:") && ((app.pot.special || {})[app.pot.harvested.slice(5)] || {}).effect;
+    potSay = act === "harvest" ? `In ${app.pot.harvested.startsWith("crop:") ? "goes" : "go"} ${potName(app.pot.harvested)}, fresh from your plot. Plop.${bloom ? " Something's happening to the pot…" : ""}` : act === "plant" ? "Planted." : "";
+    tinPick = null;
     drawPot(); if (act === "harvest") { const sv = $(".pot-svg"); if (sv) sv.classList.add("plop"); }
   } catch (e) { toast(e.message); }
 }
@@ -205,7 +234,9 @@ const POT_FELL = {
 };
 function drawPot() {
   const v = app.pot; if (!v || app.panel?.type !== "pot") return;
-  const pet = app.mode !== "preview" && globalThis.FIHPet && FIHPet.current(), week = parseISO(v.week); // a new household has no pet yet
+  let pet = app.mode !== "preview" && globalThis.FIHPet && FIHPet.current(); const week = parseISO(v.week); // a new household has no pet yet
+  if (pet && v.quest && !pet.away) { FIHPet.setAway(v.quest.until); pet = FIHPet.current(); } // sent off from another phone
+  if (pet && pet.away) pet = null; // out on a quest: not at the pot
   const top = v.top.filter((t) => t.n).slice(0, 6);
   openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
     <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
@@ -251,6 +282,11 @@ document.addEventListener("input", (e) => { if (e.target.id === "potAdd") potSug
 Object.assign(ACTIONS, {
   potOpen: () => potOpen(),
   potPlant: () => { plotPicking = true; drawPot(); },
+  tinPick: (d) => { tinPick = tinPick === +d.i ? null : +d.i; drawPot(); },
+  tinTip: async (d) => {
+    if (app.mode === "preview") { toast("Just a preview: nothing goes in the pot"); return; }
+    try { app.pot = await potCall("api/pot/tin", { seed: d.s }); tinPick = null; potUpdateEntry(); potSay = `In goes ${potName("seed:" + d.s)}. Plop.`; drawPot(); } catch (e) { toast(e.message); }
+  },
   potSeed: (d) => plotDo("plant", d.s),
   potWater: () => plotDo("water"),
   potHarvest: () => plotDo("harvest"),
@@ -297,16 +333,54 @@ function openPetSandbox() {
     <div class="chips wrap"><button class="chip" data-act="sbServer" data-a="grow">Grow my plot now</button><button class="chip" data-act="sbServer" data-a="clearPlot">Clear my plot</button>
       <button class="chip" data-act="sbServer" data-a="emptyPot">Empty this week's pot</button><button class="chip" data-act="sbServer" data-a="forgetMe">Forget my pot history</button></div>`
       : `<p class="small muted" style="margin-top:14px">Plot and pot tools are on the test version only.</p>`}
-    <p class="small muted" style="margin-top:14px">Quests will appear here once they're built.</p>`);
+    <p class="section-label">Quests</p>
+    <div class="chips wrap"><button class="chip" data-act="sbQuest" data-a="start">Send on a quest</button>${app.staging ? `<button class="chip" data-act="sbQuest" data-a="questBack">Bring back now</button><button class="chip" data-act="sbQuest" data-a="questReset">Cancel and allow another today</button>` : ""}</div>
+    ${app.staging ? `<p class="section-label">Seed tin (test version only)</p>
+    <div class="row wrap" style="gap:8px"><select class="input" id="sbSeed" style="width:auto">${Object.keys(SPECIAL_COLOUR).map((k) => `<option value="${k}">${seedName(k)}</option>`).join("")}</select>
+      <button class="btn sm" data-act="sbGive">Put in my tin</button><button class="btn sm" data-act="sbServer" data-a="emptyTin">Empty my tin</button></div>` : ""}
+    <p class="section-label">Quest odds</p>
+    <div class="row wrap" style="gap:8px;align-items:center"><label>Level <input class="input" id="sbOddsLevel" type="number" min="1" max="999" value="${p ? Math.max(10, p.level) : 20}" style="width:80px"></label>
+      <select class="input" id="sbOddsCls" style="width:auto">${opt("", "", "no class")}${Object.entries(FIHPet.classes()).map(([k, v]) => opt(k, p && p.cls, v)).join("")}</select>
+      <button class="btn sm" data-act="sbOdds">Roll 1,000 quests</button></div>
+    <p class="small" id="sbOddsOut" style="margin-top:8px"></p>`);
 }
 Object.assign(ACTIONS, {
   petSandbox: () => openPetSandbox(),
   sbApply: () => { FIHPet.sandbox({ kind: $("#sbKind").value, cls: $("#sbCls").value, level: $("#sbLevel").value, days: $("#sbDays").value }); toast("Pet set"); openPetSandbox(); },
   sbEgg: () => { FIHPet.sandbox({ egg: true }); toast("Back to an egg"); openPetSandbox(); },
   sbMood: (d) => { FIHPet.test(d.w); toast(`Pet: ${d.w}`); },
+  sbQuest: async (d) => {
+    try {
+      if (d.a === "start") { const p = FIHPet.current(); if (!p) throw new Error("Hatch a pet first"); const r = await FIHQuest.start(p.level, p.cls); FIHPet.setAway(r.until); toast("Off on a quest"); return; }
+      const r = await appFetch("api/admin/pot-sandbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ act: d.a }) }), res = await r.json();
+      if (!r.ok) throw new Error(res.error || "Didn't work"); app.pot = res;
+      FIHPet.setAway(d.a === "questBack" ? Date.now() - 1 : 0); toast(d.a === "questBack" ? "Back now: open the pet to see what it found" : "Quest cancelled");
+    } catch (e) { toast(e.message); }
+  },
+  sbGive: () => ACTIONS.sbServer({ a: "give:" + $("#sbSeed").value }),
+  sbOdds: async () => {
+    try { const r = await appFetch("api/admin/pot-odds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ level: +$("#sbOddsLevel").value, cls: $("#sbOddsCls").value }) }), res = await r.json();
+      if (!r.ok) throw new Error(res.error || "Didn't work");
+      const t = res.tally, all = Object.values(t).reduce((a, b) => a + b, 0), pc = (n) => `${Math.round(((n || 0) / 1000) * 1000) / 10}%`;
+      $("#sbOddsOut").textContent = `Per quest: ordinary ${pc(t.ordinary)} · name seed ${pc(t.name)} · rare ${pc(t.rare)}${all > 1000 ? ` · ${all - 1000} extra finds` : ""}`;
+    } catch (e) { toast(e.message); }
+  },
   sbServer: async (d) => {
     if (d.a === "emptyPot" && !(await askConfirm("Empty this week's pot on the test version, for everyone testing?", { ok: "Empty it" }))) return;
     try { const r = await appFetch("api/admin/pot-sandbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ act: d.a }) }), res = await r.json();
       if (!r.ok) throw new Error(res.error || "Didn't work"); app.pot = res; potFetchedAt = Date.now(); potUpdateEntry(); toast("Done"); } catch (e) { toast(e.message); }
   },
 });
+
+/** Quests, for the pet's own screen: the server keeps the clock and decides what comes back. */
+globalThis.FIHQuest = {
+  start: async (level, cls) => { const r = await potCall("api/pot/quest", { act: "start", level, cls }); app.pot = r; potFetchedAt = Date.now(); return { until: r.quest.until }; },
+  collect: async () => {
+    const r = await potCall("api/pot/quest", { act: "collect" }); app.pot = r; potFetchedAt = Date.now(); potUpdateEntry();
+    const pet = FIHPet.current() || { name: "It" }, bits = r.found.map((id) => (r.special[id] ? `${anA(seedName(id))} ${seedName(id).toLowerCase()} seed` : `some ${id} seeds`));
+    const where = r.found.map((id) => (r.special[id] && !r.overflow.includes(id) ? "tin" : "pot"));
+    const list = bits.length > 1 ? `${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}` : bits[0];
+    const said = where.every((w) => w === "tin") ? " Into your seed tin it goes." : where.every((w) => w === "pot") ? " Into the pot it goes." : " The good stuff's in your seed tin; the rest went in the pot.";
+    return { say: `${pet.name} found ${list}!${said}` };
+  },
+};

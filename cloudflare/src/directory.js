@@ -3,7 +3,7 @@
 // in the repo. Every rule about who may add or remove whom is enforced here.
 
 import { DurableObject } from "cloudflare:workers";
-import { parseHouseholds } from "./logic.js";
+import { parseHouseholds, SPECIAL_SEEDS, rollFind } from "./logic.js";
 
 export const LIMITS = { people: 45, perHousehold: 8 }; // Access's free plan allows 50 people
 
@@ -30,6 +30,8 @@ export const SEEDS = {
   radish: { crop: "radishes", days: 2 }, spinach: { crop: "spinach", days: 2 }, carrot: { crop: "carrot", days: 3 }, onion: { crop: "onion", days: 3 },
   courgette: { crop: "courgette", days: 3 }, kale: { crop: "kale", days: 3 }, leek: { crop: "leek", days: 4 }, potato: { crop: "potato", days: 4 },
 };
+export const ALL_SEEDS = { ...SEEDS, ...SPECIAL_SEEDS };
+const TIN_MAX = 3, QUEST_MS = 8 * 3600 * 1000;
 /** The ways in: plain, or a pet caught off guard (asleep, overstuffed, snacking from the pot, getting on a bit,
  *  or mucky, which only works while the week's pot is still plain water). */
 export const POT_MOMENTS = ["plain", "sleepy", "stuffed", "hungry", "old", "mucky"];
@@ -69,6 +71,9 @@ export class Directory extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS pot_turn (tag TEXT PRIMARY KEY, day TEXT NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS pot_pet (tag TEXT PRIMARY KEY)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS pot_plot (tag TEXT PRIMARY KEY, seed TEXT NOT NULL, water INTEGER NOT NULL DEFAULT 0, day TEXT NOT NULL DEFAULT '')");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pot_tin (tag TEXT PRIMARY KEY, seeds TEXT NOT NULL DEFAULT '[]')");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pot_quest (tag TEXT PRIMARY KEY, until INTEGER NOT NULL, level INTEGER NOT NULL, cls TEXT NOT NULL DEFAULT '')");
+    for (const col of ["adj TEXT", "effect TEXT"]) try { this.sql.exec(`ALTER TABLE pot_week ADD COLUMN ${col}`); } catch { /* already there */ }
   }
 
   // ---- the communal pot ------------------------------------------------------
@@ -89,19 +94,21 @@ export class Directory extends DurableObject {
     this.setMeta("potTesters", JSON.stringify(list));
   }
   async potView(email, free = false) {
-    const week = this.potWeek(), w = this.row("SELECT total, pets FROM pot_week WHERE week = ?", week) || { total: 0, pets: 0 };
+    const week = this.potWeek(), w = this.row("SELECT total, pets, adj, effect FROM pot_week WHERE week = ?", week) || { total: 0, pets: 0 };
     // the biggest ingredients, plus every pet that fell in (they always make the soup's name)
     const withPets = (wk, n) => { const t = this.rows("SELECT k, n FROM pot WHERE week = ? ORDER BY n DESC, k LIMIT ?", wk, n);
-      return [...t, ...this.rows("SELECT k, n FROM pot WHERE week = ? AND k LIKE 'pet:%' ORDER BY n DESC, k", wk).filter((p) => !t.some((x) => x.k === p.k))]; };
+      return [...t, ...this.rows("SELECT k, n FROM pot WHERE week = ? AND (k LIKE 'pet:%' OR k LIKE 'crop:%') ORDER BY n DESC, k", wk).filter((p) => !t.some((x) => x.k === p.k))]; }; // pets and grown special crops always show
     const top = withPets(week, 12);
     const past = this.rows("SELECT week, total, pets FROM pot_week WHERE week < ? ORDER BY week DESC LIMIT 6", week).map((p) => ({ ...p, top: withPets(p.week, 3) }));
     const turn = this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("turn", email, this.potDay()));
     const petToday = !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("petday", email, this.potDay()));
     const used = [];
     if (!free) for (const why of POT_MOMENTS) if (this.row("SELECT tag FROM pot_pet WHERE tag = ?", await this.petTag(email, why))) used.push(why);
-    const plot = this.row("SELECT seed, water, day FROM pot_plot WHERE tag = ?", await this.potTag("plot", email)), seed = plot && SEEDS[plot.seed];
-    const plotView = plot && seed ? { seed: plot.seed, crop: seed.crop, water: plot.water, need: seed.days, ready: plot.water >= seed.days, wateredToday: !free && plot.day === this.potDay() } : null;
-    return { week, total: w.total, pets: w.pets, top, past, plot: plotView, seeds: Object.entries(SEEDS).map(([id, x]) => ({ id, crop: x.crop, days: x.days })), doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, ...(free ? { testing: true } : {}) };
+    const plot = this.row("SELECT seed, water, day FROM pot_plot WHERE tag = ?", await this.potTag("plot", email)), seed = plot && ALL_SEEDS[plot.seed];
+    const quest = this.row("SELECT until FROM pot_quest WHERE tag = ?", await this.potTag("quest", email));
+    const plotView = plot && seed ? { seed: plot.seed, crop: seed.crop || "", tier: seed.tier || "veg", water: plot.water, need: seed.days, ready: plot.water >= seed.days, wateredToday: !free && plot.day === this.potDay() } : null;
+    return { week, total: w.total, pets: w.pets, adj: w.adj || "", effect: w.effect || "", top, past, plot: plotView, seeds: Object.entries(SEEDS).map(([id, x]) => ({ id, crop: x.crop, days: x.days })),
+      special: SPECIAL_SEEDS, tin: await this.tin(email), quest: quest ? { until: quest.until } : null, questToday: !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("questday", email, this.potDay())), doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, ...(free ? { testing: true } : {}) };
   }
   potCount(week, k) {
     this.sql.exec("INSERT INTO pot (week, k, n) VALUES (?, ?, 1) ON CONFLICT(week, k) DO UPDATE SET n = n + 1", week, k);
@@ -144,25 +151,35 @@ export class Directory extends DurableObject {
     const tag = await this.potTag("plot", email), day = this.potDay(), plot = this.row("SELECT seed, water, day FROM pot_plot WHERE tag = ?", tag);
     if (act === "plant") {
       if (plot) throw new UserError("Something's already growing there.");
-      if (!Object.hasOwn(SEEDS, seed)) throw new UserError("That isn't a seed we have.");
+      if (!Object.hasOwn(ALL_SEEDS, seed)) throw new UserError("That isn't a seed we have.");
+      if (Object.hasOwn(SPECIAL_SEEDS, seed) && !(await this.tinTake(email, seed))) throw new UserError("You haven't got that seed."); // found seeds come out of the tin
       this.sql.exec("INSERT INTO pot_plot (tag, seed, water, day) VALUES (?, ?, 0, '')", tag, seed);
     } else if (act === "water") {
       if (!plot) throw new UserError("Plant something first.");
-      if (plot.water >= SEEDS[plot.seed].days) throw new UserError("It's ready to pick.");
+      if (plot.water >= ALL_SEEDS[plot.seed].days) throw new UserError("It's ready to pick.");
       if (!free && plot.day === day) throw new UserError("Already watered today. Come back tomorrow!");
       this.sql.exec("UPDATE pot_plot SET water = water + 1, day = ? WHERE tag = ?", day, tag);
     } else if (act === "harvest") {
-      if (!plot || plot.water < SEEDS[plot.seed].days) throw new UserError("It isn't ready yet.");
+      if (!plot || plot.water < ALL_SEEDS[plot.seed].days) throw new UserError("It isn't ready yet.");
+      // one rare bloom a day, for everyone: if someone's beaten you to it today, yours waits in the plot until tomorrow
+      if (ALL_SEEDS[plot.seed].effect && !free && this.meta("rareDay") === this.potDay()) throw new UserError("Someone's already put a rare one in today. Yours will keep: try again tomorrow!");
       this.sql.exec("DELETE FROM pot_plot WHERE tag = ?", tag);
-      this.potCount(this.potWeek(), SEEDS[plot.seed].crop); // into the pot it goes, on top of the day's ingredient
-      return { ...(await this.potView(email, free)), harvested: SEEDS[plot.seed].crop };
+      const s = ALL_SEEDS[plot.seed], week = this.potWeek(), k = s.crop || "crop:" + plot.seed;
+      this.potCount(week, k); // into the pot it goes, on top of the day's ingredient
+      if (s.word) this.sql.exec("UPDATE pot_week SET adj = ? WHERE week = ?", s.word, week); // a name seed renames the week's soup…
+      if (s.effect) { this.sql.exec("UPDATE pot_week SET effect = ? WHERE week = ?", s.effect, week); this.setMeta("rareDay", this.potDay()); } // …and a rare one changes the pot (the newest bloom wins)
+      return { ...(await this.potView(email, free)), harvested: k };
     } else throw new UserError("Unknown");
     return this.potView(email, free);
   }
   /** Admin sandbox (staging): grow your own plot at once, empty this week's pot, or forget your own pot history. */
   async potSandbox(email, act) {
     const tag = await this.potTag("plot", email);
-    if (act === "grow") { const plot = this.row("SELECT seed FROM pot_plot WHERE tag = ?", tag); if (plot && SEEDS[plot.seed]) this.sql.exec("UPDATE pot_plot SET water = ? WHERE tag = ?", SEEDS[plot.seed].days, tag); }
+    if (act === "grow") { const plot = this.row("SELECT seed FROM pot_plot WHERE tag = ?", tag); if (plot && ALL_SEEDS[plot.seed]) this.sql.exec("UPDATE pot_plot SET water = ? WHERE tag = ?", ALL_SEEDS[plot.seed].days, tag); }
+    else if (act === "questBack") this.sql.exec("UPDATE pot_quest SET until = ? WHERE tag = ?", Date.now(), await this.potTag("quest", email));
+    else if (act === "questReset") { this.sql.exec("DELETE FROM pot_quest WHERE tag = ?", await this.potTag("quest", email)); this.sql.exec("DELETE FROM pot_turn WHERE tag = ?", await this.potTag("questday", email, this.potDay())); }
+    else if (act.startsWith("give:")) { const id = act.slice(5); if (!SPECIAL_SEEDS[id]) throw new UserError("Unknown"); await this.tinPut(email, [id]); }
+    else if (act === "emptyTin") this.sql.exec("DELETE FROM pot_tin WHERE tag = ?", await this.potTag("tin", email));
     else if (act === "clearPlot") this.sql.exec("DELETE FROM pot_plot WHERE tag = ?", tag);
     else if (act === "emptyPot") { const week = this.potWeek(); this.sql.exec("DELETE FROM pot WHERE week = ?", week); this.sql.exec("DELETE FROM pot_week WHERE week = ?", week); }
     else if (act === "forgetMe") {
@@ -170,6 +187,50 @@ export class Directory extends DurableObject {
       for (const kind of ["turn", "petday"]) this.sql.exec("DELETE FROM pot_turn WHERE tag = ?", await this.potTag(kind, email, this.potDay()));
     } else throw new UserError("Unknown");
     return this.potView(email);
+  }
+
+  // ---- the seed tin: up to three found seeds ----
+  async tin(email) { const r = this.row("SELECT seeds FROM pot_tin WHERE tag = ?", await this.potTag("tin", email)); return r ? JSON.parse(r.seeds) : []; }
+  /** Put seeds in the tin; whatever won't fit is returned (and goes in the pot instead). */
+  async tinPut(email, seeds) {
+    const tin = await this.tin(email), over = [];
+    for (const s of seeds) (tin.length < TIN_MAX ? tin : over).push(s);
+    this.sql.exec("INSERT INTO pot_tin (tag, seeds) VALUES (?, ?) ON CONFLICT(tag) DO UPDATE SET seeds = excluded.seeds", await this.potTag("tin", email), JSON.stringify(tin));
+    return over;
+  }
+  async tinTake(email, seed) {
+    const tin = await this.tin(email), i = tin.indexOf(seed); if (i < 0) return false;
+    tin.splice(i, 1); this.sql.exec("UPDATE pot_tin SET seeds = ? WHERE tag = ?", JSON.stringify(tin), await this.potTag("tin", email)); return true;
+  }
+  /** Tip a seed from the tin into the pot. Only seeds you actually have, so nobody can conjure them. */
+  async potDiscard(email, seed, free = false) {
+    if (!(await this.tinTake(email, seed))) throw new UserError("You haven't got that seed.");
+    this.potCount(this.potWeek(), "seed:" + seed);
+    return this.potView(email, free);
+  }
+  /** Quests: from level 10, once a day; the pet's away for eight hours and comes back with something. */
+  async potQuest(email, act, { level = 1, cls = "", free = false } = {}) {
+    const tag = await this.potTag("quest", email), q = this.row("SELECT until, level, cls FROM pot_quest WHERE tag = ?", tag), day = this.potDay(), dayTag = await this.potTag("questday", email, day);
+    if (act === "start") {
+      if (level < 10) throw new UserError("Not ready for quests yet.");
+      if (q) throw new UserError("Already out on a quest.");
+      this.sql.exec("DELETE FROM pot_turn WHERE day <> ?", day);
+      if (!free && this.row("SELECT day FROM pot_turn WHERE tag = ?", dayTag)) throw new UserError("One quest a day. Off again tomorrow!");
+      this.sql.exec("INSERT INTO pot_quest (tag, until, level, cls) VALUES (?, ?, ?, ?)", tag, Date.now() + QUEST_MS, level, cls);
+      if (!free) this.sql.exec("INSERT INTO pot_turn (tag, day) VALUES (?, ?)", dayTag, day);
+      return this.potView(email, free);
+    }
+    if (act === "collect") {
+      if (!q) throw new UserError("Not out on a quest.");
+      if (q.until > Date.now()) throw new UserError("Not back yet.");
+      this.sql.exec("DELETE FROM pot_quest WHERE tag = ?", tag);
+      const found = rollFind({ level: q.level, cls: q.cls, ordinary: Object.keys(SEEDS) });
+      const special = found.filter((s) => SPECIAL_SEEDS[s]), plain = found.filter((s) => !SPECIAL_SEEDS[s]);
+      const over = await this.tinPut(email, special); // a full tin: the extra goes in the pot
+      for (const s of [...over, ...plain]) this.potCount(this.potWeek(), "seed:" + s); // ordinary seeds go straight in the pot (you've always got those)
+      return { ...(await this.potView(email, free)), found, overflow: over };
+    }
+    throw new UserError("Unknown");
   }
 
   // ---- small helpers -------------------------------------------------------

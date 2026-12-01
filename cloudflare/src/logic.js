@@ -220,3 +220,31 @@ export function nightIn(tz, now = new Date(Date.now())) {
   catch { h = now.getUTCHours(); }
   return h >= 22 || h < 7;
 }
+
+/** Seeds that only come back from a pet's quest. Name seeds (level 10+) change the week's soup word;
+ *  rare seeds (level 20+, 20 to 30 watered days) change how the pot looks for everyone until Monday. */
+export const SPECIAL_SEEDS = {
+  firepepper: { tier: "name", word: "Fiery", days: 4 }, moonbean: { tier: "name", word: "Midnight", days: 5 }, honeyroot: { tier: "name", word: "Sticky", days: 4 },
+  ghostgarlic: { tier: "name", word: "Haunted", days: 5 }, thunderleek: { tier: "name", word: "Rumbling", days: 6 }, cloudberry: { tier: "name", word: "Fluffy", days: 4 },
+  grumbleroot: { tier: "name", word: "Grumpy", days: 5 }, royalsprout: { tier: "name", word: "Fancy", days: 6 },
+  goldheart: { tier: "rare", effect: "gold", days: 30 }, prismpea: { tier: "rare", effect: "rainbow", days: 25 }, toxiccap: { tier: "rare", effect: "acid", days: 20 },
+  glowbulb: { tier: "rare", effect: "glow", days: 22 }, frostmelon: { tier: "rare", effect: "frost", days: 28 }, starseed: { tier: "rare", effect: "stars", days: 30 },
+};
+/** What a pet brings back from a quest. Its class tilts the odds (never shown to anyone), and every level past 20 helps find a rare seed.
+ *  ordinary: the plot's everyday seeds. rand: for tests. */
+export function rollFind({ level = 10, cls = "", ordinary = [] }, rand = Math.random) {
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  const names = Object.keys(SPECIAL_SEEDS).filter((k) => SPECIAL_SEEDS[k].tier === "name"), rares = Object.keys(SPECIAL_SEEDS).filter((k) => SPECIAL_SEEDS[k].tier === "rare");
+  const rare = level >= 20 ? Math.min(0.15, 0.05 + 0.005 * (level - 20)) * (cls === "wizard" ? 2 : 1) : 0; // a wizard has an eye for the rare ones
+  const name = 0.35 * (cls === "ranger" ? 1.4 : 1); // a ranger forages best
+  const one = () => {
+    const r = rand();
+    if (r < rare) return pick(rares);
+    if (r < rare + name) return pick(names);
+    if (cls === "knight" && rand() < 0.3) return pick(names); // a knight doesn't come home with just the ordinary
+    return pick(ordinary);
+  };
+  const found = [one()];
+  if (cls === "bard" && rand() < 0.25) found.push(one()); // a bard sometimes charms an extra
+  return found;
+}

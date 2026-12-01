@@ -60,7 +60,7 @@ function namespace(Cls, env) {
 }
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".woff": "font/woff", ".woff2": "font/woff2", ".txt": "text/plain" };
 const env = {
-  ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, ADMINS: ADMIN,
+  ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, ADMINS: ADMIN, ...(process.env.STAGING ? { STAGING: "1" } : {}), // STAGING=1: behave like the test version
   ASSETS: { async fetch(req) {
     const path = normalize(new URL(req.url).pathname).replace(/^\/+/, "") || "index.html";
     try { return new Response(await readFile(join(STATIC, path)), { headers: { "Content-Type": TYPES[extname(path)] || "application/octet-stream" } }); }
