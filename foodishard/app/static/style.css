@@ -677,3 +677,33 @@ html.retro .fih-ver:active { box-shadow: inset 0 2px 0 rgba(0, 0, 0, .1); }
    (zoomed as a whole, so every pixel stays where it was: one pot pixel is 4 screen pixels) */
 .sheet.half .sheet-panel { max-height: min(60vh, calc(var(--vvh, 100vh) - 12px)); }
 .pot-stage { zoom: .8; }
+/* ---- the plot, made to feel like something happened ---- */
+.plot-art { position: relative; flex: none; width: 128px; }
+.plot-tap { all: unset; cursor: pointer; display: block; }
+.plot-art.tug .plot-svg { animation: plotTug .62s steps(1, end); }
+@keyframes plotTug { 0%, 40%, 80% { transform: translateX(0); } 10%, 50% { transform: translateX(-3px); } 25%, 65% { transform: translateX(3px); } 90% { transform: translateY(-3px); } }
+.seed-drop { position: absolute; left: 61px; top: 0; width: 6px; height: 6px; animation: seedDrop .48s cubic-bezier(.5,0,.9,.4) forwards; }
+@keyframes seedDrop { to { transform: translateY(40px); } }
+.can { position: absolute; left: 36px; top: -26px; transform-origin: 80% 60%; animation: canTip 1.1s ease-in-out forwards; }
+@keyframes canTip { 0% { transform: translateY(-8px); opacity: 0; } 20% { transform: rotate(0); opacity: 1; } 40%, 85% { transform: rotate(28deg); } 100% { transform: rotate(0); opacity: 0; } }
+.pix-bit { position: absolute; width: 4px; height: 4px; pointer-events: none; z-index: 6; }
+/* the pulled-up crop, held high: bobbing, with a shine behind the special ones */
+.plot-held { position: relative; height: 112px; display: flex; flex-direction: column; justify-content: flex-end; }
+.held-crop { all: unset; position: absolute; left: 32px; top: 0; cursor: pointer; z-index: 2; animation: cropPop .5s cubic-bezier(.34,1.56,.64,1), cropBob 1.6s 0.5s steps(2, end) infinite; }
+@keyframes cropPop { from { transform: translateY(46px) scale(.4); } }
+@keyframes cropBob { 50% { transform: translateY(-3px); } }
+.plot-held.special::before { content: ""; position: absolute; left: 14px; top: -16px; width: 100px; height: 100px; border-radius: 50%; z-index: 1;
+  background: repeating-conic-gradient(rgba(255, 226, 122, .55) 0 12deg, transparent 12deg 30deg); animation: raySpin 6s linear infinite; mask: radial-gradient(circle, #000 35%, transparent 70%); -webkit-mask: radial-gradient(circle, #000 35%, transparent 70%); }
+.plot-held.rare::before { background: repeating-conic-gradient(rgba(255, 200, 60, .8) 0 10deg, rgba(255, 255, 255, .15) 10deg 24deg); animation-duration: 3s; }
+@keyframes raySpin { to { transform: rotate(360deg); } }
+.rare-tag { color: #c98a00; }
+.fly-crop { position: fixed; z-index: 60; pointer-events: none; }
+/* landing in the pot: a ripple, and for a special one a flash */
+.pot-ripple { position: absolute; left: 50%; top: 106px; width: 40px; height: 12px; margin-left: -20px; border: 3px solid rgba(255, 255, 255, .8); border-radius: 50%; z-index: 5; pointer-events: none; animation: ripple .8s ease-out forwards; }
+@keyframes ripple { to { transform: scale(4); opacity: 0; } }
+.pot-flash { position: absolute; inset: -20px; z-index: 5; pointer-events: none; background: radial-gradient(circle at 50% 55%, rgba(255, 246, 200, .95), rgba(255, 226, 122, 0) 60%); animation: flash .9s ease-out forwards; }
+.pot-flash.big { animation-duration: 1.5s; background: radial-gradient(circle at 50% 55%, #fff, rgba(255, 226, 122, .6) 35%, rgba(255, 226, 122, 0) 70%); }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+.pot-svg.reveal { animation: reveal 1.5s ease-out; }
+@keyframes reveal { 0% { filter: brightness(3) saturate(0); transform: scale(1.06); } 100% { filter: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .held-crop, .plot-held::before, .can, .seed-drop, .plot-art.tug .plot-svg { animation: none !important; } }

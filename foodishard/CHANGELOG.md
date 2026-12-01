@@ -684,3 +684,7 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.32.4
 - Updates to a small extra.
+
+## 0.33.0
+- The plot: planting drops the seed into the soil; watering tips a pixel watering can over it; a ready plant is pulled up (a tug, then it pops out with dirt flying) and held up as its own pixel crop; tap it to throw it into the pot, where it lands with a ripple and a splash. Nothing is sent until it lands.
+- Updates to a small extra.

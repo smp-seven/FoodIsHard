@@ -108,7 +108,7 @@ export class Directory extends DurableObject {
     const quest = this.row("SELECT until FROM pot_quest WHERE tag = ?", await this.potTag("quest", email));
     const plotView = plot && seed ? { seed: plot.seed, crop: seed.crop || "", tier: seed.tier || "veg", water: plot.water, need: seed.days, ready: plot.water >= seed.days, wateredToday: !free && plot.day === this.potDay() } : null;
     return { week, total: w.total, pets: w.pets, adj: w.adj || "", effect: w.effect || "", top, past, plot: plotView, seeds: Object.entries(SEEDS).map(([id, x]) => ({ id, crop: x.crop, days: x.days })),
-      special: SPECIAL_SEEDS, tin: await this.tin(email), quest: quest ? { until: quest.until } : null, questToday: !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("questday", email, this.potDay())), doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, ...(free ? { testing: true } : {}) };
+      special: SPECIAL_SEEDS, tin: await this.tin(email), rareToday: !free && this.meta("rareDay") === this.potDay() /* someone's put a rare one in today already */, quest: quest ? { until: quest.until } : null, questToday: !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("questday", email, this.potDay())), doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, ...(free ? { testing: true } : {}) };
   }
   potCount(week, k) {
     this.sql.exec("INSERT INTO pot (week, k, n) VALUES (?, ?, 1) ON CONFLICT(week, k) DO UPDATE SET n = n + 1", week, k);

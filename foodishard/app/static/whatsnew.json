@@ -3,6 +3,13 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.33.0",
+   "notes": [
+    "Your plot: seeds drop in, a watering can waters, and when it's ready you pull it up and drop it in the pot yourself.",
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.32.4",
    "notes": [
     "Updates to a small extra."
