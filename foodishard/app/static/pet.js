@@ -158,27 +158,43 @@
   }
   /** Level 10: what it chose to be. Drawn on top of the veg, on the same pixel grid. */
   const CLASSES = { knight: "Knight", wizard: "Wizard", bard: "Bard", ranger: "Ranger" };
+  // Hand-drawn outfit pieces. Lower case: lit by position (light on the left, dark on the right);
+  // other letters are fixed colours. "." is see-through.
+  const OUTFIT = {
+    knight: { // a saucepan helmet, handle out to the side
+      wide: ["....oooooooo....", "..oowwssssmmoo..", ".owwsssssssmmdo.", ".owssssssssmmmdo", "osssssssssmmmmdo", "oRRRRRRRRRRRRRRoHHHHHK"],
+      narrow: ["...oooooo...", ".oowwssmmoo.", "owwsssssmmdo", "owssssssmmdo", "oRRRRRRRRRRoHHHHK"],
+      col: { o: "#3a4047", w: "#eef2f5", s: "#c3cbd2", m: "#9aa3ab", d: "#6d767f", R: "#58616a", H: "#4a3a28", K: "#2e2418" } },
+    wizard: { // a pointy hat with stars, tip curled over
+      wide: ["..........oo....", ".........oPo....", "........oPPo....", ".......oPPpo....", ".......oPYpo....", "......oPPPppo...", "......oPPPppo...", ".....oPPYPpppo..", ".....oPPPPpYpo..", "..ooBBBBBBBBBoo.", ".oBBBBBBBBBBBBBo", "..oooooooooooo.."],
+      narrow: [".......oo...", "......oPo...", ".....oPPo...", ".....oPYo...", "....oPPppo..", "....oPPppo..", "...oPYPppo..", "...oPPPpYpo.", ".ooBBBBBBBoo", "oBBBBBBBBBBo", ".oooooooooo."],
+      col: { o: "#2b2140", P: "#7a62cf", p: "#4f3d96", Y: "#f2d34a", B: "#3f3080" } },
+    ranger: { // a hood with a peak, open round the face
+      wide: [".........oo.........", "........oggo........", "......ooggggoo......", "....ooggggggggoo....", "...oggggggggggggo...", "..oggggggggggggggo..", "..ogggddddddddgggo..", ".oggd..........dggo.",
+        ".ogd............dgo.", ".ogd............dgo.", ".ogd............dgo.", ".ogd............dgo.", ".oggd..........dggo.", "..oggd........dggo..", "...ogo........ogo...", "....o..........o...."],
+      col: { o: "#1e3318", g: "#4f7d3a", d: "#24401c" }, shade: { g: ["#7bb064", "#5a8d45", "#4f7d3a", "#3d6430"] } },
+  };
+  function stamp(set, tpl, col, shade, left, top) {
+    const w = Math.max(...tpl.map((r) => r.length));
+    tpl.forEach((r, dy) => [...r].forEach((c, dx) => {
+      if (c === ".") return;
+      const ramp = shade && shade[c];
+      set(left + dx, top + dy, ramp ? ramp[Math.min(ramp.length - 1, Math.floor((dx / w) * ramp.length + ((dx + dy) % 2 ? 0.25 : 0)))] : col[c] || c);
+    }));
+  }
   function outfit(g, kind, cls, ins, fy) {
     const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < PW && y < PH) g[y][x] = c; };
-    let headTop = 0; while (headTop < PH && ![...Array(PW).keys()].some((x) => ins(x, headTop))) headTop++;
-    // the head's width on a row, kept to the middle (so a long banana gets a cap, not a bar)
-    const row = (y, lo = 7, hi = 24) => { const xs = [...Array(PW).keys()].filter((x) => ins(x, y) && x >= lo && x <= hi); return xs.length ? [xs[0], xs[xs.length - 1]] : null; };
-    if (cls === "knight") { // a saucepan for a helmet, handle sticking out
-      const rim = Math.min(headTop + 4, fy - 2);
-      for (let y = headTop; y <= rim; y++) { const r = row(y); if (!r) continue; const w = r[1] - r[0];
-        for (let x = r[0]; x <= r[1]; x++) { const f = (x - r[0]) / (w || 1); // lit from the left, like the veg
-          set(x, y, y === rim ? (f < 0.5 ? "#6d767f" : "#4f565d") : x === r[0] || x === r[1] || y === headTop ? (f < 0.5 ? "#6d767f" : "#41474d") : f < 0.25 && y < headTop + 3 ? "#eef2f5" : f < 0.45 ? "#c3cbd2" : f < 0.75 ? (f < 0.6 && (x + y) % 2 ? "#c3cbd2" : "#9aa3ab") : "#7d868e"); } }
-      const r = row(rim) || [10, 21]; for (let i = 1; i <= 6; i++) { set(r[1] + i, rim, "#3d3328"); set(r[1] + i, rim - 1, i === 6 ? "#3d3328" : null); } set(r[1] + 6, rim - 1, "#3d3328");
-    } else if (cls === "wizard") { // a tall pointy hat with stars
-      const brim = Math.max(headTop + 2, 9), tip = brim - 9;
-      for (let i = 0; i <= 8; i++) { const y = tip + i, half = Math.floor(i / 2) + 1; for (let x = 16 - half; x <= 15 + half; x++) set(x, y, x === 16 - half || x === 15 + half ? "#2b2140" : x < 16 ? "#6a54bf" : "#4f3d96"); }
-      for (let x = 8; x <= 23; x++) set(x, brim, x === 8 || x === 23 ? "#2b2140" : "#3f3080");
-      [[15, tip + 4], [17, tip + 6], [14, tip + 7]].forEach(([x, y]) => set(x, y, "#f2d34a")); set(16, tip - 1, "#f2d34a");
-    } else if (cls === "ranger") { // a leafy hood: over the top, down the sides, face left open
-      for (let y = headTop; y <= Math.min(PH - 1, fy + 5); y++) { const r = row(y); if (!r) continue;
-        for (let x = r[0]; x <= r[1]; x++) if (y <= fy - 2 || x <= r[0] + 1 || x >= r[1] - 1) { const f = (x - r[0]) / ((r[1] - r[0]) || 1);
-          set(x, y, x === r[0] || x === r[1] || y === headTop ? (f < 0.5 ? "#3d6330" : "#24401c") : (x + y) % 5 === 0 ? (f < 0.6 ? "#8cc47c" : "#5e9452") : f < 0.3 ? "#6a9e55" : f < 0.7 ? "#4f7d3a" : "#3d6430"); } }
-      set(16, headTop - 1, "#2c4a22"); set(17, headTop - 2, "#2c4a22"); // the point
+    // how wide the head is just above the eyes decides the size of hat
+    const xs = [...Array(PW).keys()].filter((x) => ins(x, fy - 2)), wide = xs.length >= 15;
+    if (cls === "knight" || cls === "wizard") {
+      const o = OUTFIT[cls], tpl = [...(wide ? o.wide : o.narrow)], w = tpl[0].length, rim = fy - 2 + (cls === "wizard" ? 1 : 0); // the rim sits just above the eyes
+      if (cls === "knight") { // a tall head gets a taller helmet, so the whole top is covered
+        let top = 0; while (top < PH && !ins(16, top)) top++;
+        while (rim - (tpl.length - 1) > top - 1 && tpl.length < 10) tpl.splice(3, 0, tpl[3]);
+      }
+      stamp(set, tpl, o.col, null, 16 - Math.floor(w / 2), rim - (tpl.length - 1));
+    } else if (cls === "ranger") {
+      const o = OUTFIT.ranger; stamp(set, o.wide, o.col, o.shade, 6, fy - 8);
     } else if (cls === "bard") { // a lute held out at its side, neck up and away from the face
       const L = ["..###..", ".#ooo#.", "#ooooo#", "#oo*oo#", "#ooooo#", ".#####."], top = Math.min(fy + 6, PH - L.length), left = 22;
       L.forEach((r, dy) => [...r].forEach((c, dx) => c !== "." && set(left + dx, top + dy, c === "#" ? "#5a3a1a" : c === "*" ? "#3a2410" : "#e3b06a")));
