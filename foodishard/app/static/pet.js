@@ -188,11 +188,20 @@
     const xs = [...Array(PW).keys()].filter((x) => ins(x, fy - 2)), wide = xs.length >= 15;
     if (cls === "knight" || cls === "wizard") {
       const o = OUTFIT[cls], tpl = [...(wide ? o.wide : o.narrow)], w = tpl[0].length, rim = fy - 2 + (cls === "wizard" ? 1 : 0); // the rim sits just above the eyes
-      if (cls === "knight") { // a tall head gets a taller helmet, so the whole top is covered
+      let left = 16 - Math.floor(w / 2);
+      if (cls === "knight") {
+        // a tall head gets a taller helmet, so the whole top is covered…
         let top = 0; while (top < PH && !ins(16, top)) top++;
         while (rim - (tpl.length - 1) > top - 1 && tpl.length < 10) tpl.splice(3, 0, tpl[3]);
+        // …and the broad round ones (potato, beetroot) a wider one, so nothing pokes out at the sides
+        let lo = PW, hi = -1;
+        if (["potato", "beetroot"].includes(kind))
+        for (let y = Math.max(0, rim - (tpl.length - 1)); y <= rim; y++) for (let x = 0; x < PW; x++) if (ins(x, y)) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+        const need = hi >= 0 ? hi - lo + 3 : 0;
+        let width = w; while (width < need) { for (let i = 0; i < tpl.length; i++) tpl[i] = tpl[i].slice(0, 6) + tpl[i][6] + tpl[i].slice(6); width++; }
+        if (hi >= 0) left = Math.round((lo + hi) / 2) - Math.floor(width / 2);
       }
-      stamp(set, tpl, o.col, null, 16 - Math.floor(w / 2), rim - (tpl.length - 1));
+      stamp(set, tpl, o.col, null, left, rim - (tpl.length - 1));
     } else if (cls === "ranger") {
       const o = OUTFIT.ranger; stamp(set, o.wide, o.col, o.shade, 6, fy - 8);
     } else if (cls === "bard") { // a lute held out at its side, neck up and away from the face
