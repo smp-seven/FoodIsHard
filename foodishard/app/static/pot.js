@@ -154,17 +154,13 @@ const POT_FELL = {
   sleepy: (n) => `${n} was too sleepy to dodge.`, hungry: (n) => `${n} leaned in a bit too far.`, stuffed: (n) => `${n} was too full to get out of the way.`, mucky: (n) => `${n} went in for a bath while the water was fresh.`,
   old: (n) => `${n} isn't as quick as it used to be.`, plain: (n) => `${n} fell in.`,
 };
-function zzzSvg() {
-  const z = (x, y, n) => [[0, 0, n, 1], [n - 1, 1, 1, 1], [1, n - 2, 1, 1], [0, n - 1, n, 1]].map(([a, b, w, h]) => `<rect x="${x + a}" y="${y + b}" width="${w}" height="${h}"/>`).join("");
-  return `<svg class="pot-zzz" viewBox="0 0 9 9" width="36" height="36" shape-rendering="crispEdges" aria-hidden="true">${z(0, 5, 4)}${z(5, 0, 4)}</svg>`;
-}
 function drawPot() {
   const v = app.pot; if (!v || app.panel?.type !== "pot") return;
   const pet = globalThis.FIHPet && FIHPet.current(), week = parseISO(v.week);
   const top = v.top.filter((t) => t.n).slice(0, 6);
   openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
     <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
-    <div class="pot-stage"><div class="pot-scene${pet ? ` has-pet ${potPose(pet)}` : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128, pet.dirty)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span>${pet.mood === "asleep" ? zzzSvg() : ""}</button></div>${potSnacking ? "" : stirSvg(pet.kind)}` : ""}${cauldronSvg(v)}</div></div>
+    <div class="pot-stage"><div class="pot-scene${pet ? ` has-pet ${potPose(pet)}` : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128, pet.dirty)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span>${pet.mood === "asleep" ? FIHPet.zzz(36).replace("pet-zzz", "pot-zzz") : ""}</button></div>${potSnacking ? "" : stirSvg(pet.kind)}` : ""}${cauldronSvg(v)}</div></div>
     ${v.testing && pet ? `<div class="chips wrap" style="justify-content:center;margin:4px 0 8px">${["sleepy", "hungry", "stuffed", "mucky", "old", "reset"].map((w) => `<button class="chip" data-act="potTest" data-w="${w}">${w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>` : ""}
     ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
     <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>

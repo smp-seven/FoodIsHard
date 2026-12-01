@@ -617,3 +617,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.28.8
 - Admin pot testing tools: each one sets a single state, and they work at night.
+
+## 0.28.9
+- Updates to a small extra.

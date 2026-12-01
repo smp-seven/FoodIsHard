@@ -34,7 +34,15 @@
     }
     p.at = now; return p;
   }
-  const asleep = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
+  const nightNow = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
+  // asleep at night, unless woken for a bit (an admin testing the pot), or napping on demand (the same)
+  const asleep = (p) => Date.now() < ((p && p.napUntil) || 0) || (nightNow() && Date.now() >= ((p && p.wakeUntil) || 0));
+  /** Two pixel z's, drifting up: the same at the pot and on the pet's own screen. */
+  const zzz = (size) => {
+    // a Z: a bar, a diagonal down to the left, a bar
+    const z = (x, y, n) => [[0, 0, n], ...Array.from({ length: n - 2 }, (_, i) => [n - 2 - i, i + 1, 1]), [0, n - 1, n]].map(([a, b, w]) => `<rect x="${x + a}" y="${y + b}" width="${w}" height="1"/>`).join("");
+    return `<svg class="pet-zzz" viewBox="0 0 10 10" width="${size}" height="${size}" shape-rendering="crispEdges" aria-hidden="true">${z(0, 6, 4)}${z(5, 0, 5)}</svg>`;
+  };
   const mood = (p) => { const m = Math.min(p.food, p.fun, p.clean); return m > 55 ? "happy" : m > 20 ? "ok" : "sad"; };
 
   // ---- Pixel art: each veg is worked out on a 32 x 30 grid, outlined, shaded (lit from the top left) and given a face ----
@@ -149,8 +157,8 @@
     return `<svg viewBox="0 0 ${PW} ${PH}" width="${w}" height="${Math.round(w * PH / PW)}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
   }
   function spud(p, anim) {
-    const sleeping = asleep(), kind = (p && p.kind) || "potato";
-    return `<div class="pet-spud ${anim || ""} ${sleeping ? "zzz" : ""}">${pixelSvg(sprite(kind, sleeping ? "asleep" : mood(p), p.clean < 40), 150, true)}</div>`;
+    const sleeping = asleep(p), kind = (p && p.kind) || "potato";
+    return `<div class="pet-spud ${anim || ""} ${sleeping ? "zzz" : ""}">${pixelSvg(sprite(kind, sleeping ? "asleep" : mood(p), p.clean < 40), 150, true)}${sleeping ? zzz(36) : ""}</div>`;
   }
   const egg = (pulls, kind) => `<div class="pet-spud egg ${pulls ? "tug" : ""}">${pixelSvg(eggGrid(pulls, kind), 150, false)}</div>`;
   // For other little extras (the communal pot): draw a veg, and see or let go of the current one
@@ -158,7 +166,7 @@
     svg: (kind, mood, w, dirty) => pixelSvg(sprite(kind, mood || "happy", !!dirty), w || 64, false),
     current: () => {
       const p = load(); if (!p || p.stage !== "pet") return null; tick(p);
-      return { name: p.name, kind: p.kind || "potato", mood: Date.now() < (p.napUntil || 0) || (asleep() && Date.now() >= (p.wakeUntil || 0)) ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
+      return { name: p.name, kind: p.kind || "potato", mood: asleep(p) ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
     },
     // for an admin testing the pot: put the pet straight into a state
     test: (what) => {
@@ -167,6 +175,7 @@
       const set = { sleepy: { napUntil: now + 10 * 60000 }, hungry: { food: 15 }, stuffed: { food: 100, stuffedAt: now }, mucky: { clean: 20 }, old: { born: now - 31 * 24 * HOUR }, reset: {} }[what];
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
+    zzz,
     feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + n); save(p); return p.food; }, // a handful from the pot
     lose: () => { const p = load(); if (p && p.stage === "pet") save({ stage: "egg", cracks: 0, mini: false, at: Date.now() }); const m = document.querySelector("#petMini"); if (m) m.remove(); },
   };
@@ -186,7 +195,7 @@
     else if (p.stage === "gone") body = `<div class="pet-note">Dear you,<br>Nobody fed me for ages so I've gone to stay with my nan. She does a lovely roast. Don't worry about me.<br>— ${p.name} x</div>
       <div class="pet-btns"><button class="btn" data-pet="restart">Find a new egg</button></div>`;
     else {
-      const sleeping = asleep();
+      const sleeping = asleep(p);
       body = `${spud(p, anim)}<p class="pet-name"><b>${p.name}</b> · <span class="muted">${ageText(p)}</span></p>
         <p class="pet-say">${say || (sleeping ? "Zzz… (it's bedtime)" : mood(p) === "happy" ? "Living its best life." : mood(p) === "ok" ? "Doing alright." : "Looking a bit sorry for itself.")}</p>
         ${bar("Fed", p.food)}${bar("Fun", p.fun)}${bar("Clean", p.clean)}
@@ -205,7 +214,7 @@
     } else if (what === "restart") { replant = false; save({ stage: "egg", cracks: 0, mini: p.mini, at: Date.now() }); return draw(); }
     else if (what === "keep") { replant = false; say = "Phew."; }
     else if (what === "replant") { replant = true; say = `Put ${p.name} back in the ground and start again?`; }
-    else if (p.stage === "pet" && asleep() && what !== "egg") { say = `Shh, ${p.name}'s asleep.`; }
+    else if (p.stage === "pet" && asleep(p) && what !== "egg") { say = `Shh, ${p.name}'s asleep.`; }
     else if (what === "feed") {
       if (p.food > 90) { // keep going and it gives in: overstuffed, and slow, for the next hour
         p.over = (p.over || 0) + 1;
@@ -236,7 +245,8 @@
       #petBox .pet-card{position:relative;width:min(320px,90vw);background:var(--surface,#fff);border:1px solid var(--line,#ddd);border-radius:22px;padding:18px 18px 16px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);animation:petPop .3s cubic-bezier(.34,1.56,.64,1)}
       #petBox .pet-x{position:absolute;z-index:1;top:8px;right:10px;background:none;border:0;font-size:22px;line-height:1;color:inherit;cursor:pointer}
       .pet-spud{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:inline-block;animation:petBob 2.4s ease-in-out infinite;cursor:pointer}
-      .pet-spud.zzz{animation-duration:5s}.pet-spud.zzz::after{content:"z z z";position:absolute;margin:-10px 0 0 -10px;font-size:13px;opacity:.6}
+      .pet-spud.zzz{animation-duration:5s;position:relative}.pet-spud .pet-zzz{position:absolute;right:-6px;top:-4px;fill:var(--muted,#888);animation:petZzz 2.4s steps(4,end) infinite}
+      @keyframes petZzz{0%{transform:translate(0,8px)}100%{transform:translate(8px,-8px)}}
       .pet-spud.tug{animation:petTug .45s}.pet-spud.pop{animation:petPop .5s cubic-bezier(.34,1.56,.64,1)}
       .pet-spud.bounce{animation:petBounce .45s 3}.pet-spud.chomp{animation:petChomp .25s 4}.pet-spud.wash{animation:petWobble .4s 2}
       .pet-name{margin:4px 0 0}.pet-say{min-height:2.6em;margin:6px 0 10px;font-size:14px}
@@ -252,7 +262,7 @@
       body.has-bubble.has-dock #petMini{bottom:calc(var(--nav-h,70px) + 124px + env(safe-area-inset-bottom))}
       #petBox .pet-close{position:absolute;z-index:1;top:10px;left:12px;background:none;border:0;font:inherit;font-size:14px;color:var(--muted,#888);cursor:pointer;padding:4px}
       #petMini{position:fixed;right:11px;bottom:calc(var(--nav-h,70px) + 14px + env(safe-area-inset-bottom));z-index:15;background:none;border:0;padding:4px;cursor:pointer;animation:petBob 2.4s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
-      @media (prefers-reduced-motion:reduce){.pet-spud,#petBox,#petBox .pet-card{animation:none!important}}</style>`);
+      @media (prefers-reduced-motion:reduce){.pet-spud,.pet-zzz,#petBox,#petBox .pet-card{animation:none!important}}</style>`);
   }
   function open() {
     if (document.querySelector("#petBox")) return;
@@ -266,6 +276,7 @@
       if (b && b.dataset.pet === "min") { box.remove(); return setMini(true); }
       if (b) return act(b.dataset.pet);
       if (e.target.closest(".pet-spud.egg")) return act("egg");
+      if (e.target.closest(".pet-spud") && !replant && asleep(load())) { say = `Shh, ${load().name}'s asleep.`; draw(); return; } // no chat while it sleeps
       if (e.target.closest(".pet-spud") && !replant) { say = ["Hello!", "Hehe, that tickles.", `I'm ${veg(load()).what}.`, "Is it dinner yet?"][Math.floor(Math.random() * 4)]; anim = "bounce"; draw(); }
     });
     // press and hold Spud for 1.5 seconds to put him back in the ground
