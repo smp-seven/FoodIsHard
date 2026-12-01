@@ -1,11 +1,10 @@
-/* FoodIsHard: the admin sandbox at the bottom of the communal pot (admins only; its server tools work on the test version only). */
+/* FoodIsHard: the admin sandbox at the bottom of the communal pot. Admins only, and only on the test version (the server refuses its tools anywhere else). */
 
 // ---- admin sandbox: set up a pet, the plot and the pot for testing, without waiting days ----
 function sandboxHtml(v) {
   const p = FIHPet.current(), opt = (v, cur, label) => `<option value="${v}"${v === cur ? " selected" : ""}>${label}</option>`;
   return `<div class="pot-sandbox"><p class="eyebrow" style="margin-top:22px">Admin only</p><h2 class="h2" style="margin:0 0 4px">Sandbox</h2>
-    ${app.staging ? "" : `<p class="small muted">"No pot limits" and the plot and pot tools are on the test version only.</p>`}
-    <label class="row between" style="margin:8px 0${app.staging ? "" : ";display:none"}"><span><b>No pot limits for me</b></span><span class="switch"><input type="checkbox" data-act="sbLimits" ${v.testing ? "checked" : ""}><i></i></span></label>
+    <label class="row between" style="margin:8px 0"><span><b>No pot limits for me</b></span><span class="switch"><input type="checkbox" data-act="sbLimits" ${v.testing ? "checked" : ""}><i></i></span></label>
     <p class="section-label">Pet (this phone)</p>
     <div class="card" style="padding:12px 14px;display:grid;gap:8px">
       <label class="row between">Kind <select class="input" id="sbKind" style="width:auto">${FIHPet.kinds().map((k) => opt(k, p && p.kind, k)).join("")}</select></label>

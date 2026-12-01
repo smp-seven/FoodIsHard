@@ -630,7 +630,7 @@ await test("quests, the seed tin and special seeds: nothing can be conjured, and
     await give("cloudberry"); await plot({ act: "plant", seed: "cloudberry" }, "admin@example.com"); await call("/api/admin/pot-sandbox", { e, email: "admin@example.com", body: { act: "grow" } });
     v = (await plot({ act: "harvest" }, "admin@example.com")).body; assert.equal(v.adj, "Fluffy");
     // the odds, for tuning
-    const odds = (await call("/api/admin/pot-odds", { e, email: "admin@example.com", body: { level: 30, cls: "wizard" } })).body;
+    const odds = (await call("/api/admin/pot-odds", { e, email: "admin@example.com", body: { level: 30, cls: "wizard" } })).body; // (e is the test version)
     assert.ok(odds.tally.rare > 100 && odds.tally.rare < 300, JSON.stringify(odds));
     assert.equal(((await call("/api/admin/pot-odds", { e, email: "admin@example.com", body: { level: 15 } })).body.tally.rare || 0), 0); // none before 20
     assert.ok(!JSON.stringify(v).includes("@"));
@@ -638,7 +638,8 @@ await test("quests, the seed tin and special seeds: nothing can be conjured, and
 });
 await test("communal pot: an admin can lift the limits for themselves only, only on the test version, and nobody else can", async () => {
   const live = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada" } }) });
-  await call("/api/admin/pot-test", { e: live, email: "admin@example.com", body: { on: true } });
+  assert.equal((await call("/api/admin/pot-test", { e: live, email: "admin@example.com", body: { on: true } })).status, 403); // the sandbox isn't on the live app
+  assert.equal((await call("/api/admin/pot-odds", { e: live, email: "admin@example.com", body: { level: 30 } })).status, 403);
   await call("/api/pot", { e: live, email: "admin@example.com", body: { k: "onion" } });
   assert.equal((await call("/api/pot", { e: live, email: "admin@example.com", body: { k: "leek" } })).status, 400); // never on the real shared pot
   const e = makeEnv({ STAGING: "1", HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada", "ana@example.com": "Ana" } }) });

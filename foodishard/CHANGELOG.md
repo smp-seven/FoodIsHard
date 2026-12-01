@@ -717,3 +717,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.8
 - The communal pot's code is split into smaller files (pot.js, plot.js, quest.js, sandbox.js), each with one job. No change to how it works.
 - Updates to a small extra.
+
+## 0.33.9
+- Admin: the testing sandbox (and its "no limits" and odds tools) only appears, and only works, on the test version.

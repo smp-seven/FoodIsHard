@@ -247,12 +247,14 @@ async function api(request, env, who, url) {
       return json(await dir.potSandbox(who.email, act));
     }
     if (path === "/api/admin/pet-reset" && post) return json(await dir.petReset()); // everyone's pets back to the start (live too: it's for releases)
-    if (path === "/api/admin/pot-odds" && post) { // what a thousand quests would bring back, for a level and class
+    if (path === "/api/admin/pot-odds" && post) {
+      if (!env.STAGING) return json({ error: "Only on the test version" }, 403); // sandbox tools: never on the live app // what a thousand quests would bring back, for a level and class
       const { level = 10, cls = "" } = await readBody(request), tally = {};
       for (let i = 0; i < 1000; i++) for (const s of rollFind({ level: +level || 10, cls, ordinary: Object.keys(SEEDS) })) { const t = SPECIAL_SEEDS[s] ? SPECIAL_SEEDS[s].tier : "ordinary"; tally[t] = (tally[t] || 0) + 1; }
       return json({ level: +level || 10, cls, quests: 1000, tally });
     }
     if (path === "/api/admin/pot-test" && post) {
+      if (!env.STAGING) return json({ error: "Only on the test version" }, 403); // sandbox tools: never on the live app
       const { on } = await readBody(request);
       await dir.setPotTester(who.email, on === true);
       return json({ ...(await dir.overview()), ...signInInfo(), potTest: on === true });
