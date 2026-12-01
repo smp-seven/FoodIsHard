@@ -59,6 +59,13 @@
     pear: { body: "#b5cc4e", shade: "#8fa632", light: "#d3e27e", line: "#3f4c12" },
     orange: { body: "#f39a2a", shade: "#cf7612", light: "#f8bb63", line: "#6b3606" },
   };
+  // the colours between the palette's: mix two hex colours
+  const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+  const rampMemo = new Map();
+  const ramp = (k) => {
+    if (!rampMemo.has(k)) rampMemo.set(k, { deep: mix(k.shade, k.line, 0.45), mid: mix(k.shade, k.body, 0.5), shine: mix(k.light, "#ffffff", 0.55), rim: mix(k.line, k.shade, 0.55) });
+    return rampMemo.get(k);
+  };
   function inside(kind, x, y) {
     const X = x + 0.5, Y = y + 0.5;
     if (kind === "carrot" || kind === "parsnip") {
@@ -97,11 +104,19 @@
   function sprite(kind, mood, dirty, cls) {
     const k = PAL[kind] || PAL.potato, g = Array.from({ length: PH }, () => Array(PW).fill(null));
     const ins = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && inside(kind, x, y);
+    // 16-bit shading, lit from the top left: a five-tone ramp, dithered where tones meet, a little shine,
+    // and an outline in the veg's own dark colour that softens where the light hits it
+    const R = ramp(k), run = (x, y, dx, dy) => { let n = 0; while (ins(x + dx * (n + 1), y + dy * (n + 1))) n++; return n; };
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
       if (!ins(x, y)) continue;
-      if (!ins(x - 1, y) || !ins(x + 1, y) || !ins(x, y - 1) || !ins(x, y + 1)) { g[y][x] = k.line; continue; }
-      const shade = !ins(x + 2, y + 1) || !ins(x + 1, y + 2) || !ins(x + 2, y + 2), light = (!ins(x - 2, y - 1) || !ins(x - 1, y - 2)) && ins(x + 2, y + 2);
-      g[y][x] = shade ? k.shade : light ? k.light : k.body;
+      if (!ins(x - 1, y) || !ins(x + 1, y) || !ins(x, y - 1) || !ins(x, y + 1)) { g[y][x] = !ins(x - 1, y) || !ins(x, y - 1) ? R.rim : k.line; continue; }
+      const toLight = (run(x, y, -1, 0) + run(x, y, 0, -1) + run(x, y, -1, -1)) / 3, toDark = (run(x, y, 1, 0) + run(x, y, 0, 1) + run(x, y, 1, 1)) / 3;
+      const t = (toDark - toLight) / (toDark + toLight + 1); // +1 by the lit edge, -1 by the shadowed one
+      const shine = toLight >= 1.5 && toLight <= 3 && t > 0.45;
+      const steps = [-0.82, -0.55, -0.25, 0.5], band = steps.filter((v) => t > v).length; // 0 deep … 4 light: mostly its own colour
+      const near = steps.some((v) => Math.abs(t - v) < 0.05), dith = near && (x + y) % 2 === 0;
+      const tone = shine ? 5 : Math.max(0, band - (dith ? 1 : 0));
+      g[y][x] = [R.deep, k.shade, R.mid, k.body, k.light, R.shine][tone];
     }
     const put = (x, y, c) => { if (y >= 0 && y < PH && g[y][x] && g[y][x] !== k.line) g[y][x] = c; };
     if (kind === "radish") for (let y = 24; y < PH; y++) for (let x = 0; x < PW; x++) put(x, y, k.tip);
@@ -150,7 +165,9 @@
     const row = (y, lo = 7, hi = 24) => { const xs = [...Array(PW).keys()].filter((x) => ins(x, y) && x >= lo && x <= hi); return xs.length ? [xs[0], xs[xs.length - 1]] : null; };
     if (cls === "knight") { // a saucepan for a helmet, handle sticking out
       const rim = Math.min(headTop + 4, fy - 2);
-      for (let y = headTop; y <= rim; y++) { const r = row(y); if (!r) continue; for (let x = r[0]; x <= r[1]; x++) set(x, y, y === rim ? "#5b636b" : x === r[0] || x === r[1] || y === headTop ? "#4a5158" : x < r[0] + 3 && y < headTop + 3 ? "#d7dde2" : "#a9b2ba"); }
+      for (let y = headTop; y <= rim; y++) { const r = row(y); if (!r) continue; const w = r[1] - r[0];
+        for (let x = r[0]; x <= r[1]; x++) { const f = (x - r[0]) / (w || 1); // lit from the left, like the veg
+          set(x, y, y === rim ? (f < 0.5 ? "#6d767f" : "#4f565d") : x === r[0] || x === r[1] || y === headTop ? (f < 0.5 ? "#6d767f" : "#41474d") : f < 0.25 && y < headTop + 3 ? "#eef2f5" : f < 0.45 ? "#c3cbd2" : f < 0.75 ? (f < 0.6 && (x + y) % 2 ? "#c3cbd2" : "#9aa3ab") : "#7d868e"); } }
       const r = row(rim) || [10, 21]; for (let i = 1; i <= 6; i++) { set(r[1] + i, rim, "#3d3328"); set(r[1] + i, rim - 1, i === 6 ? "#3d3328" : null); } set(r[1] + 6, rim - 1, "#3d3328");
     } else if (cls === "wizard") { // a tall pointy hat with stars
       const brim = Math.max(headTop + 2, 9), tip = brim - 9;
@@ -159,7 +176,8 @@
       [[15, tip + 4], [17, tip + 6], [14, tip + 7]].forEach(([x, y]) => set(x, y, "#f2d34a")); set(16, tip - 1, "#f2d34a");
     } else if (cls === "ranger") { // a leafy hood: over the top, down the sides, face left open
       for (let y = headTop; y <= Math.min(PH - 1, fy + 5); y++) { const r = row(y); if (!r) continue;
-        for (let x = r[0]; x <= r[1]; x++) if (y <= fy - 2 || x <= r[0] + 1 || x >= r[1] - 1) set(x, y, x === r[0] || x === r[1] || y === headTop ? "#2c4a22" : (x + y) % 5 === 0 ? "#6fae63" : "#4f7d3a"); }
+        for (let x = r[0]; x <= r[1]; x++) if (y <= fy - 2 || x <= r[0] + 1 || x >= r[1] - 1) { const f = (x - r[0]) / ((r[1] - r[0]) || 1);
+          set(x, y, x === r[0] || x === r[1] || y === headTop ? (f < 0.5 ? "#3d6330" : "#24401c") : (x + y) % 5 === 0 ? (f < 0.6 ? "#8cc47c" : "#5e9452") : f < 0.3 ? "#6a9e55" : f < 0.7 ? "#4f7d3a" : "#3d6430"); } }
       set(16, headTop - 1, "#2c4a22"); set(17, headTop - 2, "#2c4a22"); // the point
     } else if (cls === "bard") { // a lute held out at its side, neck up and away from the face
       const L = ["..###..", ".#ooo#.", "#ooooo#", "#oo*oo#", "#ooooo#", ".#####."], top = Math.min(fy + 6, PH - L.length), left = 22;
