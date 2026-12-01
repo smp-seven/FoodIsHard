@@ -627,3 +627,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.28.11
 - The version number at the bottom of Settings is now a small tile.
 - Updates to a small extra.
+
+## 0.28.12
+- Updates to a small extra.

@@ -11,7 +11,8 @@ const PET_COLOUR = { potato: "#d9a865", carrot: "#ef8a2c", beetroot: "#a3324f", 
 const PET_HOW = { sleepy: "tired", hungry: "hungry", stuffed: "stuffed", old: "old", mucky: "dirty", dirty: "dirty" };
 const petBits = (k) => { const [how, kind] = k.slice(4).includes("-") ? k.slice(4).split("-") : ["", k.slice(4)]; return { how: PET_HOW[how] || "", kind }; };
 const petWord = (k) => { const { how, kind } = petBits(k); return how ? `${how} ${kind}` : kind; };
-const potName = (k) => (k.startsWith("pet:") ? ((b) => `a ${b.how ? b.how + " " : ""}pet ${b.kind}`)(petBits(k)) : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
+const anA = (w) => (/^[aeiou]/i.test(w) ? "an" : "a");
+const potName = (k) => (k.startsWith("pet:") ? ((b) => { const w = b.how ? `${b.how} pet` : "pet"; return `${anA(w)} ${w} ${b.kind}`; })(petBits(k)) : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
 // What colour a thing turns the soup: by what it is where we can tell, otherwise by its aisle
 const POT_WORD_COLOUR = [[/tomato|pepper|chilli|paprika|harissa|ketchup|radish|strawberr|raspberr|cherr/, "#c8412c"], [/beetroot|red cabbage|plum|blueberr|blackberr/, "#7a2a4f"],
   [/carrot|squash|sweet potato|orange|mango|apricot|turmeric|curry|lentil/, "#e08a2c"], [/spinach|kale|pea|bean|herb|basil|coriander|parsley|mint|broccoli|courgette|cabbage|leek|pesto|lettuce|rocket|cucumber|lime|edamame|green/, "#6aa84f"],
