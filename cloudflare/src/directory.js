@@ -28,8 +28,6 @@ const newId = () => [...crypto.getRandomValues(new Uint8Array(9))].map((b) => "a
 /** The ways in: plain, or a pet caught off guard (asleep, overstuffed, snacking from the pot, getting on a bit,
  *  or mucky, which only works while the week's pot is still plain water). */
 export const POT_MOMENTS = ["plain", "sleepy", "stuffed", "hungry", "old", "mucky"];
-/** However off guard a pet is, once this many have gone in this week there's no room for another. */
-export const POT_PET_CAP = 10;
 
 export class Directory extends DurableObject {
   constructor(ctx, env) {
@@ -95,7 +93,7 @@ export class Directory extends DurableObject {
     const petToday = !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("petday", email, this.potDay()));
     const used = [];
     if (!free) for (const why of POT_MOMENTS) if (this.row("SELECT tag FROM pot_pet WHERE tag = ?", await this.petTag(email, why))) used.push(why);
-    return { week, total: w.total, pets: w.pets, top, past, doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, petRoom: free || w.pets < POT_PET_CAP, ...(free ? { testing: true } : {}) };
+    return { week, total: w.total, pets: w.pets, top, past, doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, ...(free ? { testing: true } : {}) };
   }
   potCount(week, k) {
     this.sql.exec("INSERT INTO pot (week, k, n) VALUES (?, ?, 1) ON CONFLICT(week, k) DO UPDATE SET n = n + 1", week, k);
@@ -121,12 +119,11 @@ export class Directory extends DurableObject {
     const tag = await this.petTag(email, why), todayTag = await this.potTag("petday", email, day);
     this.sql.exec("DELETE FROM pot_turn WHERE day <> ?", day); // yesterday's turns go
     const no = (why) => (free ? null : why);
-    const dodge = no(w.pets >= POT_PET_CAP && "full") // no room left this week, however off guard
-      || no(this.row("SELECT tag FROM pot_turn WHERE tag = ?", todayTag) && "today") // one push a day each
+    const dodge = no(this.row("SELECT tag FROM pot_turn WHERE tag = ?", todayTag) && "today") // one push a day each
       || no(why === "sleepy" && !night && "awake") // only really asleep at night
       || no(why === "mucky" && w.total && "notWater") // a bath only while the pot's still plain water
       || no(this.row("SELECT tag FROM pot_pet WHERE tag = ?", tag) && "used"); // each way in only once, ever
-    if (dodge) return { ...(await this.potView(email)), dodged: true, full: dodge === "full", today: dodge === "today" };
+    if (dodge) return { ...(await this.potView(email)), dodged: true, today: dodge === "today" };
     if (!free) { this.sql.exec("INSERT INTO pot_pet (tag) VALUES (?)", tag); this.sql.exec("INSERT INTO pot_turn (tag, day) VALUES (?, ?)", todayTag, day); }
     this.potCount(week, "pet:" + (why === "plain" ? "" : why + "-") + kind); // how it got in goes in its name, so the soup drops hints
     this.sql.exec("UPDATE pot_week SET pets = pets + 1 WHERE week = ?", week);

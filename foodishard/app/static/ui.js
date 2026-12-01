@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.28.6"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.28.7"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -764,9 +764,9 @@ function viewSettings() {
     <div class="list"><div class="row" style="padding:13px 16px"><span class="grow"><b>Copy your feedback</b><br><span class="small muted">Paste it to Claude</span></span><button class="btn sm" data-act="copyFeedback">${icon("copy", 16)}Copy</button></div></div>`}
     <p class="section-label">About</p>
     <div class="list"><button class="rrow" data-act="about"><span class="grow"><b>About FoodIsHard, your data and safety</b><br><span class="small muted">Includes notes on allergies and babies</span></span><span class="muted">›</span></button></div>
-    <p class="section-label">Appearance</p>
+    ${retroOn() || (typeof retroUnlocked === "function" && retroUnlocked()) || (app.account && app.account.admin) ? `<p class="section-label">Appearance</p>
     <div class="list"><label class="row" style="padding:13px 16px"><span class="grow"><b>Retro mode</b></span>
-      <span class="switch"><input type="checkbox" data-set="retro" ${retroOn() ? "checked" : ""}><i></i></span></label></div>
+      <span class="switch"><input type="checkbox" data-set="retro" ${retroOn() ? "checked" : ""}><i></i></span></label></div>` : ""}
 
     <p class="section-label">Your account and data</p>
     <div class="list"><button class="rrow" data-act="accountData" style="padding:13px 16px"><span class="grow"><b>Manage</b><br><span class="small muted">Backups${app.host === "Cloudflare" ? ", sign out, delete account" : ""}</span></span><span class="muted" aria-hidden="true">›</span></button></div>

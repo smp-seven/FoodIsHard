@@ -544,11 +544,10 @@ await test("communal pot: one extra push for each moment a pet is off guard, eac
   assert.equal(v.petIn, true); // one push, one moment: the rest were still there
   assert.deepEqual(v.petUsed.sort(), ["hungry", "old", "plain", "stuffed"]);
   assert.equal(v.pets, 4);
-  // ten a week, however off guard: then there's no room
+  // no weekly limit: plenty of others can still get theirs in
   onDay(5);
-  for (let i = 0; i < 6; i++) await call("/api/pot/pet", { e, email: `p${i}@example.com`, body: { kind: "pear" } });
-  const full = await call("/api/pot/pet", { e, email: "ben@example.com", body: { kind: "pear" } });
-  assert.equal(full.body.full, true); assert.equal(full.body.pets, 10); assert.equal(full.body.petRoom, false);
+  for (let i = 0; i < 6; i++) assert.equal((await call("/api/pot/pet", { e, email: `p${i}@example.com`, body: { kind: "pear" } })).body.dodged, undefined);
+  v = (await call("/api/pot/pet", { e, email: "ben@example.com", body: { kind: "pear" } })).body; assert.equal(v.dodged, undefined); assert.equal(v.pets, 11);
   assert.equal(logic.nightIn("Europe/London", new Date("2026-11-30T23:30:00Z")), true);
   assert.equal(logic.nightIn("Europe/London", new Date("2026-11-30T15:00:00Z")), false);
   assert.equal(logic.nightIn("Asia/Tokyo", new Date("2026-11-30T15:00:00Z")), true); // midnight in Tokyo

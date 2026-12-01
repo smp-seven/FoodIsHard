@@ -138,8 +138,16 @@ function potWays(pet) {
   const used = app.pot.petUsed || (app.pot.petIn ? ["plain"] : []);
   return [pet.mood === "asleep" && "sleepy", potSnacking && "hungry", pet.stuffed && "stuffed", pet.dirty && (!app.pot.total || app.pot.testing) && "mucky", pet.days >= 30 && "old", "plain"].filter((w) => w && !used.includes(w));
 }
+/** Getting a pet in every way there is unlocks Retro mode in Settings (remembered on this phone once seen). */
+const POT_ALL_WAYS = ["plain", "sleepy", "stuffed", "hungry", "old", "mucky"];
+function retroUnlocked() {
+  try { if (localStorage.getItem("fihRetroKey") === "1" || localStorage.getItem("fihRetro") !== null) return true; } catch { /* fine */ } // already had it: keep it
+  const used = app.pot && app.pot.petUsed;
+  if (!used || !POT_ALL_WAYS.every((w) => used.includes(w))) return false;
+  try { localStorage.setItem("fihRetroKey", "1"); } catch { /* fine */ }
+  return true;
+}
 const POT_NO = {
-  full: (n) => `There's no room left in the pot for ${n}. Try again next week.`,
   today: (n) => `${n} saw what happened earlier. Not today.`,
 };
 const POT_FELL = {
@@ -200,17 +208,17 @@ Object.assign(ACTIONS, {
   potPet: async (d, el) => {
     const pet = globalThis.FIHPet && FIHPet.current(); if (!pet) return;
     const dodge = (say) => { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = say; const s = $(".pot-say"); if (s) s.textContent = say; else drawPot(); };
-    if (app.pot && app.pot.petRoom === false) return dodge(POT_NO.full(pet.name)); // the pot's full this week, whatever the moment
     if (app.pot && app.pot.petToday) return dodge(POT_NO.today(pet.name)); // one a day
     const ways = app.pot ? potWays(pet) : [];
     if (!ways.length) { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = [`${pet.name} saw what happened last time. Nope.`, `${pet.name} sidesteps you neatly.`, `Not a chance, says ${pet.name}.`][Math.floor(Math.random() * 3)]; const s = $(".pot-say"); if (s) s.textContent = potSay; else drawPot(); return; }
     const why = ways[0]; potSnackStop();
     el.classList.add("fall"); const st = $(".pot-stir"); if (st) st.remove(); // the spoon goes, the hands go up; in it goes, no questions asked
     setTimeout(async () => {
+      const hadKey = retroUnlocked();
       try { app.pot = await potCall("api/pot/pet", { kind: pet.kind, why }); } catch (e) { toast(e.message); return; }
       if (!app.pot.dodged) FIHPet.lose();
       potUpdateEntry();
-      potSay = app.pot.full ? POT_NO.full(pet.name) : app.pot.today ? POT_NO.today(pet.name) : app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${POT_FELL[why](pet.name)} Oops. Something's sprouting back in the garden…`;
+      potSay = app.pot.today ? POT_NO.today(pet.name) : app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${POT_FELL[why](pet.name)} Oops. Something's sprouting back in the garden…${!hadKey && retroUnlocked() ? " And something new has turned up in Settings." : ""}`;
       drawPot();
     }, 900);
   },
