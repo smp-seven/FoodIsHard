@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.32.1"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.32.2"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -1795,7 +1795,6 @@ const ACTIONS = {
   noticeDismiss: () => dismissNotice(),
   updateNow: () => updateNow(),
   adminNotice: () => openAdminNotice(),
-  adminPotTest: (d, el) => adminDo("api/admin/pot-test", { on: el.checked }, () => { app.pot = null; toast(el.checked ? "Pot limits off for you" : "Pot limits back on"); }),
   adminBubble: (d, el) => adminDo("api/admin/bubble", { on: el.checked }, () => { app.reportBubble = el.checked; reportBubble(); toast(el.checked ? "💬 button on for everyone" : "💬 button off for everyone"); }),
   adminNoticeClear: async () => { if (await askConfirm("Take the message down? Anyone who hasn't seen it yet won't.")) adminDo("api/admin/notice/clear", {}, () => toast("Message taken down")); },
   signOut: () => signOut(),
@@ -2756,9 +2755,6 @@ function viewAdmin() {
       <button class="rrow" data-act="adminNotice" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>Message everyone</b>${ad.notice ? `<br><span class="small muted">Showing now · seen by ${ad.notice.seenBy} of ${ad.people}</span>` : ""}</span>${icon("right", 18)}</button>
       <label class="row" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>💬 Report button on every page</b><br><span class="small muted">Report a problem is always in Settings</span></span>
         <span class="switch"><input type="checkbox" data-act="adminBubble" ${ad.reportBubble !== false ? "checked" : ""}><i></i></span></label>
-      ${globalThis.FIHPet ? `<button class="rrow" data-act="petSandbox" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>Pet and pot sandbox</b></span>${icon("right", 18)}</button>` : ""}
-      <label class="row" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>No pot limits for me</b></span>
-        <span class="switch"><input type="checkbox" data-act="adminPotTest" ${ad.potTest ? "checked" : ""}><i></i></span></label>
       <button class="rrow" data-act="adminTermsAsk" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>Terms of use</b><br><span class="small muted">${ad.terms ? `${ad.terms.agreed} of ${ad.terms.people} agreed to the ${ad.terms.ask ? `update of ${shortDate(ad.terms.ask.at)}` : "current terms"}` : ""} · Ask everyone again</span></span>${icon("right", 18)}</button></div>
     <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn primary" data-act="adminNewHousehold">${icon("plus", 16)}New household</button>
       ${app.mode === "live" ? `<button class="btn" data-act="previewStart">See it as a new household</button>` : ""}</div>

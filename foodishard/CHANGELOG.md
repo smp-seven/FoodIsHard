@@ -675,3 +675,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.32.1
 - Updates to a small extra.
+
+## 0.32.2
+- Admin: the sandbox and the "No pot limits for me" switch moved from the admin panel to the bottom of the communal pot (admins only), and redraw the pot as you use them.

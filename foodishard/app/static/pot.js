@@ -244,7 +244,6 @@ function drawPot() {
     <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
     ${potIntroSeen() ? "" : `<div class="pot-intro"><b>Everyone's pot</b><span>Everyone using FoodIsHard shares this one pot of soup. Add an ingredient a day and watch it change. It's anonymous, a fresh pot starts every Monday, and it's just for fun: it doesn't touch your meals or shopping.</span><button class="btn sm" data-act="potIntroOk">Got it</button></div>`}
     <div class="pot-stage"><div class="pot-scene${pet ? ` has-pet ${potPose(pet)}` : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128, pet.dirty, pet.cls)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span>${pet.mood === "asleep" ? FIHPet.zzz(36).replace("pet-zzz", "pot-zzz") : ""}</button></div>${potSnacking ? "" : stirSvg(pet.kind)}${pet.cls === "wizard" ? sparkleSvg() : ""}` : ""}${cauldronSvg(v)}</div></div>
-    ${v.testing && pet ? `<div class="chips wrap" style="justify-content:center;margin:4px 0 8px">${["sleepy", "hungry", "stuffed", "mucky", "old", "level10", "reset"].map((w) => `<button class="chip" data-act="potTest" data-w="${w}">${w === "level10" ? "Level 10" : w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>` : ""}
     ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
     <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>
     ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip pot-chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
@@ -253,7 +252,8 @@ function drawPot() {
           <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}
     ${plotCard(v)}
     ${v.past.length ? `<p class="section-label">Served before</p><div class="list">${v.past.map((p) => `<div class="rrow" style="cursor:default"><span class="grow"><b>${esc(soupName(p))}</b><br><span class="small muted">Week of ${parseISO(p.week).getDate()} ${parseISO(p.week).toLocaleDateString("en-GB", { month: "short" })} · ${p.total} thing${p.total === 1 ? "" : "s"}${p.pets ? ` · ${p.pets} pet${p.pets === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>` : ""}
-    <p class="small muted" style="margin-top:14px">Everyone using the app can add to this once a day. New pot every Monday.</p>`, { keepScroll: true });
+    <p class="small muted" style="margin-top:14px">Everyone using the app can add to this once a day. New pot every Monday.</p>
+    ${app.account && app.account.admin && app.mode === "live" && globalThis.FIHPet ? sandboxHtml(v) : ""}`, { keepScroll: true });
   app.panel = { type: "pot" };
 }
 async function potCall(path, body) {
@@ -293,7 +293,6 @@ Object.assign(ACTIONS, {
   potWater: () => plotDo("water"),
   potHarvest: () => plotDo("harvest"),
   potIntroOk: () => { try { localStorage.setItem("fihPotIntro", "1"); } catch { /* fine */ } drawPot(); },
-  potTest: (d) => { FIHPet.test(d.w); potSnackStop(); potSnackDone = false; potSay = ""; drawPot(); }, // only shown while an admin has the pot's limits off
   potPick: (d) => potDrop(d.k),
   potRandom: () => { const ks = Object.keys(app.ing.items); potDrop(ks[Math.floor(Math.random() * ks.length)]); },
   potPet: async (d, el) => {
@@ -318,9 +317,10 @@ Object.assign(ACTIONS, {
 });
 
 // ---- admin sandbox: set up a pet, the plot and the pot for testing, without waiting days ----
-function openPetSandbox() {
+function sandboxHtml(v) {
   const p = FIHPet.current(), opt = (v, cur, label) => `<option value="${v}"${v === cur ? " selected" : ""}>${label}</option>`;
-  openSheet(`<p class="eyebrow">Admin</p><h1 class="title" style="font-size:24px">Pet and pot sandbox</h1>
+  return `<div class="pot-sandbox"><p class="eyebrow" style="margin-top:22px">Admin only</p><h2 class="h2" style="margin:0 0 4px">Sandbox</h2>
+    <label class="row between" style="margin:8px 0"><span><b>No pot limits for me</b></span><span class="switch"><input type="checkbox" data-act="sbLimits" ${v.testing ? "checked" : ""}><i></i></span></label>
     <p class="section-label">Pet (this phone)</p>
     <div class="card" style="padding:12px 14px;display:grid;gap:8px">
       <label class="row between">Kind <select class="input" id="sbKind" style="width:auto">${FIHPet.kinds().map((k) => opt(k, p && p.kind, k)).join("")}</select></label>
@@ -330,7 +330,7 @@ function openPetSandbox() {
       <div class="row wrap" style="gap:8px"><button class="btn sm primary" data-act="sbApply">${p ? "Set" : "Hatch"}</button><button class="btn sm" data-act="sbEgg">Back to an egg</button></div>
     </div>
     <p class="section-label">Mood</p>
-    <div class="chips wrap">${["sleepy", "hungry", "stuffed", "mucky", "old", "reset"].map((w) => `<button class="chip" data-act="sbMood" data-w="${w}">${w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>
+    <div class="chips wrap">${["sleepy", "hungry", "stuffed", "mucky", "old", "level10", "reset"].map((w) => `<button class="chip" data-act="sbMood" data-w="${w}">${w === "level10" ? "Level 10" : w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>
     ${app.staging ? `<p class="section-label">Plot and pot (test version only)</p>
     <div class="chips wrap"><button class="chip" data-act="sbServer" data-a="grow">Grow my plot now</button><button class="chip" data-act="sbServer" data-a="clearPlot">Clear my plot</button>
       <button class="chip" data-act="sbServer" data-a="emptyPot">Empty this week's pot</button><button class="chip" data-act="sbServer" data-a="forgetMe">Forget my pot history</button></div>`
@@ -344,19 +344,21 @@ function openPetSandbox() {
     <div class="row wrap" style="gap:8px;align-items:center"><label>Level <input class="input" id="sbOddsLevel" type="number" min="1" max="999" value="${p ? Math.max(10, p.level) : 20}" style="width:80px"></label>
       <select class="input" id="sbOddsCls" style="width:auto">${opt("", "", "no class")}${Object.entries(FIHPet.classes()).map(([k, v]) => opt(k, p && p.cls, v)).join("")}</select>
       <button class="btn sm" data-act="sbOdds">Roll 1,000 quests</button></div>
-    <p class="small" id="sbOddsOut" style="margin-top:8px"></p>`);
+    <p class="small" id="sbOddsOut" style="margin-top:8px"></p></div>`;
 }
+/** Redraw the pot after a sandbox change, staying where you'd scrolled to. */
+function sbRedraw() { if (app.panel && app.panel.type === "pot") drawPot(); }
 Object.assign(ACTIONS, {
-  petSandbox: () => openPetSandbox(),
-  sbApply: () => { FIHPet.sandbox({ kind: $("#sbKind").value, cls: $("#sbCls").value, level: $("#sbLevel").value, days: $("#sbDays").value }); toast("Pet set"); openPetSandbox(); },
-  sbEgg: () => { FIHPet.sandbox({ egg: true }); toast("Back to an egg"); openPetSandbox(); },
-  sbMood: (d) => { FIHPet.test(d.w); toast(`Pet: ${d.w}`); },
+  sbApply: () => { FIHPet.sandbox({ kind: $("#sbKind").value, cls: $("#sbCls").value, level: $("#sbLevel").value, days: $("#sbDays").value }); toast("Pet set"); sbRedraw(); },
+  sbEgg: () => { FIHPet.sandbox({ egg: true }); toast("Back to an egg"); sbRedraw(); },
+  sbMood: (d) => { FIHPet.test(d.w); potSnackStop(); potSnackDone = false; potSay = ""; sbRedraw(); },
+  sbLimits: async (d, el) => { try { await accountCall("api/admin/pot-test", { on: el.checked }); app.pot = await potCall("api/pot"); potFetchedAt = Date.now(); toast(el.checked ? "Pot limits off for you" : "Pot limits back on"); sbRedraw(); } catch (e) { toast(e.message); } },
   sbQuest: async (d) => {
     try {
-      if (d.a === "start") { const p = FIHPet.current(); if (!p) throw new Error("Hatch a pet first"); const r = await FIHQuest.start(p.level, p.cls); FIHPet.setAway(r.until); toast("Off on a quest"); return; }
+      if (d.a === "start") { const p = FIHPet.current(); if (!p) throw new Error("Hatch a pet first"); const r = await FIHQuest.start(p.level, p.cls); FIHPet.setAway(r.until); toast("Off on a quest"); sbRedraw(); return; }
       const r = await appFetch("api/admin/pot-sandbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ act: d.a }) }), res = await r.json();
       if (!r.ok) throw new Error(res.error || "Didn't work"); app.pot = res;
-      FIHPet.setAway(d.a === "questBack" ? Date.now() - 1 : 0); toast(d.a === "questBack" ? "Back now: open the pet to see what it found" : "Quest cancelled");
+      FIHPet.setAway(d.a === "questBack" ? Date.now() - 1 : 0); toast(d.a === "questBack" ? "Back now: open the pet to see what it found" : "Quest cancelled"); sbRedraw();
     } catch (e) { toast(e.message); }
   },
   sbGive: () => ACTIONS.sbServer({ a: "give:" + $("#sbSeed").value }),
@@ -370,7 +372,7 @@ Object.assign(ACTIONS, {
   sbServer: async (d) => {
     if (d.a === "emptyPot" && !(await askConfirm("Empty this week's pot on the test version, for everyone testing?", { ok: "Empty it" }))) return;
     try { const r = await appFetch("api/admin/pot-sandbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ act: d.a }) }), res = await r.json();
-      if (!r.ok) throw new Error(res.error || "Didn't work"); app.pot = res; potFetchedAt = Date.now(); potUpdateEntry(); toast("Done"); } catch (e) { toast(e.message); }
+      if (!r.ok) throw new Error(res.error || "Didn't work"); app.pot = res; potFetchedAt = Date.now(); potUpdateEntry(); toast("Done"); sbRedraw(); } catch (e) { toast(e.message); }
   },
 });
 
