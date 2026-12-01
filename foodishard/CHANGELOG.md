@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.34.1
+- New ingredient: frozen jacket potatoes (Frozen aisle, pack of 4). The microwave jacket potato recipe uses one per person instead of 250g of floury potatoes, cooks it from frozen as the pack says, and says how to use a fresh baking potato instead.
+
 ## 0.34.0
 - Calendar: deleting a repeating event asks whether to take out only that day, that day and every one after, or every time. Single days are kept with the event, locked like the rest of it.
 - Aisle order can be set per shop (chips at the top of the Aisle order sheet). A shop without its own order uses the usual one; "Same as usual" puts it back. The Shop tab uses a shop's own order when that shop's tab is picked.

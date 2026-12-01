@@ -3639,9 +3639,8 @@
    ],
    "ingredients": [
     {
-     "k": "potato",
-     "q": 250,
-     "u": "g"
+     "k": "frozen_jackets",
+     "q": 1
     },
     {
      "k": "baked_beans",
@@ -3687,10 +3686,10 @@
    ],
    "steps": [
     {
-     "t": "Get ready: scrub the potato and prick it all over with a fork. Grate the cheddar."
+     "t": "Get ready: take the jacket potato out of the freezer. Grate the cheddar."
     },
     {
-     "t": "Microwave the potato on full power for 10 to 12 minutes, turning halfway, until soft all the way through when squeezed (use an oven glove). Add 4 to 5 minutes for each extra potato. For crisp skin, air fry at 200°C for 5 minutes afterwards."
+     "t": "Microwave the jacket potato from frozen on full power, as the pack says, until piping hot all the way through. For crisp skin, air fry at 200°C for 5 minutes afterwards. No frozen ones? Scrub and prick a baking potato and microwave it for 10 to 12 minutes, turning halfway."
     },
     {
      "t": "Meanwhile, warm the beans in a small saucepan over a low heat for 4 to 5 minutes."

@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.34.1",
+   "notes": [
+    "The microwave jacket potato now puts frozen jacket potatoes on the shopping list."
+   ]
+  },
+  {
    "version": "0.34.0",
    "notes": [
     "Calendar: delete just one day of a repeating event, or that day and every one after.",
