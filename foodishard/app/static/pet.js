@@ -290,7 +290,21 @@
   }
   if ((load() || {}).mini) setMini(true); // still in the corner from last time
 
-  // The way in: tap the version number at the bottom of Settings seven times, quickly.
+  // The way in: tap the version tile at the bottom of Settings seven times, quickly.
+  // Each press makes a tiny click, in and out, made on the spot (no sound file).
+  let audio = null;
+  const click = (hz) => {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+      o.type = "square"; o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(hz / 2, t + 0.03);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.04, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.05);
+    } catch { /* no sound, no matter */ }
+  };
+  document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fih-ver")) click(900); }, true);
+  document.addEventListener("pointerup", (e) => { if (e.target.closest(".fih-ver")) click(1300); }, true);
   let taps = [];
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".fih-ver")) return;

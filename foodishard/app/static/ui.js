@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.28.10"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.28.11"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -770,7 +770,8 @@ function viewSettings() {
 
     <p class="section-label">Your account and data</p>
     <div class="list"><button class="rrow" data-act="accountData" style="padding:13px 16px"><span class="grow"><b>Manage</b><br><span class="small muted">Backups${app.host === "Cloudflare" ? ", sign out, delete account" : ""}</span></span><span class="muted" aria-hidden="true">›</span></button></div>
-    <p class="small muted" style="text-align:center;margin-top:24px">${app.mode === "live" ? `Synced through ${esc(app.host || "Home Assistant")}${app.user ? ` · signed in as ${esc(app.user)}` : ""}` : app.mode === "preview" ? "Previewing as a new household: nothing is saved" : "Preview: saved on this device only"} · <span class="fih-ver">FoodIsHard ${APP_VERSION}</span></p>
+    <p class="small muted" style="text-align:center;margin-top:24px">${app.mode === "live" ? `Synced through ${esc(app.host || "Home Assistant")}${app.user ? ` · signed in as ${esc(app.user)}` : ""}` : app.mode === "preview" ? "Previewing as a new household: nothing is saved" : "Preview: saved on this device only"}</p>
+    <p style="text-align:center;margin:10px 0 0"><button type="button" class="fih-ver">FoodIsHard ${APP_VERSION}</button></p>
     ${app.staging ? `<div style="text-align:center;margin-top:10px"><button class="btn sm" data-act="forceUpdate">${icon("refresh", 16)}Force update</button>
       <p class="small muted" style="margin:6px 0 0">Test version only. Fetches the newest version without clearing your data, so there's no need to clear cookies or site data (that also locks the calendar).</p></div>` : ""}`;
 }
@@ -2767,7 +2768,8 @@ function viewAdmin() {
       <span class="small muted">Leaving makes this an admin-only account${own.members.length <= 1 ? ", and deletes the household and its plans" : ""}.</span>
       <button class="btn sm" style="align-self:flex-start" data-act="adminLeave">Make this an admin-only account</button></div></div>` : ""}
     <div style="text-align:center;margin-top:24px"><button class="btn sm" data-act="signOut">Sign out</button></div>
-    <p class="small muted" style="text-align:center;margin-top:10px">Signed in as ${esc(acct && acct.me ? acct.me.email : app.user)} · admin · <span class="fih-ver">FoodIsHard ${APP_VERSION}</span></p>`;
+    <p class="small muted" style="text-align:center;margin-top:10px">Signed in as ${esc(acct && acct.me ? acct.me.email : app.user)} · admin</p>
+    <p style="text-align:center;margin:10px 0 0"><button type="button" class="fih-ver">FoodIsHard ${APP_VERSION}</button></p>`;
 }
 // ---- Recipe feedback from every household (its own screen, off the dashboard) ----
 const RATING_LABEL = { loved: "Loved it", fine: "Fine", never: "Not again", problem: "Problem" };
