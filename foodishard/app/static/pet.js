@@ -179,6 +179,13 @@
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
     zzz,
+    /** You got to the end of a recipe: a pet that's out watches you cook, and goes up a level (once a day). */
+    cooked: (recipe) => {
+      const p = load(); if (!p || p.stage !== "pet") return; tick(p);
+      const day = new Date().toDateString(); if (p.cookDay === day) return;
+      p.cookDay = day; count(p, "meals"); p.news = `${p.name} watched you cook${recipe ? ` ${recipe.toLowerCase()}` : ""}. Level up! Now level ${level(p)}.`;
+      save(p); const m = document.querySelector("#petMini"); if (m) { m.classList.remove("hop"); void m.offsetWidth; m.classList.add("hop"); }
+    },
     feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + n); count(p, "snacks"); save(p); return p.food; }, // a handful from the pot
     lose: (how) => { const p = load(); if (p && p.stage === "pet") { remember(p, how || "plain"); save({ stage: "egg", cracks: 0, mini: false, at: Date.now() }); } const m = document.querySelector("#petMini"); if (m) m.remove(); },
   };
@@ -186,8 +193,7 @@
   // ---- stats: what it's done, its level, and the pets that came before (all on this phone) ----
   const PAST_KEY = "fihPets";
   const count = (p, k) => { p.n = p.n || {}; p.n[k] = (p.n[k] || 0) + 1; };
-  const cared = (p) => { const n = p.n || {}; return (n.fed || 0) + (n.played || 0) + (n.washed || 0); };
-  const level = (p) => 1 + Math.floor(Math.sqrt(cared(p) / 2)); // 2 cares for level 2, 8 for 3, 18 for 4…
+  const level = (p) => 1 + ((p.n && p.n.meals) || 0); // a level for every meal cooked while it was out (one a day)
   const pastPets = () => { try { return JSON.parse(localStorage.getItem(PAST_KEY)) || []; } catch { return []; } };
   /** Keep a pet in the family history when it goes: into the pot (and how), replanted, or off to its nan's. */
   function remember(p, how) {
@@ -203,7 +209,7 @@
     const used = (typeof app !== "undefined" && app.pot && app.pot.petUsed) || past.map((x) => x.how);
     const stat = (label, v) => `<div class="pet-stat"><b>${v}</b><span>${label}</span></div>`;
     return `<div class="pet-stats">
-      <div class="pet-stat-row">${stat("Level", level(p))}${stat("Fed", n.fed || 0)}${stat("Played", n.played || 0)}${stat("Washed", n.washed || 0)}${stat("Snacks", n.snacks || 0)}</div>
+      <div class="pet-stat-row">${stat("Level", level(p))}${stat("Meals", n.meals || 0)}${stat("Fed", n.fed || 0)}${stat("Played", n.played || 0)}${stat("Washed", n.washed || 0)}${stat("Snacks", n.snacks || 0)}</div>
       <p class="pet-h">Ways into the pot</p>
       <div class="pet-ways">${WAYS.map(([w, word]) => used.includes(w) ? `<span class="on">${word}</span>` : `<span>?</span>`).join("")}</div>
       ${past.length ? `<p class="pet-h">Past pets</p><div class="pet-past">${past.slice(0, 6).map((x) => `<div><b>${esc2(x.name)}</b> <span>(${x.days} day${x.days === 1 ? "" : "s"}, level ${x.level || 1})</span> ${WENT[x.how] || WENT.plain}.</div>`).join("")}</div>` : ""}
@@ -226,6 +232,7 @@
       <div class="pet-btns"><button class="btn" data-pet="restart">Find a new egg</button></div>`;
     else {
       const sleeping = asleep(p);
+      if (p.news && !say) { say = p.news; anim = "bounce"; } // news from the kitchen
       if (stats) body = `<p class="pet-name"><b>${p.name}</b> · <span class="muted">${ageText(p)}</span></p>${statsView(p)}`;
       else body = `${spud(p, anim)}<p class="pet-name"><b>${p.name}</b> · <span class="muted">Level ${level(p)} · ${ageText(p)}</span></p>
         <p class="pet-say">${say || (sleeping ? "Zzz… (it's bedtime)" : mood(p) === "happy" ? "Living its best life." : mood(p) === "ok" ? "Doing alright." : "Looking a bit sorry for itself.")}</p>
@@ -235,6 +242,7 @@
             <button class="pet-link" data-pet="stats">Stats</button>`}`;
     }
     box.querySelector(".pet-body").innerHTML = body; anim = ""; say = "";
+    if (p.news) { delete p.news; save(p); }
   }
   function act(what) {
     const p = tick(load()); if (!p) return;
@@ -292,6 +300,7 @@
       .pet-bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}.pet-bar span{width:42px;text-align:left}
       .pet-bar i{flex:1;height:8px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}.pet-bar b{display:block;height:100%;border-radius:5px;transition:width .4s}
       .pet-btns{display:flex;gap:8px;justify-content:center;margin-top:12px}
+      #petMini.hop{animation:petHop .5s 2}@keyframes petHop{50%{transform:translateY(-8px)}}
       .pet-link{background:none;border:0;font:inherit;font-size:13px;color:var(--muted,#888);text-decoration:underline;cursor:pointer;margin-top:10px;padding:4px 8px}
       .pet-stats{text-align:left;margin-top:8px}.pet-stat-row{display:flex;gap:6px;justify-content:space-between}
       .pet-stat{flex:1;text-align:center;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 2px}.pet-stat b{display:block;font-size:17px}.pet-stat span{font-size:11px;color:var(--muted,#888)}
