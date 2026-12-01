@@ -672,3 +672,6 @@ Changes from an independent review of the calendar's encryption.
 ## 0.32.0
 - Updates to a small extra.
 - Admin sandbox: more testing tools for the communal pot and plot.
+
+## 0.32.1
+- Updates to a small extra.

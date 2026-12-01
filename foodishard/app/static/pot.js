@@ -26,8 +26,8 @@ const POT_WORD_COLOUR = [[/tomato|pepper|chilli|paprika|harissa|ketchup|radish|s
   [/cheese|cheddar|mozzarella|cream|milk|yoghurt|butter|mascarpone|ricotta|paneer|halloumi|feta/, "#f3e6be"], [/mushroom|cumin|cinnamon|soy|miso|chocolate|cocoa|coffee|marmite|gravy/, "#7a5232"]];
 // found seeds: "seed:<id>" when tipped in (or an ordinary one a pet brought back), "crop:<id>" when one was grown
 const SPECIAL_COLOUR = { firepepper: "#e0452a", moonbean: "#3d3a7a", honeyroot: "#e0a52a", ghostgarlic: "#e8eef2", thunderleek: "#5a7fb0", cloudberry: "#f4ecf6",
-  grumbleroot: "#6b5a3a", royalsprout: "#8a4fc0", goldheart: "#f2c63a", prismpea: "#d05ad0", toxiccap: "#7dff3a", glowbulb: "#fff6a0", frostmelon: "#bfe6ff", starseed: "#ffe27a" };
-const seedName = (id) => id.replace(/^(fire|moon|honey|ghost|thunder|cloud|grumble|royal|gold|prism|toxic|glow|frost|star)/, "$1 ").replace(/ $/, "").replace(/^./, (c) => c.toUpperCase());
+  grumbleroot: "#6b5a3a", royalsprout: "#8a4fc0", goldheart: "#f2c63a", prismpea: "#d05ad0", toxiccap: "#7dff3a", glowbulb: "#fff6a0", frostmelon: "#bfe6ff", starseed: "#ffe27a", volcanopepper: "#ff4a1a" };
+const seedName = (id) => id.replace(/^(fire|moon|honey|ghost|thunder|cloud|grumble|royal|gold|prism|toxic|glow|frost|star|volcano)/, "$1 ").replace(/ $/, "").replace(/^./, (c) => c.toUpperCase());
 const potColour = (k) => {
   if (k.startsWith("seed:") || k.startsWith("crop:")) return SPECIAL_COLOUR[k.slice(5)] || "#9a6a3c";
   if (k.startsWith("pet:")) { const { how, kind } = petBits(k); return how === "dirty" ? "#8a6a44" : PET_COLOUR[kind] || "#d9a865"; } // a dirty one's muddy
@@ -45,7 +45,7 @@ function soupName(v) {
   const grown = [...new Set(v.top.filter((t) => t.k.startsWith("crop:")).map((t) => seedName(t.k.slice(5)).toLowerCase()))].slice(0, 2); // a special crop always makes the name too
   const names = [...v.top.filter((t) => !t.k.startsWith("pet:") && !t.k.startsWith("crop:")).slice(0, 2).map((t) => potName(t.k)), ...grown, ...pets];
   const top = names.length > 2 ? [names.slice(0, -1).join(", "), names[names.length - 1]] : names;
-  const adj = v.effect === "acid" ? "Toxic" : v.adj || ["Hearty", "Mysterious", "Bubbling", "Questionable", "Golden", "Rustic", "Chaotic", "Velvety", "Bold", "Suspicious"][h % 10]; // a name seed (or a toxic bloom) picks the word
+  const adj = v.effect === "acid" ? "Toxic" : v.effect === "fire" ? "Bubbling" : v.adj || ["Hearty", "Mysterious", "Bubbling", "Questionable", "Golden", "Rustic", "Chaotic", "Velvety", "Bold", "Suspicious"][h % 10]; // a name seed (or a toxic bloom) picks the word
   const style = ["soup", "broth", "stew", "potage", "chowder", "hotpot", "pottage", "bisque"][(h >> 4) % 8];
   return `${adj} ${top.join(" & ")} ${style}`.replace(/^./, (c) => c.toUpperCase());
 }
@@ -85,7 +85,9 @@ function cauldronSvg(v, w = 240) {
   for (let x = 13; x < 35; x++) px(x, 8, x % 5 === 0 ? lighter : soup, rb(x));
   [[1, 15], [1, 16], [2, 14], [2, 17], [46, 15], [46, 16], [45, 14], [45, 17]].forEach(([x, y]) => px(x, y, METAL)); // handles
   [[13, 33], [14, 34], [34, 33], [33, 34], [23, 33], [24, 33]].forEach(([x, y]) => px(x, y, METAL)); // legs
-  for (let x = 12; x < 37; x++) if ((x * 5) % 7 < 3) px(x, 35, x % 2 ? "#e0702a" : "#f2b33a", "flame"); // a little fire
+  if (fx === "fire") { // a volcano pepper: the fire roars, right round the bottom of the pot
+    for (let x = 8; x < 41; x++) { const h = 2 + ((x * 7) % 5 > 2 ? 2 : 1) + (x > 16 && x < 32 ? 1 : 0); for (let i = 0; i < h; i++) px(x, 35 - i, i === h - 1 ? "#ffe27a" : i >= h - 2 ? "#f2b33a" : i ? "#e0702a" : "#c8341a", `flame f${(x + i) % 3}`); }
+  } else for (let x = 12; x < 37; x++) if ((x * 5) % 7 < 3) px(x, 35, x % 2 ? "#e0702a" : "#f2b33a", "flame"); // a little fire
   const chunks = v.total ? v.top.slice(0, 4).map((t) => potColour(t.k)) : ["#cfe6fb"]; // empty: just a few bubbles in the water
   [[11, 8], [19, 7], [28, 7], [36, 8], [15, 9], [32, 9]].forEach(([x, y], i) => { const c = chunks[i % Math.max(1, chunks.length)] || "#fff"; px(x, y, c, `bub b${i % 3}`); px(x + 1, y, c, `bub b${i % 3}`); });
   const steam = fx === "frost" ? "#dff3ff" : fx === "acid" ? "#c6ff7a" : "#ffffff";

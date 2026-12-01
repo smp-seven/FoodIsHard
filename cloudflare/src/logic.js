@@ -229,6 +229,7 @@ export const SPECIAL_SEEDS = {
   grumbleroot: { tier: "name", word: "Grumpy", days: 5 }, royalsprout: { tier: "name", word: "Fancy", days: 6 },
   goldheart: { tier: "rare", effect: "gold", days: 30 }, prismpea: { tier: "rare", effect: "rainbow", days: 25 }, toxiccap: { tier: "rare", effect: "acid", days: 20 },
   glowbulb: { tier: "rare", effect: "glow", days: 22 }, frostmelon: { tier: "rare", effect: "frost", days: 28 }, starseed: { tier: "rare", effect: "stars", days: 30 },
+  volcanopepper: { tier: "rare", effect: "fire", days: 24 },
 };
 /** What a pet brings back from a quest. Its class tilts the odds (never shown to anyone), and every level past 20 helps find a rare seed.
  *  ordinary: the plot's everyday seeds. rand: for tests. */
