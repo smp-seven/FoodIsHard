@@ -309,10 +309,12 @@
       save(p); const m = document.querySelector("#petMini"); if (m) setMini(true);
     },
     /** You got to the end of a recipe: a pet that's out watches you cook, and goes up a level (once a day). */
-    cooked: (recipe) => {
-      const p = load(); if (!p || p.stage !== "pet") return; tick(p);
-      const day = new Date().toDateString(); if (p.cookDay === day) return;
-      p.cookDay = day; count(p, "meals"); p.news = `${p.name} watched you cook${recipe ? ` ${recipe.toLowerCase()}` : ""}. Level up! Now level ${level(p)}.`;
+    cooked: (recipe, { byHousehold = false } = {}) => {
+      const p = load(); if (!p || p.stage !== "pet" || (p.away && Date.now() < p.away)) return; tick(p); // out on a quest: it'll catch the smell when it's back
+      const day = new Date().toDateString(); if (p.cookDay === day) return; // one level a day, whoever cooked
+      p.cookDay = day; count(p, "meals");
+      const what = recipe ? ` ${recipe.toLowerCase()}` : "";
+      p.news = byHousehold ? `${p.name} smelled${what || " dinner"} cooking at home. Level up! Now level ${level(p)}.` : `${p.name} watched you cook${what}. Level up! Now level ${level(p)}.`;
       save(p); const m = document.querySelector("#petMini"); if (m) { m.classList.remove("hop"); void m.offsetWidth; m.classList.add("hop"); }
     },
     feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + (p.cls === "ranger" ? n / 2 : n)); /* a ranger nibbles */ count(p, "snacks"); save(p); return p.food; }, // a handful from the pot
@@ -444,6 +446,16 @@
   const backFromQuest = () => { const p = load(); return !!p && p.stage === "pet" && !!p.away && Date.now() >= p.away; };
   const checkBack = () => { if (backFromQuest() && !document.querySelector("#petBox") && !document.querySelector("#petMini.news")) setMini(true, { news: true }); };
   setInterval(checkBack, 60000); setTimeout(checkBack, 1500);
+  /** Someone in the household finished cooking tonight's dinner (it's marked cooked in the shared plan): every pet at home levels up, once a day. */
+  const checkCooked = () => {
+    try {
+      if (typeof todaySlot !== "function" || typeof planFor !== "function" || !app.state) return;
+      const { week, i } = todaySlot(), d = planFor(week)[i];
+      if (d && d.cooked) FIHPet.cooked((app.byId[d.cooked] || {}).name, { byHousehold: true });
+    } catch { /* not ready yet */ }
+  };
+  setInterval(checkCooked, 30000); setTimeout(checkCooked, 2500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkCooked(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkBack(); }); // coming back to the app
   { const p = load(); if (p && p.away && p.away > Date.now() && p.away - Date.now() < 9 * HOUR) setTimeout(checkBack, p.away - Date.now() + 500); }
   // the corner pet nods off at night and wakes in the morning by itself
