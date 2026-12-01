@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.32.4",
+   "notes": [
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.32.3",
    "notes": [
     "The communal pot opens in a smaller window from the bottom again, and its pictures are a size smaller."

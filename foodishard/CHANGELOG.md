@@ -681,3 +681,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.32.3
 - The communal pot opens as a shorter sheet (60% of the screen, scroll for the rest) and its pixel art is drawn a size smaller (4 screen pixels per pixel, every pixel where it was).
+
+## 0.32.4
+- Updates to a small extra.
