@@ -42,7 +42,9 @@ function soupName(v) {
   if (!v.total) return "An empty pot";
   // the two biggest ingredients, plus any pets that fell in (however few): they always make the name
   const h = hashOf(v.week), pets = [...new Set(v.top.filter((t) => t.k.startsWith("pet:")).map((t) => petWord(t.k)))].slice(0, 2);
-  const grown = [...new Set(v.top.filter((t) => t.k.startsWith("crop:")).map((t) => seedName(t.k.slice(5)).toLowerCase()))].slice(0, 2); // a special crop always makes the name too
+  // a special crop always makes the name too, unless its whole job was changing the name's first word (then it's said already)
+  const renames = (id) => { const x = (v.special || {})[id] || {}; return !!x.word || x.effect === "acid" || x.effect === "fire"; };
+  const grown = [...new Set(v.top.filter((t) => t.k.startsWith("crop:") && !renames(t.k.slice(5))).map((t) => seedName(t.k.slice(5)).toLowerCase()))].slice(0, 2);
   const names = [...v.top.filter((t) => !t.k.startsWith("pet:") && !t.k.startsWith("crop:")).slice(0, 2).map((t) => potName(t.k)), ...grown, ...pets];
   const top = names.length > 2 ? [names.slice(0, -1).join(", "), names[names.length - 1]] : names;
   const adj = v.effect === "acid" ? "Toxic" : v.effect === "fire" ? "Bubbling" : v.adj || ["Hearty", "Mysterious", "Bubbling", "Questionable", "Golden", "Rustic", "Chaotic", "Velvety", "Bold", "Suspicious"][h % 10]; // a name seed (or a toxic bloom) picks the word
