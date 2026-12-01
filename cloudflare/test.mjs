@@ -72,7 +72,7 @@ function sqlStorage() {
   return {
     exec(q, ...args) {
       const stmt = db.prepare(q);
-      const rows = /^\s*select/i.test(q) ? stmt.all(...args).map((r) => ({ ...r })) : (stmt.run(...args), []);
+      const rows = /^\s*select|\breturning\b/i.test(q) ? stmt.all(...args).map((r) => ({ ...r })) : (stmt.run(...args), []); // like Cloudflare: SELECT and RETURNING give rows
       return { toArray: () => rows, one: () => rows[0] };
     },
   };
@@ -636,8 +636,12 @@ await test("quests, the seed tin and special seeds: nothing can be conjured, and
     assert.ok(!JSON.stringify(v).includes("@"));
   } finally { Date.now = realNow; }
 });
-await test("communal pot: an admin can lift the limits for themselves only, and nobody else can", async () => {
-  const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada", "ana@example.com": "Ana" } }) });
+await test("communal pot: an admin can lift the limits for themselves only, only on the test version, and nobody else can", async () => {
+  const live = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada" } }) });
+  await call("/api/admin/pot-test", { e: live, email: "admin@example.com", body: { on: true } });
+  await call("/api/pot", { e: live, email: "admin@example.com", body: { k: "onion" } });
+  assert.equal((await call("/api/pot", { e: live, email: "admin@example.com", body: { k: "leek" } })).status, 400); // never on the real shared pot
+  const e = makeEnv({ STAGING: "1", HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada", "ana@example.com": "Ana" } }) });
   const pot = (email, body, path = "/api/pot") => call(path, { e, email, ...(body ? { body } : {}) });
   assert.equal((await pot("ana@example.com", { on: true }, "/api/admin/pot-test")).status, 403);
   assert.equal((await pot("admin@example.com", { on: true }, "/api/admin/pot-test")).status, 200);
@@ -652,6 +656,60 @@ await test("communal pot: an admin can lift the limits for themselves only, and 
   assert.equal((await pot("admin@example.com")).body.doneToday, false); // switching back on doesn't count the test turns
   await pot("admin@example.com", { k: "onion" });
   assert.equal((await pot("admin@example.com", { k: "onion" })).status, 400);
+});
+
+await test("communal pot: levels capped at 100, the phone's time zone for night, UK days, and everything forgotten when you leave", async () => {
+  const realNow = Date.now; Date.now = () => Date.parse("2026-11-30T23:30:00Z"); // 11:30pm in London, 8:30am in Tokyo
+  try {
+    const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "ana@example.com": "Ana", "ben@example.com": "Ben" } }) });
+    let v = (await call("/api/pot/pet", { e, email: "ana@example.com", body: { kind: "pear", level: 9999, cls: "wizard" } })).body;
+    assert.ok(v.top.some((t) => t.k === "pet:pear~wizard~100"), JSON.stringify(v.top)); // claimed 9999, counted as 100
+    assert.equal((await call("/api/pot/pet", { e, email: "ben@example.com", body: { kind: "pear", why: "sleepy", tz: "Asia/Tokyo" } })).body.dodged, true); // it's morning there
+    assert.equal((await call("/api/pot/pet", { e, email: "ben@example.com", body: { kind: "pear", why: "sleepy", tz: "Europe/London" } })).body.dodged, undefined); // night here
+    assert.equal((await call("/api/pot/pet", { e, email: "ben@example.com", body: { kind: "pear", why: "sleepy", tz: "Not/A_Zone" } })).status, 200); // a made-up zone is ignored
+    assert.equal(logic.ukDate(Date.parse("2026-07-01T23:30:00Z")), "2026-07-02"); // half past midnight in a British summer is already tomorrow here
+    assert.equal(logic.ukDate(Date.parse("2026-12-01T23:30:00Z")), "2026-12-01");
+    // leaving takes your codes with you; the pot's counts stay
+    await call("/api/pot/plot", { e, email: "ana@example.com", body: { act: "plant", seed: "carrot" } });
+    const dir = e.DIRECTORY.get("directory"), count = (t) => dir.sql.exec(`SELECT COUNT(*) AS n FROM ${t}`).toArray()[0].n;
+    assert.equal(count("pot_plot"), 1); assert.equal(count("pot_pet"), 2); // one push each (one a day)
+    const before = (await call("/api/pot", { e, email: "ben@example.com" })).body.total;
+    await call("/api/account/delete", { e, email: "ana@example.com", body: {} });
+    assert.equal(count("pot_plot"), 0); // Ana's plot went with her
+    assert.equal(count("pot_pet"), 1); // only Ben's is left
+    assert.equal((await call("/api/pot", { e, email: "ben@example.com" })).body.total, before);
+  } finally { Date.now = realNow; }
+});
+
+await test("quests and the seed tin hold up when two requests arrive at once", async () => {
+  const realNow = Date.now, start = Date.parse("2026-11-30T12:00:00Z"); Date.now = () => start;
+  try {
+    const e = makeEnv({ STAGING: "1", HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada" } }) });
+    const me = (path, body) => call(path, { e, email: "admin@example.com", body });
+    await me("/api/pot/quest", { act: "start", level: 30, cls: "bard" });
+    Date.now = () => start + 9 * 3600000;
+    const both = await Promise.all([me("/api/pot/quest", { act: "collect" }), me("/api/pot/quest", { act: "collect" })]);
+    assert.deepEqual(both.map((r) => r.status).sort(), [200, 400]); // collected once, not twice
+    await me("/api/admin/pot-sandbox", { act: "emptyTin" });
+    await Promise.all([me("/api/admin/pot-sandbox", { act: "find:goldheart" }), me("/api/admin/pot-sandbox", { act: "find:moonbean" })]);
+    assert.equal((await me("/api/pot")).body.tin.length, 2); // neither find lost
+    const tips = await Promise.all([me("/api/pot/tin", { seed: "goldheart" }), me("/api/pot/tin", { seed: "goldheart" })]);
+    assert.deepEqual(tips.map((r) => r.status).sort(), [200, 400]); // one seed, tipped once
+    assert.equal((await me("/api/pot")).body.top.filter((t) => t.k === "seed:goldheart").reduce((a, t) => a + t.n, 0), 1);
+  } finally { Date.now = realNow; }
+});
+
+await test("an admin can reset everyone's pets: pets, plots, tins and quests go; the soup stays", async () => {
+  const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada", "ana@example.com": "Ana" } }) });
+  const as = (email, path, body) => call(path, { e, email, ...(body ? { body } : {}) });
+  await as("ana@example.com", "/api/pot", { k: "onion" });
+  await as("ana@example.com", "/api/pot/pet", { kind: "pear" });
+  await as("ana@example.com", "/api/pot/plot", { act: "plant", seed: "carrot" });
+  assert.equal((await as("ana@example.com", "/api/admin/pet-reset", {})).status, 403); // admins only
+  const r = (await as("admin@example.com", "/api/admin/pet-reset", {})).body; assert.ok(r.petReset > 0);
+  const v = (await as("ana@example.com", "/api/pot")).body;
+  assert.equal(v.plot, null); assert.equal(v.petIn, false); assert.equal(v.petToday, false); assert.equal(v.petReset, r.petReset); // all gone, and phones are told when
+  assert.equal(v.doneToday, true); assert.ok(v.total >= 2); // the day's ingredient and the soup stay
 });
 
 await test("your own meals: well-formed only, capped, and deleting one takes it off the plan", async () => {

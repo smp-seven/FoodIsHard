@@ -27,8 +27,9 @@
     const now = Date.now(), questing = p.away ? Math.max(0, Math.min(now, p.away) - p.at) : 0, hrs = (now - p.at - questing) / HOUR; // nothing wears down while it's out on a quest
     if (p.stage === "pet") {
       // when everything ran out (worked out, so it's right even after weeks away); two days after that, Spud leaves
-      const emptyAt = p.emptyAt || p.at + Math.max(...Object.keys(RATE).map((k) => p[k] / RATE[k])) * HOUR;
-      for (const k in RATE) p[k] = clamp(p[k] - RATE[k] * hrs * (p.cls === "knight" && k !== "fun" ? 0.5 : 1)); // a knight's sturdy
+      const rate = (k) => RATE[k] * (p.cls === "knight" && k !== "fun" ? 0.5 : 1); // a knight's sturdy
+      const emptyAt = p.emptyAt || p.at + questing + Math.max(...Object.keys(RATE).map((k) => p[k] / rate(k))) * HOUR; // the quest's time doesn't count
+      for (const k in RATE) p[k] = clamp(p[k] - rate(k) * hrs);
       if (p.food + p.fun + p.clean === 0) { p.emptyAt = emptyAt; if (now - emptyAt > 48 * HOUR) p.stage = "gone"; }
       else p.emptyAt = 0;
     }
@@ -288,11 +289,26 @@
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
     zzz,
+    /** Everyone's pets were reset at this time (from the server): clear this phone's pet and past pets from before it,
+     *  so the pet (and the plot) are undiscovered again. Nothing else on the phone is touched. */
+    reset: (at) => {
+      if (!at) return;
+      let seen = 0; try { seen = +localStorage.getItem("fihPetReset") || 0; } catch { /* fine */ }
+      if (seen >= at) return;
+      const p = load(), born = p ? (p.stage === "egg" ? p.at : p.born) || 0 : 0;
+      if (p && born < at) { try { localStorage.removeItem(KEY); } catch { /* fine */ } }
+      try {
+        localStorage.setItem(PAST_KEY, JSON.stringify(pastPets().filter((x) => x.at >= at)));
+        localStorage.removeItem("fihRetroKey"); // Retro mode is earned again (anyone who's used it keeps it)
+        localStorage.setItem("fihPetReset", String(at));
+      } catch { /* fine */ }
+      for (const sel of ["#petMini", "#petBox"]) { const el = document.querySelector(sel); if (el) el.remove(); }
+    },
     /** Has this phone ever hatched a pet? (Lost and replanted ones count.) The plot stays hidden until then. */
     found: () => { const p = load(); return (!!p && (p.stage === "pet" || p.stage === "gone")) || pastPets().length > 0; },
     /** A quest started (or found to be running) somewhere: the pet's away until then. 0: it's home. */
     setAway: (until) => {
-      const p = load(); if (!p || p.stage !== "pet") return; tick(p); p.away = until || 0; save(p);
+      const p = load(); if (!p || p.stage !== "pet") return; tick(p); p.away = until || 0; if (!until) catchUp(p); save(p);
       const m = document.querySelector("#petMini");
       if (until && until <= Date.now()) { if (m) m.remove(); checkBack(); } // already back: say so in the corner straight away
       else if (until) { if (m) m.remove(); setTimeout(checkBack, until - Date.now() + 500); } // and again the moment it's due home
@@ -312,8 +328,9 @@
     },
     /** You got to the end of a recipe: a pet that's out watches you cook, and goes up a level (once a day). */
     cooked: (recipe, { byHousehold = false } = {}) => {
-      const p = load(); if (!p || p.stage !== "pet" || (p.away && Date.now() < p.away)) return; tick(p); // out on a quest: it'll catch the smell when it's back
+      const p = load(); if (!p || p.stage !== "pet") return; tick(p);
       const day = new Date().toDateString(); if (p.cookDay === day) return; // one level a day, whoever cooked
+      if (p.away) { if (!p.missed || p.missed.day !== day) { p.missed = { day, recipe: recipe || "" }; save(p); } return; } // out on a quest: the level waits until it's home
       p.cookDay = day; count(p, "meals");
       const what = recipe ? ` ${recipe.toLowerCase()}` : "";
       p.news = byHousehold ? `${p.name} smelled${what || " dinner"} cooking at home. Level up! Now level ${level(p)}.` : `${p.name} watched you cook${what}. Level up! Now level ${level(p)}.`;
@@ -340,6 +357,12 @@
     const col = { o: "#5a3a1a", y: "#d9a865", k: "#5a3a1a", b: "#8a5a2b", d: "#7a5634", g: "#3f6a33", G: "#6fae63" };
     return `<svg viewBox="0 0 14 15" width="84" height="90" shape-rendering="crispEdges" aria-hidden="true">${rows.flatMap((r, y) => [...r].map((c, x) => c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${col[c]}"/>`)).join("")}</svg>`;
   }
+  /** Home from a quest: a meal cooked while it was away still counts (once for that day). */
+  function catchUp(p) {
+    const m = p.missed; if (!m) return; delete p.missed;
+    if (p.cookDay === m.day) return;
+    p.cookDay = m.day; count(p, "meals"); p.news = `While ${p.name} was away, someone cooked${m.recipe ? ` ${m.recipe.toLowerCase()}` : " dinner"}. Level up! Now level ${level(p)}.`;
+  }
   const titled = (p) => (p.cls && CLASSES[p.cls] ? `${p.name} the ${CLASSES[p.cls]}` : p.name);
   const WAYS = [["plain", "pushed"], ["sleepy", "tired"], ["hungry", "hungry"], ["stuffed", "stuffed"], ["old", "old"], ["mucky", "dirty"]];
   const WENT = { plain: "fell in the pot", sleepy: "fell in the pot, too sleepy to dodge", hungry: "leaned into the pot too far", stuffed: "fell in the pot, too full to dodge",
@@ -363,12 +386,12 @@
     try { const days = planFor(app.weekStart), i = (new Date().getDay() + 6) % 7, r = days[i] && app.byId[days[i].recipe]; return r ? r.name.toLowerCase() : ""; } catch { return ""; }
   }
 
-  let say = "", anim = "", replant = false, stats = false, choosing = "";
+  let say = "", anim = "", replant = false, stats = false, choosing = "", questBusy = false;
   function draw() {
     const box = document.querySelector("#petBox"); if (!box) return;
     const p = tick(load() || { stage: "egg", cracks: 0, at: Date.now() }); save(p);
     let body;
-    if (p.stage === "egg") body = `${egg(p.cracks, p.kind)}<p class="pet-say">${say || "Something's growing here. Give it a pull?"}</p>`;
+    if (p.stage === "egg") body = `${egg(p.cracks, p.kind)}<p class="pet-say">${esc2(say || "Something's growing here. Give it a pull?")}</p>`;
     else if (p.stage === "gone") body = `<div class="pet-note">Dear you,<br>Nobody fed me for ages so I've gone to stay with my nan. She does a lovely roast. Don't worry about me.<br>— ${p.name} x</div>
       <div class="pet-btns"><button class="btn" data-pet="restart">Find a new egg</button></div>`;
     else {
@@ -377,7 +400,7 @@
       if (p.away) { // out on a quest: its spot's empty
         const back = Date.now() >= p.away, when = new Date(p.away).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" });
         box.querySelector(".pet-body").innerHTML = `<div class="pet-away">${signpost(back)}</div><p class="pet-name"><b>${titled(p)}</b></p>
-          <p class="pet-say">${say || (back ? `${p.name}'s back, with something in its pack!` : `Off on a quest. Back around ${when}.`)}</p>
+          <p class="pet-say">${esc2(say || (back ? `${p.name}'s back, with something in its pack!` : `Off on a quest. Back around ${when}.`))}</p>
           ${back ? `<div class="pet-btns"><button class="btn sm primary" data-pet="collect">See what it found</button></div>` : ""}`;
         anim = ""; say = ""; return;
       }
@@ -387,7 +410,7 @@
       else body = `${spud(p, anim)}<p class="pet-name"><b>${titled(p)}</b> · <span class="muted">Level ${level(p)} · ${ageText(p)}</span></p>
         ${level(p) >= 10 && !p.cls ? (choosing ? `<div class="pet-choose"><p>${p.name} the ${CLASSES[choosing]}? This is for good.</p><div class="pet-btns"><button class="btn sm" data-pet="cls-back">Not yet</button><button class="btn sm primary" data-pet="cls-yes">Yes</button></div></div>`
           : `<div class="pet-choose"><p><b>Level 10!</b> What will ${p.name} become?</p><div class="pet-btns">${Object.entries(CLASSES).map(([k, v]) => `<button class="btn sm" data-pet="cls-${k}">${v}</button>`).join("")}</div></div>`) : ""}
-        ${pendHtml}<p class="pet-say">${say || (sleeping ? "Zzz… (it's bedtime)" : mood(p) === "happy" ? "Living its best life." : mood(p) === "ok" ? "Doing alright." : "Looking a bit sorry for itself.")}</p>
+        ${pendHtml}<p class="pet-say">${esc2(say || (sleeping ? "Zzz… (it's bedtime)" : mood(p) === "happy" ? "Living its best life." : mood(p) === "ok" ? "Doing alright." : "Looking a bit sorry for itself."))}</p>
         ${bar("Fed", p.food)}${bar("Fun", p.fun)}${bar("Clean", p.clean)}
         ${replant ? `<div class="pet-btns"><button class="btn sm" data-pet="keep">No, keep him</button><button class="btn sm primary" data-pet="restart">Yes, replant</button></div>`
           : `<div class="pet-btns"><button class="btn sm" data-pet="feed">Feed</button><button class="btn sm" data-pet="play">Play</button><button class="btn sm" data-pet="wash">Wash</button></div>
@@ -412,13 +435,18 @@
       return;
     }
     else if (what === "quest" || what === "collect") { // off it goes, or home it comes (the server keeps the time and decides the find)
-      const Q = globalThis.FIHQuest; if (!Q) return;
+      const Q = globalThis.FIHQuest; if (!Q || questBusy) return; // one tap at a time
+      questBusy = true;
       (what === "quest" ? Q.start(level(p), p.cls || "") : Q.collect()).then((r) => {
         const q = tick(load());
         if (what === "quest") { q.away = r.until; say = `Off ${q.name} goes. Back in about eight hours.`; const m = document.querySelector("#petMini"); if (m) m.remove(); }
-        else { q.away = 0; say = r.say; anim = "pop"; count(q, "quests"); }
+        else { q.away = 0; catchUp(q); say = r.say + (q.news ? ` ${q.news}` : ""); delete q.news; anim = "pop"; count(q, "quests"); }
         save(q); draw();
-      }).catch((err) => { say = err.message; draw(); });
+      }).catch((err) => {
+        if (/Not out on a quest/.test(err.message)) { const q = tick(load()); q.away = 0; catchUp(q); save(q); say = `${q.name}'s home.`; } // collected on another phone, or the answer got lost: home anyway
+        else say = err.message;
+        draw();
+      }).finally(() => { questBusy = false; });
       return;
     }
     else if (what.startsWith("cls-")) { // choosing a class at level 10: pick, then confirm
@@ -473,7 +501,7 @@
     mini.sleeping = sleeping;
     const col = { X: v.fill, O: "#3b2a1a", R: "#f08a7a", M: "#3b2a1a", G: "#4f8a4f" };
     const px = rows.flatMap((row, y) => [...row].map((c, x) => c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${col[c]}"/>`)).join("");
-    document.body.insertAdjacentHTML("beforeend", `<button id="petMini"${news ? ' class="news"' : ""} aria-label="${p ? p.name : "Pet"}${news ? " is back" : ""}"><svg viewBox="0 0 8 7" width="32" height="28" shape-rendering="crispEdges">${px}</svg>${news ? `<b class="pet-bang">!</b>` : ""}</button>`);
+    document.body.insertAdjacentHTML("beforeend", `<button id="petMini"${news ? ' class="news"' : ""} aria-label="${p ? esc2(p.name) : "Pet"}${news ? " is back" : ""}"><svg viewBox="0 0 8 7" width="32" height="28" shape-rendering="crispEdges">${px}</svg>${news ? `<b class="pet-bang">!</b>` : ""}</button>`);
     document.querySelector("#petMini").addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.remove(); open(); });
   }
   function css() {

@@ -3,7 +3,7 @@
 // in the repo. Every rule about who may add or remove whom is enforced here.
 
 import { DurableObject } from "cloudflare:workers";
-import { parseHouseholds, SPECIAL_SEEDS, rollFind } from "./logic.js";
+import { parseHouseholds, SPECIAL_SEEDS, rollFind, ukDate } from "./logic.js";
 
 export const LIMITS = { people: 45, perHousehold: 8 }; // Access's free plan allows 50 people
 
@@ -84,9 +84,9 @@ export class Directory extends DurableObject {
     const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode([salt, ...parts].join("|")));
     return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
   }
-  potDay() { return new Date(this.now() * 1000).toISOString().slice(0, 10); }
-  /** The week's Monday (UTC): a fresh pot every week. */
-  potWeek(at = this.now()) { const d = new Date(at * 1000); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
+  potDay() { return ukDate(this.now() * 1000); } // UK time, so "come back tomorrow" means after midnight here
+  /** The week's Monday (UK): a fresh pot every week. */
+  potWeek(at = this.now()) { const d = new Date(ukDate(at * 1000) + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
   /** An admin can lift the pot's limits for themselves, to test it. Kept as salted tags, not emails. */
   async potTester(email) { return JSON.parse(this.meta("potTesters") || "[]").includes(await this.potTag("tester", email)); }
   async setPotTester(email, on) {
@@ -109,7 +109,7 @@ export class Directory extends DurableObject {
     const quest = this.row("SELECT until FROM pot_quest WHERE tag = ?", await this.potTag("quest", email));
     const plotView = plot && seed ? { seed: plot.seed, crop: seed.crop || "", tier: seed.tier || "veg", water: plot.water, need: seed.days, ready: plot.water >= seed.days, wateredToday: plot.day === this.potDay() } : null;
     return { week, total: w.total, pets: w.pets, adj: w.adj || "", effect: w.effect || "", top, past, plot: plotView, seeds: Object.entries(SEEDS).map(([id, x]) => ({ id, crop: x.crop, days: x.days })),
-      special: SPECIAL_SEEDS, tin: await this.tin(email), pending: await this.tinPending(email), rareToday: !free && this.meta("rareDay") === this.potDay() /* someone's put a rare one in today already */, quest: quest ? { until: quest.until } : null, questToday: !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("questday", email, this.potDay())), doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, ...(free ? { testing: true } : {}) };
+      special: SPECIAL_SEEDS, petReset: +(this.meta("petReset") || 0), tin: await this.tin(email), pending: await this.tinPending(email), rareToday: !free && this.meta("rareDay") === this.potDay() /* someone's put a rare one in today already */, quest: quest ? { until: quest.until } : null, questToday: !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("questday", email, this.potDay())), doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, ...(free ? { testing: true } : {}) };
   }
   potCount(week, k) {
     this.sql.exec("INSERT INTO pot (week, k, n) VALUES (?, ?, 1) ON CONFLICT(week, k) DO UPDATE SET n = n + 1", week, k);
@@ -149,11 +149,11 @@ export class Directory extends DurableObject {
 
   /** The plot: plant a seed, water it once a day (a missed day just pauses it), and harvest it into the pot as a bonus ingredient. */
   async potPlot(email, act, seed, free = false) {
-    const tag = await this.potTag("plot", email), day = this.potDay(), plot = this.row("SELECT seed, water, day FROM pot_plot WHERE tag = ?", tag);
+    const day = this.potDay(), [tag, tinTag] = await Promise.all([this.potTag("plot", email), this.potTag("tin", email)]), plot = this.row("SELECT seed, water, day FROM pot_plot WHERE tag = ?", tag);
     if (act === "plant") {
       if (plot) throw new UserError("Something's already growing there.");
       if (!Object.hasOwn(ALL_SEEDS, seed)) throw new UserError("That isn't a seed we have.");
-      if (Object.hasOwn(SPECIAL_SEEDS, seed) && !(await this.tinTake(email, seed))) throw new UserError("You haven't got that seed."); // found seeds come out of the tin
+      if (Object.hasOwn(SPECIAL_SEEDS, seed) && !this.tinTakeSync(tinTag, seed)) throw new UserError("You haven't got that seed."); // found seeds come out of the tin
       this.sql.exec("INSERT INTO pot_plot (tag, seed, water, day) VALUES (?, ?, 0, '')", tag, seed);
     } else if (act === "water") {
       if (!plot) throw new UserError("Plant something first.");
@@ -191,46 +191,76 @@ export class Directory extends DurableObject {
     return this.potView(email);
   }
 
-  // ---- the seed tin: up to three found seeds ----
-  async tin(email) { const r = this.row("SELECT seeds FROM pot_tin WHERE tag = ?", await this.potTag("tin", email)); return r ? JSON.parse(r.seeds) : []; }
-  /** Finds that wouldn't fit in a full tin, waiting for you to choose: swap one out, or throw the new one in the pot. */
-  async tinPending(email) { const r = this.row("SELECT pending FROM pot_tin WHERE tag = ?", await this.potTag("tin", email)); return r ? JSON.parse(r.pending || "[]") : []; }
-  async tinSave(email, tin, pending) {
-    this.sql.exec("INSERT INTO pot_tin (tag, seeds, pending) VALUES (?, ?, ?) ON CONFLICT(tag) DO UPDATE SET seeds = excluded.seeds, pending = excluded.pending", await this.potTag("tin", email), JSON.stringify(tin), JSON.stringify(pending));
+  /** Someone's gone: work out their codes once more and delete everything filed under them
+   *  (the pot's counts stay: they were never theirs alone and never said who). */
+  async potForget(email) {
+    const day = this.potDay(), del = (table, tag) => this.sql.exec(`DELETE FROM ${table} WHERE tag = ?`, tag);
+    for (const why of POT_MOMENTS) del("pot_pet", await this.petTag(email, why));
+    for (const kind of ["turn", "petday", "questday"]) del("pot_turn", await this.potTag(kind, email, day));
+    del("pot_plot", await this.potTag("plot", email)); del("pot_tin", await this.potTag("tin", email)); del("pot_quest", await this.potTag("quest", email));
+    const tester = await this.potTag("tester", email), testers = JSON.parse(this.meta("potTesters") || "[]");
+    if (testers.includes(tester)) this.setMeta("potTesters", JSON.stringify(testers.filter((t) => t !== tester)));
   }
-  /** Put seeds in the tin; whatever won't fit waits as pending (returned). */
-  async tinPut(email, seeds) {
-    const tin = await this.tin(email), pending = await this.tinPending(email), over = [];
+
+  /** Admin: start everyone's pets again from nothing. Every pet, plot, seed tin and quest record goes, and today's
+   *  push and quest turns; the soup's counts and everything else in the app stay. Phones see the new reset time
+   *  next time they look at the pot, and clear their own pets from before it. */
+  async petReset() {
+    const day = this.potDay();
+    for (const t of ["pot_pet", "pot_plot", "pot_tin", "pot_quest"]) this.sql.exec(`DELETE FROM ${t}`);
+    for (const m of this.rows("SELECT email FROM members")) for (const kind of ["petday", "questday"]) this.sql.exec("DELETE FROM pot_turn WHERE tag = ?", await this.potTag(kind, m.email, day));
+    this.setMeta("petReset", String(Date.now()));
+    return { petReset: +this.meta("petReset") };
+  }
+
+  // ---- the seed tin: up to three found seeds ----
+  // Every change works out the person's codes first (hashing is async), then reads and writes with no await in between,
+  // so two requests at once can't both read the old tin and lose or double a seed.
+  tinRow(tinTag) { const r = this.row("SELECT seeds, pending FROM pot_tin WHERE tag = ?", tinTag); return { tin: r ? JSON.parse(r.seeds) : [], pending: r ? JSON.parse(r.pending || "[]") : [] }; }
+  tinWrite(tinTag, tin, pending) {
+    this.sql.exec("INSERT INTO pot_tin (tag, seeds, pending) VALUES (?, ?, ?) ON CONFLICT(tag) DO UPDATE SET seeds = excluded.seeds, pending = excluded.pending", tinTag, JSON.stringify(tin), JSON.stringify(pending));
+  }
+  async tin(email) { return this.tinRow(await this.potTag("tin", email)).tin; }
+  async tinPending(email) { return this.tinRow(await this.potTag("tin", email)).pending; }
+  /** Put seeds in the tin; whatever won't fit waits as pending (returned). No awaits: see above. */
+  tinPutSync(tinTag, seeds) {
+    const { tin, pending } = this.tinRow(tinTag), over = [];
     for (const s of seeds) (tin.length < TIN_MAX ? tin : over).push(s);
-    await this.tinSave(email, tin, [...pending, ...over]);
+    this.tinWrite(tinTag, tin, [...pending, ...over]);
     return over;
+  }
+  async tinPut(email, seeds) { return this.tinPutSync(await this.potTag("tin", email), seeds); }
+  /** Take one seed out of the tin, if it's there. No awaits. */
+  tinTakeSync(tinTag, seed) {
+    const { tin, pending } = this.tinRow(tinTag), i = tin.indexOf(seed); if (i < 0) return false;
+    tin.splice(i, 1); this.tinWrite(tinTag, tin, pending); return true;
   }
   /** Sort out a pending find: swap it for a seed in the tin (that one goes in the pot), or throw the find in the pot. */
   async tinResolve(email, seed, out, free = false) {
-    const tin = await this.tin(email), pending = await this.tinPending(email), i = pending.indexOf(seed);
+    const tinTag = await this.potTag("tin", email);
+    const { tin, pending } = this.tinRow(tinTag), i = pending.indexOf(seed);
     if (i < 0) throw new UserError("That isn't waiting.");
+    if (out && tin.indexOf(out) < 0) throw new UserError("You haven't got that seed.");
     pending.splice(i, 1);
-    if (out) { const j = tin.indexOf(out); if (j < 0) throw new UserError("You haven't got that seed."); tin.splice(j, 1, seed); this.potCount(this.potWeek(), "seed:" + out); }
+    if (out) { tin.splice(tin.indexOf(out), 1, seed); this.potCount(this.potWeek(), "seed:" + out); }
     else this.potCount(this.potWeek(), "seed:" + seed);
-    await this.tinSave(email, tin, pending);
+    this.tinWrite(tinTag, tin, pending);
     return this.potView(email, free);
-  }
-  async tinTake(email, seed) {
-    const tin = await this.tin(email), i = tin.indexOf(seed); if (i < 0) return false;
-    tin.splice(i, 1); await this.tinSave(email, tin, await this.tinPending(email)); return true;
   }
   /** Tip a seed from the tin into the pot. Only seeds you actually have, so nobody can conjure them. */
   async potDiscard(email, seed, free = false) {
-    if (!(await this.tinTake(email, seed))) throw new UserError("You haven't got that seed.");
+    const tinTag = await this.potTag("tin", email);
+    if (!this.tinTakeSync(tinTag, seed)) throw new UserError("You haven't got that seed.");
     this.potCount(this.potWeek(), "seed:" + seed);
     return this.potView(email, free);
   }
   /** Quests: from level 10, once a day; the pet's away for eight hours and comes back with something. */
   async potQuest(email, act, { level = 1, cls = "", free = false } = {}) {
-    const tag = await this.potTag("quest", email), q = this.row("SELECT until, level, cls FROM pot_quest WHERE tag = ?", tag), day = this.potDay(), dayTag = await this.potTag("questday", email, day);
+    const day = this.potDay(), [tag, dayTag, tinTag] = await Promise.all([this.potTag("quest", email), this.potTag("questday", email, day), this.potTag("tin", email)]);
+    // from here on, no awaits until the answer: the checks and the writes happen together
     if (act === "start") {
       if (level < 10) throw new UserError("Not ready for quests yet.");
-      if (q) throw new UserError("Already out on a quest.");
+      if (this.row("SELECT tag FROM pot_quest WHERE tag = ?", tag)) throw new UserError("Already out on a quest.");
       this.sql.exec("DELETE FROM pot_turn WHERE day <> ?", day);
       if (!free && this.row("SELECT day FROM pot_turn WHERE tag = ?", dayTag)) throw new UserError("One quest a day. Off again tomorrow!");
       this.sql.exec("INSERT INTO pot_quest (tag, until, level, cls) VALUES (?, ?, ?, ?)", tag, Date.now() + QUEST_MS, level, cls);
@@ -238,12 +268,12 @@ export class Directory extends DurableObject {
       return this.potView(email, free);
     }
     if (act === "collect") {
-      if (!q) throw new UserError("Not out on a quest.");
-      if (q.until > Date.now()) throw new UserError("Not back yet.");
-      this.sql.exec("DELETE FROM pot_quest WHERE tag = ?", tag);
+      // taking the quest out is the check: only the request that actually removed it rolls a find
+      const q = this.row("DELETE FROM pot_quest WHERE tag = ? AND until <= ? RETURNING level, cls", tag, Date.now());
+      if (!q) throw new UserError(this.row("SELECT tag FROM pot_quest WHERE tag = ?", tag) ? "Not back yet." : "Not out on a quest.");
       const found = rollFind({ level: q.level, cls: q.cls, ordinary: Object.keys(SEEDS) });
       const special = found.filter((s) => SPECIAL_SEEDS[s]), plain = found.filter((s) => !SPECIAL_SEEDS[s]);
-      const over = await this.tinPut(email, special); // a full tin: the extra waits for you to choose
+      const over = this.tinPutSync(tinTag, special); // a full tin: the extra waits for you to choose
       for (const s of plain) this.potCount(this.potWeek(), SEEDS[s].crop); // an ordinary find is the veg itself (you've always got the seeds), straight in the pot
       return { ...(await this.potView(email, free)), found, overflow: over };
     }
@@ -357,7 +387,7 @@ export class Directory extends DurableObject {
   }
 
   /** Remove someone from your own household (or yourself, to leave). Admins can remove anyone. */
-  remove(byEmail, email, { admin = false } = {}) {
+  async remove(byEmail, email, { admin = false } = {}) {
     email = cleanEmail(email);
     const me = this.member(byEmail), target = this.member(email);
     if (!target) throw new UserError(`${email} isn't in a household`);
@@ -365,6 +395,7 @@ export class Directory extends DurableObject {
     if (this.householdMembers(target.household).length <= 1) throw new UserError("That's the last person in the household. An admin can delete the household instead.");
     this.sql.exec("DELETE FROM terms_log WHERE email = ?", email); // their agreement record goes with them
     this.sql.exec("DELETE FROM members WHERE email = ?", email);
+    await this.potForget(email); // and their pot, pet, plot, tin and quest records
     return { removed: email };
   }
 
@@ -391,11 +422,12 @@ export class Directory extends DurableObject {
     return { id };
   }
 
-  deleteHousehold(byEmail, id) {
+  async deleteHousehold(byEmail, id) {
     const h = this.row("SELECT id FROM households WHERE id = ?", id);
     if (!h) throw new UserError("No such household");
     const me = this.member(byEmail);
     if (me && me.household === id) throw new UserError("You can't delete your own household");
+    for (const m of this.rows("SELECT email FROM members WHERE household = ?", id)) await this.potForget(m.email);
     this.sql.exec("DELETE FROM terms_log WHERE email IN (SELECT email FROM members WHERE household = ?)", id);
     this.sql.exec("DELETE FROM members WHERE household = ?", id);
     this.sql.exec("DELETE FROM households WHERE id = ?", id);
@@ -435,11 +467,12 @@ export class Directory extends DurableObject {
   }
 
   /** Admin: stop being in a household (making this an admin-only account). Returns the household to wipe if it's now empty. */
-  leave(email) {
+  async leave(email) {
     const m = this.member(email);
     if (!m) throw new UserError("You're not in a household");
     this.sql.exec("DELETE FROM terms_log WHERE email = ?", email); // their agreement record goes with them
     this.sql.exec("DELETE FROM members WHERE email = ?", email);
+    await this.potForget(email);
     if (this.householdMembers(m.household).length === 0) {
       this.sql.exec("DELETE FROM households WHERE id = ?", m.household);
       return { left: m.household, deleted: m.household };

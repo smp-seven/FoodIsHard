@@ -213,6 +213,10 @@ export async function syncAccessPolicy(env, memberEmails, fetchImpl = fetch) {
   }
 }
 
+/** A real time zone name? (The phone sends one; anything else is ignored.) */
+export function validZone(tz) { if (tz.length > 60) return false; try { new Intl.DateTimeFormat("en-GB", { timeZone: tz }); return true; } catch { return false; } }
+/** Today's date in the UK, as YYYY-MM-DD: the pot's days and weeks follow UK time (midnight is midnight, summer or winter). */
+export function ukDate(ms) { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms)); }
 /** Is it night (10pm to 7am) where the request came from? tz is Cloudflare's guess from the connection. */
 export function nightIn(tz, now = new Date(Date.now())) {
   let h;

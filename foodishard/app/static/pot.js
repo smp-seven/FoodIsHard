@@ -247,7 +247,7 @@ async function plotPull() {
 async function plotDrop() {
   if (!plotHeld || plotDropping) return; plotDropping = true;
   const held = plotHeld, crop = $(".held-crop"), panel = $(".sheet-panel"), v = app.pot, sp = WORD_OF(v, held.seed);
-  const send = potCall("api/pot/plot", { act: "harvest" });
+  const send = potCall("api/pot/plot", { act: "harvest" }); send.catch(() => {}); // handled below, after the flight
   try {
     if (crop && panel && !calm()) {
       const from = crop.getBoundingClientRect(), fly = document.createElement("div");
@@ -292,12 +292,20 @@ function handSvg(kind) {
   return `<svg viewBox="0 0 5 5" width="25" height="25" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
 }
 
+/** Keep the phone's pet in step with the server's quest: sent off from another phone, or brought home (collected elsewhere, or a lost reply). */
+function potSyncAway(v) {
+  if (v && globalThis.FIHPet) FIHPet.reset(v.petReset); // everyone's pets were started again: this phone's too
+  const p = globalThis.FIHPet && FIHPet.current(); if (!p || !v) return false;
+  if (v.quest && !p.away) { FIHPet.setAway(v.quest.until); return true; }
+  if (!v.quest && p.away) { FIHPet.setAway(0); return true; }
+  return false;
+}
 /** Keep the little pot on Tonight up to date: fetched quietly in the background, at most every couple of minutes. */
 let potFetchedAt = 0;
 function potRefreshEntry() {
   if (!["live", "preview"].includes(app.mode) || Date.now() - potFetchedAt < 120000) return;
   potFetchedAt = Date.now();
-  potCall("api/pot").then((v) => { app.pot = v; potUpdateEntry(); }).catch(() => { potFetchedAt = 0; });
+  potCall("api/pot").then((v) => { app.pot = v; potUpdateEntry(); potSyncAway(v); }).catch(() => { potFetchedAt = 0; });
 }
 function potUpdateEntry() { const el = $(".pot-entry"); if (el) el.outerHTML = potEntry(true); }
 function potEntry(quiet) {
@@ -312,7 +320,7 @@ function potEntry(quiet) {
 
 // a one-off note the first time someone opens the pot (remembered on this phone)
 function potIntroSeen() { try { return localStorage.getItem("fihPotIntro") === "1"; } catch { return true; } }
-let potShowAll = false;
+let potShowAll = false, potPushing = false;
 let potSay = "", potSnacking = false, potSnackDone = false, potSnackT = 0;
 /** How the pet is at the pot: asleep on the spoon, too full to move, sneaking handfuls of soup, or stirring (slowly, if it's getting on). */
 function potPose(pet) {
@@ -325,6 +333,7 @@ function potSnackStart(pet) {
   potSnacking = true; if (!potSay) potSay = `${pet.name} is sneaking handfuls of soup.`;
   clearInterval(potSnackT);
   potSnackT = setInterval(() => { // each handful fills it up a bit; once it's had enough, it's back to stirring
+    if (!app.panel || app.panel.type !== "pot" || $("#sheet").hidden) { potSnackStop(); return; } // the pot's been closed
     if (!$(".pot-scene.snack") || $(".pot-pet.fall")) return;
     if (FIHPet.feed(8) >= 45) { potSnackStop(); potSnackDone = true; potSay = `${pet.name}'s had enough.`; drawPot(); }
   }, 1600);
@@ -354,7 +363,7 @@ const POT_FELL = {
 function drawPot() {
   const v = app.pot; if (!v || app.panel?.type !== "pot") return;
   let pet = app.mode !== "preview" && globalThis.FIHPet && FIHPet.current(); const week = parseISO(v.week); // a new household has no pet yet
-  if (pet && v.quest && !pet.away) { FIHPet.setAway(v.quest.until); pet = FIHPet.current(); } // sent off from another phone
+  if (potSyncAway(v)) pet = FIHPet.current();
   if (pet && pet.away) pet = null; // out on a quest: not at the pot
   const every = v.top.filter((t) => t.n), top = potShowAll ? every : every.slice(0, 6);
   openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
@@ -367,7 +376,7 @@ function drawPot() {
     ${v.doneToday && app.mode !== "preview" ? `<p class="pot-done">You've added something today. Come back tomorrow!</p>`
       : `<div class="own-add"><div class="row" style="gap:8px"><input class="input grow" id="potAdd" placeholder="Add an ingredient: carrots, cheddar, cumin…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Add an ingredient to the pot">
           <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}
-    ${globalThis.FIHPet && FIHPet.found() ? plotCard(v) : ""}
+    ${globalThis.FIHPet && (FIHPet.found() || v.plot || (v.tin || []).length || (v.pending || []).length || v.quest) ? plotCard(v) : ""}
     ${v.past.length ? `<p class="section-label">Served before</p><div class="list">${v.past.map((p) => `<div class="rrow" style="cursor:default"><span class="grow"><b>${esc(soupName(p))}</b><br><span class="small muted">Week of ${parseISO(p.week).getDate()} ${parseISO(p.week).toLocaleDateString("en-GB", { month: "short" })} · ${p.total} thing${p.total === 1 ? "" : "s"}${p.pets ? ` · ${p.pets} pet${p.pets === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>` : ""}
     <p class="small muted" style="margin-top:14px">Everyone using the app can add to this once a day. New pot every Monday.</p>
     ${app.account && app.account.admin && app.mode === "live" && globalThis.FIHPet ? sandboxHtml(v) : ""}`, { keepScroll: true });
@@ -384,7 +393,7 @@ async function potOpen() {
   app.panel = { type: "pot" }; potSay = ""; potSnackStop(); potSnackDone = false; plotHeld = null; // a crop pulled up but not dropped in goes back in the ground (nothing was sent)
   if (!app.pot) openSheet(`<p class="eyebrow">Everyone's pot</p><h1 class="title" style="font-size:24px">Stirring…</h1>`);
   app.panel = { type: "pot" };
-  try { app.pot = await potCall("api/pot"); potFetchedAt = Date.now(); potUpdateEntry(); drawPot(); } catch (e) { toast(e.message); }
+  try { app.pot = await potCall("api/pot"); potFetchedAt = Date.now(); potUpdateEntry(); potSyncAway(app.pot); drawPot(); } catch (e) { toast(e.message); }
 }
 async function potDrop(k) {
   if (app.mode === "preview") { toast("Just a preview: nothing goes in the pot"); return; }
@@ -418,7 +427,7 @@ Object.assign(ACTIONS, {
   potPick: (d) => potDrop(d.k),
   potRandom: () => { const ks = Object.keys(app.ing.items); potDrop(ks[Math.floor(Math.random() * ks.length)]); },
   potPet: async (d, el) => {
-    const pet = globalThis.FIHPet && FIHPet.current(); if (!pet) return;
+    const pet = globalThis.FIHPet && FIHPet.current(); if (!pet || potPushing) return; // taps during the fall are ignored
     const dodge = (say) => { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = say; const s = $(".pot-say"); if (s) s.textContent = say; else drawPot(); };
     if (app.pot && app.pot.petToday) return dodge(POT_NO.today(pet.name)); // one a day
     const ways = app.pot ? potWays(pet) : [];
@@ -426,9 +435,18 @@ Object.assign(ACTIONS, {
     const why = ways[0]; potSnackStop();
     const face = el.querySelector("svg"); if (face) face.outerHTML = FIHPet.svg(pet.kind, "shocked", 128, false, pet.cls); // !
     el.classList.add("fall"); const st = $(".pot-stir"); if (st) st.remove(); // the spoon goes, the hands go up; in it goes, no questions asked
+    potPushing = true;
+    const zone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })(); // night by this phone's clock
+    const send = potCall("api/pot/pet", { kind: pet.kind, why, cls: pet.cls, level: pet.level, tz: zone }); send.catch(() => {});
     setTimeout(async () => {
       const hadKey = retroUnlocked();
-      try { app.pot = await potCall("api/pot/pet", { kind: pet.kind, why, cls: pet.cls, level: pet.level }); } catch (e) { toast(e.message); return; }
+      try { app.pot = await send; }
+      catch (e) { // the answer didn't come back: ask the pot what actually happened, and go with that
+        potPushing = false;
+        try { const v = await potCall("api/pot"); app.pot = v; if (v.petToday) { FIHPet.lose(why); potSay = `${pet.name} fell in.`; } else { potSay = ""; toast(e.message); } } catch { toast(e.message); }
+        potUpdateEntry(); drawPot(); return;
+      }
+      potPushing = false;
       if (!app.pot.dodged) FIHPet.lose(why);
       potUpdateEntry();
       potSay = app.pot.today ? POT_NO.today(pet.name) : app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${POT_FELL[why](pet.level >= 20 ? `${pet.title}, level ${pet.level},` : pet.name)} Oops.${pet.level >= 20 ? " The whole pot sparkles for a moment." : ""} Something's sprouting back in the garden…${!hadKey && retroUnlocked() ? " And something new has turned up in Settings." : ""}`;
@@ -442,7 +460,8 @@ Object.assign(ACTIONS, {
 function sandboxHtml(v) {
   const p = FIHPet.current(), opt = (v, cur, label) => `<option value="${v}"${v === cur ? " selected" : ""}>${label}</option>`;
   return `<div class="pot-sandbox"><p class="eyebrow" style="margin-top:22px">Admin only</p><h2 class="h2" style="margin:0 0 4px">Sandbox</h2>
-    <label class="row between" style="margin:8px 0"><span><b>No pot limits for me</b></span><span class="switch"><input type="checkbox" data-act="sbLimits" ${v.testing ? "checked" : ""}><i></i></span></label>
+    ${app.staging ? "" : `<p class="small muted">"No pot limits" and the plot and pot tools are on the test version only.</p>`}
+    <label class="row between" style="margin:8px 0${app.staging ? "" : ";display:none"}"><span><b>No pot limits for me</b></span><span class="switch"><input type="checkbox" data-act="sbLimits" ${v.testing ? "checked" : ""}><i></i></span></label>
     <p class="section-label">Pet (this phone)</p>
     <div class="card" style="padding:12px 14px;display:grid;gap:8px">
       <label class="row between">Kind <select class="input" id="sbKind" style="width:auto">${FIHPet.kinds().map((k) => opt(k, p && p.kind, k)).join("")}</select></label>

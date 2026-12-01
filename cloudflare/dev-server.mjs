@@ -51,7 +51,7 @@ function namespace(Cls, env) {
     get(id) {
       if (!objects.has(id)) {
         const store = new Map(), db = new DatabaseSync(":memory:");
-        const sql = { exec(q, ...a) { const s = db.prepare(q); const rows = /^\s*select/i.test(q) ? s.all(...a).map((r) => ({ ...r })) : (s.run(...a), []); return { toArray: () => rows }; } };
+        const sql = { exec(q, ...a) { const s = db.prepare(q); const rows = /^\s*select|\breturning\b/i.test(q) ? s.all(...a).map((r) => ({ ...r })) : (s.run(...a), []); return { toArray: () => rows }; } };
         objects.set(id, new Cls({ storage: { get: async (k) => structuredClone(store.get(k)), put: async (k, v) => { store.set(k, structuredClone(v)); }, deleteAll: async () => store.clear(), sql } }, env));
       }
       return objects.get(id);

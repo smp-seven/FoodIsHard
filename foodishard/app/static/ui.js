@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.33.6"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.33.7"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -1796,6 +1796,10 @@ const ACTIONS = {
   noticeDismiss: () => dismissNotice(),
   updateNow: () => updateNow(),
   adminNotice: () => openAdminNotice(),
+  adminPetReset: async () => {
+    if (!(await askConfirm("Reset everyone's pets? Every pet, plot, seed and quest starts again from nothing, on everyone's phone. The soup and everything else stay.", { ok: "Reset them" }))) return;
+    try { const r = await accountCall("api/admin/pet-reset", {}); if (globalThis.FIHPet) FIHPet.reset(r.petReset); app.pot = null; toast("Everyone's pets are reset"); } catch (e) { toast(e.message); }
+  },
   adminBubble: (d, el) => adminDo("api/admin/bubble", { on: el.checked }, () => { app.reportBubble = el.checked; reportBubble(); toast(el.checked ? "💬 button on for everyone" : "💬 button off for everyone"); }),
   adminNoticeClear: async () => { if (await askConfirm("Take the message down? Anyone who hasn't seen it yet won't.")) adminDo("api/admin/notice/clear", {}, () => toast("Message taken down")); },
   signOut: () => signOut(),
@@ -2498,7 +2502,7 @@ async function updateReady(worker) {
     const { versions = [] } = await res.json();
     const fresh = versions.filter((v) => newerThan(v.version, APP_VERSION));
     app.update.version = fresh.length ? fresh[0].version : null;
-    app.update.notes = fresh.flatMap((v) => v.notes).slice(0, 6);
+    app.update.notes = [...new Set(fresh.flatMap((v) => v.notes))].slice(0, 6); // each note once (several versions can say the same thing)
   } catch { /* no notes: the button still works */ }
   if (["tonight", "week", "shop", "recipes", "life", "settings"].includes(app.tab) && !app.cook) render();
 }
@@ -2756,6 +2760,7 @@ function viewAdmin() {
       <button class="rrow" data-act="adminNotice" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>Message everyone</b>${ad.notice ? `<br><span class="small muted">Showing now · seen by ${ad.notice.seenBy} of ${ad.people}</span>` : ""}</span>${icon("right", 18)}</button>
       <label class="row" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>💬 Report button on every page</b><br><span class="small muted">Report a problem is always in Settings</span></span>
         <span class="switch"><input type="checkbox" data-act="adminBubble" ${ad.reportBubble !== false ? "checked" : ""}><i></i></span></label>
+      <button class="rrow" data-act="adminPetReset" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>Reset everyone's pets</b><br><span class="small muted">The little extra starts again from nothing for everyone</span></span>${icon("right", 18)}</button>
       <button class="rrow" data-act="adminTermsAsk" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>Terms of use</b><br><span class="small muted">${ad.terms ? `${ad.terms.agreed} of ${ad.terms.people} agreed to the ${ad.terms.ask ? `update of ${shortDate(ad.terms.ask.at)}` : "current terms"}` : ""} · Ask everyone again</span></span>${icon("right", 18)}</button></div>
     <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn primary" data-act="adminNewHousehold">${icon("plus", 16)}New household</button>
       ${app.mode === "live" ? `<button class="btn" data-act="previewStart">See it as a new household</button>` : ""}</div>

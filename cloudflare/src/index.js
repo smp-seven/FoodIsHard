@@ -23,8 +23,10 @@ import defaults from "../../foodishard/app/data/defaults.json";
 import lunches from "../../foodishard/app/data/lunches.json";
 import {
   verifyAccessToken, withDefaults, prune, validateImport, MAX_STATE_BYTES, ONS_URL, parseOns,
-  parseAdmins, syncAccessPolicy, nightIn, SPECIAL_SEEDS, rollFind,
+  parseAdmins, syncAccessPolicy, nightIn, validZone, SPECIAL_SEEDS, rollFind,
 } from "./logic.js";
+/** The phone says what level its pet is: believed, up to here (no faking your way to level 9999). */
+const LEVEL_MAX = 100;
 import { Directory, POT_MOMENTS, SEEDS } from "./directory.js";
 
 export { Directory };
@@ -156,7 +158,7 @@ async function api(request, env, who, url) {
   if (path === "/api/import" && post) return (await termsBlock()) || json({ ...(await household(env, who.household).importState(await readBody(request))), user: who.name });
 
   // ---- the communal pot: one shared, anonymous pot of soup for everyone ----
-  const potFree = async () => who.admin && await dir.potTester(who.email); // only ever an admin, only for themselves
+  const potFree = async () => !!env.STAGING && who.admin && await dir.potTester(who.email); // only ever an admin, only for themselves, and only on the test version (never the real shared pot)
   if (path === "/api/pot" && !post) return json(await dir.potView(who.email, await potFree()));
   if (path === "/api/pot" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
@@ -181,14 +183,15 @@ async function api(request, env, who, url) {
     const blocked = await termsBlock(); if (blocked) return blocked;
     const { act, cls = "", level = 1 } = await readBody(request);
     if (!["start", "collect"].includes(act) || !["", "knight", "wizard", "bard", "ranger"].includes(cls) || !Number.isInteger(level) || level < 1 || level > 9999) return json({ error: "Unknown" }, 400);
-    return json(await dir.potQuest(who.email, act, { level, cls, free: await potFree() }));
+    return json(await dir.potQuest(who.email, act, { level: Math.min(level, LEVEL_MAX), cls, free: await potFree() }));
   }
   if (path === "/api/pot/pet" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
-    const { kind, why = "plain", cls = "", level = 1 } = await readBody(request);
+    const { kind, why = "plain", cls = "", level = 1, tz } = await readBody(request);
     if (!["potato", "carrot", "beetroot", "parsnip", "radish", "strawberry", "apple", "banana", "pear", "orange"].includes(kind)) return json({ error: "Unknown" }, 400);
     if (!POT_MOMENTS.includes(why) || !["", "knight", "wizard", "bard", "ranger"].includes(cls) || !Number.isInteger(level) || level < 1 || level > 9999) return json({ error: "Unknown" }, 400);
-    return json(await dir.potPet(who.email, kind, { free: await potFree(), why, night: nightIn(request.cf && request.cf.timezone), cls, level }));
+    const zone = typeof tz === "string" && validZone(tz) ? tz : request.cf && request.cf.timezone; // the phone's own clock, so it matches what the pet shows (a VPN won't confuse it)
+    return json(await dir.potPet(who.email, kind, { free: await potFree(), why, night: nightIn(zone), cls, level: Math.min(level, LEVEL_MAX) }));
   }
 
   // ---- a message from the admin, shown once ----
@@ -243,6 +246,7 @@ async function api(request, env, who, url) {
       if (typeof act !== "string" || !(["grow", "clearPlot", "emptyPot", "forgetMe", "questBack", "questReset", "emptyTin"].includes(act) || /^(give|find):[a-z]+$/.test(act))) return json({ error: "Unknown" }, 400);
       return json(await dir.potSandbox(who.email, act));
     }
+    if (path === "/api/admin/pet-reset" && post) return json(await dir.petReset()); // everyone's pets back to the start (live too: it's for releases)
     if (path === "/api/admin/pot-odds" && post) { // what a thousand quests would bring back, for a level and class
       const { level = 10, cls = "" } = await readBody(request), tally = {};
       for (let i = 0; i < 1000; i++) for (const s of rollFind({ level: +level || 10, cls, ordinary: Object.keys(SEEDS) })) { const t = SPECIAL_SEEDS[s] ? SPECIAL_SEEDS[s].tier : "ordinary"; tally[t] = (tally[t] || 0) + 1; }

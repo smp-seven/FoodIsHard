@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.33.7",
+   "notes": [
+    "Fixes from a review of the communal pot, and clearer privacy wording."
+   ]
+  },
+  {
    "version": "0.33.6",
    "notes": [
     "Updates to a small extra."
@@ -29,7 +35,7 @@
   {
    "version": "0.33.2",
    "notes": [
-    "The communal pot: tap \"Show all\" to see everything in it. Your plot's soil looks wet once watered, and the watering can looks like one."
+    "The communal pot: tap \"Show all\" to see everything in it."
    ]
   },
   {
@@ -41,7 +47,6 @@
   {
    "version": "0.33.0",
    "notes": [
-    "Your plot: seeds drop in, a watering can waters, and when it's ready you pull it up and drop it in the pot yourself.",
     "Updates to a small extra."
    ]
   },
@@ -78,7 +83,6 @@
   {
    "version": "0.31.0",
    "notes": [
-    "New: your own little plot, under the communal pot. Plant a seed, water it once a day, and harvest it into the pot.",
     "Updates to a small extra."
    ]
   },

@@ -665,7 +665,7 @@ Changes from an independent review of the calendar's encryption.
 - Updates to a small extra.
 
 ## 0.31.0
-- Admin: a pet and pot sandbox for testing.
+- Admin: testing tools.
 - Updates to a small extra.
 
 ## 0.32.0
@@ -704,4 +704,12 @@ Changes from an independent review of the calendar's encryption.
 - Updates to a small extra.
 
 ## 0.33.6
+- Updates to a small extra.
+
+## 0.33.7
+- Security and reliability fixes from an independent review of the communal pot.
+- Privacy page: clearer wording about the pot's one-way codes, and they're now deleted when someone leaves, is removed, or their household is deleted.
+- The communal pot's days and weeks follow UK time.
+- The "Update ready" card shows each note once.
+- Admin: reset everyone's progress in a small extra.
 - Updates to a small extra.
