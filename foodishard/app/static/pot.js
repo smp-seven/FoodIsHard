@@ -9,10 +9,14 @@ const PET_COLOUR = { potato: "#d9a865", carrot: "#ef8a2c", beetroot: "#a3324f", 
 // A pet is kept as "pet:<kind>", or "pet:<how>-<kind>" if it was caught off guard; named that way in the soup,
 // so the ingredients drop a hint about how each one got in.
 const PET_HOW = { sleepy: "tired", hungry: "hungry", stuffed: "stuffed", old: "old", mucky: "dirty", dirty: "dirty" };
-const petBits = (k) => { const [how, kind] = k.slice(4).includes("-") ? k.slice(4).split("-") : ["", k.slice(4)]; return { how: PET_HOW[how] || "", kind }; };
+// …and a pet of level 20 or more as "pet:<how>-<kind>~<class>~<level>"
+const petBits = (k) => {
+  const [main, cls = "", lvl = ""] = k.slice(4).split("~"), [how, kind] = main.includes("-") ? main.split("-") : ["", main];
+  return { how: PET_HOW[how] || "", kind, cls, level: +lvl || 0 };
+};
 const petWord = (k) => { const { how, kind } = petBits(k); return how ? `${how} ${kind}` : kind; };
 const anA = (w) => (/^[aeiou]/i.test(w) ? "an" : "a");
-const potName = (k) => (k.startsWith("pet:") ? ((b) => { const w = b.how ? `${b.how} pet` : "pet"; return `${anA(w)} ${w} ${b.kind}`; })(petBits(k)) : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
+const potName = (k) => (k.startsWith("pet:") ? ((b) => { const w = [b.how, b.level ? `level ${b.level}` : "", b.cls, "pet"].filter(Boolean).join(" "); return `${anA(w)} ${w} ${b.kind}`; })(petBits(k)) : ((app.ing.items[k] || {}).n || k).replace(/\s*\(.*\)/, "").toLowerCase());
 // What colour a thing turns the soup: by what it is where we can tell, otherwise by its aisle
 const POT_WORD_COLOUR = [[/tomato|pepper|chilli|paprika|harissa|ketchup|radish|strawberr|raspberr|cherr/, "#c8412c"], [/beetroot|red cabbage|plum|blueberr|blackberr/, "#7a2a4f"],
   [/carrot|squash|sweet potato|orange|mango|apricot|turmeric|curry|lentil/, "#e08a2c"], [/spinach|kale|pea|bean|herb|basil|coriander|parsley|mint|broccoli|courgette|cabbage|leek|pesto|lettuce|rocket|cucumber|lime|edamame|green/, "#6aa84f"],
@@ -97,6 +101,43 @@ function sparkleSvg() {
   const star = (x, y) => `<g transform="translate(${x} ${y})"><rect x="1" y="0" width="1" height="3"/><rect x="0" y="1" width="3" height="1"/></g>`;
   return `<svg class="pot-sparkle" viewBox="0 0 48 4" width="240" height="20" shape-rendering="crispEdges" aria-hidden="true"><g class="s1">${star(9, 1)}${star(30, 0)}</g><g class="s2">${star(18, 1)}${star(38, 0)}</g><g class="s3">${star(24, 0)}${star(13, 1)}</g></svg>`;
 }
+// ---- the plot beside the pot ----
+let plotPicking = false;
+const SEED_NAME = (id) => id[0].toUpperCase() + id.slice(1);
+/** The plot as pixels: a mound of soil (darker once watered today) and whatever's growing in it. */
+function plotSvg(pl) {
+  const cells = [], px = (x, y, c) => cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`), wet = pl && pl.wateredToday;
+  const top = wet ? "#6a4426" : "#9a6a3c", body = wet ? "#4a2f1a" : "#6b4426", dark = wet ? "#3a2414" : "#523319";
+  for (let y = 12; y < 18; y++) { const [a, b] = y === 12 ? [8, 23] : y === 13 ? [6, 25] : [4, 27]; for (let x = a; x <= b; x++) px(x, y, y === 12 || (y === 13 && (x < 8 || x > 23)) ? top : (x * 7 + y * 3) % 11 === 0 ? dark : body); }
+  if (wet) [[9, 12], [20, 13], [13, 14], [24, 15]].forEach(([x, y]) => px(x, y, "#7fb6dd"));
+  if (pl) {
+    const G = "#4f8a3a", L = "#7bb064", stage = pl.ready ? 3 : !pl.water ? 0 : pl.water / pl.need < 0.5 ? 1 : 2;
+    if (stage === 0) { px(15, 11, "#c8a46a"); px(16, 11, "#a8844a"); }
+    if (stage >= 1) { px(16, 11, G); px(16, 10, G); px(15, 9, L); px(17, 9, G); px(14, 8, L); px(18, 8, G); }
+    if (stage >= 2) { for (let y = 5; y <= 9; y++) px(16, y, G); [[13, 7], [12, 6], [19, 7], [20, 6], [14, 5], [18, 5], [15, 4], [17, 4], [16, 3]].forEach(([x, y]) => px(x, y, x < 16 ? L : G)); }
+    if (stage === 3) { const c = potColour(pl.crop); for (let x = 14; x <= 18; x++) { px(x, 11, c); if (x > 14 && x < 18) px(x, 12, c); } px(23, 4, "#ffe27a"); px(22, 5, "#ffe27a"); px(24, 5, "#ffe27a"); px(23, 6, "#ffe27a"); }
+  }
+  return `<svg class="plot-svg" viewBox="0 0 32 18" width="144" height="81" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
+}
+function plotCard(v) {
+  const pl = v.plot;
+  let say, btn;
+  if (!pl) {
+    say = "An empty plot.";
+    btn = plotPicking ? `<span class="small muted">Pick a seed:</span>` : `<button class="btn sm" data-act="potPlant">Plant a seed</button>`;
+  } else if (pl.ready) { say = `${esc(potName(pl.crop))[0].toUpperCase() + esc(potName(pl.crop)).slice(1)}, ready to pick!`; btn = `<button class="btn sm primary" data-act="potHarvest">Harvest into the pot</button>`; }
+  else { say = `${SEED_NAME(pl.seed)} · watered ${pl.water} of ${pl.need} days`; btn = pl.wateredToday ? `<span class="small muted">Watered today</span>` : `<button class="btn sm" data-act="potWater">Water</button>`; }
+  const seeds = !pl && plotPicking ? `<div class="chips wrap plot-seeds">${(v.seeds || []).map((x) => `<button class="chip" data-act="potSeed" data-s="${x.id}">${SEED_NAME(x.id)} · ${x.days} days</button>`).join("")}</div>` : "";
+  return `<p class="section-label">Your plot</p><div class="card pot-plot"><div class="row" style="gap:14px;align-items:center">${plotSvg(pl)}<div class="grow"><p style="margin:0 0 6px">${say}</p>${btn}</div></div>${seeds}</div>`;
+}
+async function plotDo(act, seed) {
+  if (app.mode === "preview") { toast("Just a preview: nothing grows here"); return; }
+  try {
+    app.pot = await potCall("api/pot/plot", { act, seed }); plotPicking = false; potUpdateEntry();
+    potSay = act === "harvest" ? `In go ${potName(app.pot.harvested)}, fresh from your plot. Plop.` : act === "plant" ? "Planted." : "";
+    drawPot(); if (act === "harvest") { const sv = $(".pot-svg"); if (sv) sv.classList.add("plop"); }
+  } catch (e) { toast(e.message); }
+}
 /** One hand on its own: thrown up in the air as the pet goes in. */
 function handSvg(kind) {
   const cells = [], hand = PET_COLOUR[kind] || "#d9a865";
@@ -177,6 +218,7 @@ function drawPot() {
     ${v.doneToday && app.mode !== "preview" ? `<p class="pot-done">You've added something today. Come back tomorrow!</p>`
       : `<div class="own-add"><div class="row" style="gap:8px"><input class="input grow" id="potAdd" placeholder="Add an ingredient: carrots, cheddar, cumin…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Add an ingredient to the pot">
           <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}
+    ${plotCard(v)}
     ${v.past.length ? `<p class="section-label">Served before</p><div class="list">${v.past.map((p) => `<div class="rrow" style="cursor:default"><span class="grow"><b>${esc(soupName(p))}</b><br><span class="small muted">Week of ${parseISO(p.week).getDate()} ${parseISO(p.week).toLocaleDateString("en-GB", { month: "short" })} · ${p.total} thing${p.total === 1 ? "" : "s"}${p.pets ? ` · ${p.pets} pet${p.pets === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>` : ""}
     <p class="small muted" style="margin-top:14px">Everyone using the app can add to this once a day. New pot every Monday.</p>`, { keepScroll: true });
   app.panel = { type: "pot" };
@@ -208,6 +250,10 @@ document.addEventListener("input", (e) => { if (e.target.id === "potAdd") potSug
 
 Object.assign(ACTIONS, {
   potOpen: () => potOpen(),
+  potPlant: () => { plotPicking = true; drawPot(); },
+  potSeed: (d) => plotDo("plant", d.s),
+  potWater: () => plotDo("water"),
+  potHarvest: () => plotDo("harvest"),
   potIntroOk: () => { try { localStorage.setItem("fihPotIntro", "1"); } catch { /* fine */ } drawPot(); },
   potTest: (d) => { FIHPet.test(d.w); potSnackStop(); potSnackDone = false; potSay = ""; drawPot(); }, // only shown while an admin has the pot's limits off
   potPick: (d) => potDrop(d.k),
@@ -223,11 +269,44 @@ Object.assign(ACTIONS, {
     el.classList.add("fall"); const st = $(".pot-stir"); if (st) st.remove(); // the spoon goes, the hands go up; in it goes, no questions asked
     setTimeout(async () => {
       const hadKey = retroUnlocked();
-      try { app.pot = await potCall("api/pot/pet", { kind: pet.kind, why }); } catch (e) { toast(e.message); return; }
+      try { app.pot = await potCall("api/pot/pet", { kind: pet.kind, why, cls: pet.cls, level: pet.level }); } catch (e) { toast(e.message); return; }
       if (!app.pot.dodged) FIHPet.lose(why);
       potUpdateEntry();
-      potSay = app.pot.today ? POT_NO.today(pet.name) : app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${POT_FELL[why](pet.name)} Oops. Something's sprouting back in the garden…${!hadKey && retroUnlocked() ? " And something new has turned up in Settings." : ""}`;
+      potSay = app.pot.today ? POT_NO.today(pet.name) : app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${POT_FELL[why](pet.level >= 20 ? `${pet.title}, level ${pet.level},` : pet.name)} Oops.${pet.level >= 20 ? " The whole pot sparkles for a moment." : ""} Something's sprouting back in the garden…${!hadKey && retroUnlocked() ? " And something new has turned up in Settings." : ""}`;
       drawPot();
+      if (!app.pot.dodged && pet.level >= 20) { const sv = $(".pot-svg"); if (sv) sv.classList.add("sparkle"); } // a moment of glory
     }, 900);
+  },
+});
+
+// ---- admin sandbox: set up a pet, the plot and the pot for testing, without waiting days ----
+function openPetSandbox() {
+  const p = FIHPet.current(), opt = (v, cur, label) => `<option value="${v}"${v === cur ? " selected" : ""}>${label}</option>`;
+  openSheet(`<p class="eyebrow">Admin</p><h1 class="title" style="font-size:24px">Pet and pot sandbox</h1>
+    <p class="section-label">Pet (this phone)</p>
+    <div class="card" style="padding:12px 14px;display:grid;gap:8px">
+      <label class="row between">Kind <select class="input" id="sbKind" style="width:auto">${FIHPet.kinds().map((k) => opt(k, p && p.kind, k)).join("")}</select></label>
+      <label class="row between">Class <select class="input" id="sbCls" style="width:auto">${opt("", p ? p.cls : "", "none")}${Object.entries(FIHPet.classes()).map(([k, v]) => opt(k, p && p.cls, v)).join("")}</select></label>
+      <label class="row between">Level <input class="input" id="sbLevel" type="number" min="1" max="999" value="${p ? p.level : 1}" style="width:90px"></label>
+      <label class="row between">Age in days <input class="input" id="sbDays" type="number" min="0" max="999" value="${p ? p.days : 0}" style="width:90px"></label>
+      <div class="row wrap" style="gap:8px"><button class="btn sm primary" data-act="sbApply">${p ? "Set" : "Hatch"}</button><button class="btn sm" data-act="sbEgg">Back to an egg</button></div>
+    </div>
+    <p class="section-label">Mood</p>
+    <div class="chips wrap">${["sleepy", "hungry", "stuffed", "mucky", "old", "reset"].map((w) => `<button class="chip" data-act="sbMood" data-w="${w}">${w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>
+    ${app.staging ? `<p class="section-label">Plot and pot (test version only)</p>
+    <div class="chips wrap"><button class="chip" data-act="sbServer" data-a="grow">Grow my plot now</button><button class="chip" data-act="sbServer" data-a="clearPlot">Clear my plot</button>
+      <button class="chip" data-act="sbServer" data-a="emptyPot">Empty this week's pot</button><button class="chip" data-act="sbServer" data-a="forgetMe">Forget my pot history</button></div>`
+      : `<p class="small muted" style="margin-top:14px">Plot and pot tools are on the test version only.</p>`}
+    <p class="small muted" style="margin-top:14px">Quests will appear here once they're built.</p>`);
+}
+Object.assign(ACTIONS, {
+  petSandbox: () => openPetSandbox(),
+  sbApply: () => { FIHPet.sandbox({ kind: $("#sbKind").value, cls: $("#sbCls").value, level: $("#sbLevel").value, days: $("#sbDays").value }); toast("Pet set"); openPetSandbox(); },
+  sbEgg: () => { FIHPet.sandbox({ egg: true }); toast("Back to an egg"); openPetSandbox(); },
+  sbMood: (d) => { FIHPet.test(d.w); toast(`Pet: ${d.w}`); },
+  sbServer: async (d) => {
+    if (d.a === "emptyPot" && !(await askConfirm("Empty this week's pot on the test version, for everyone testing?", { ok: "Empty it" }))) return;
+    try { const r = await appFetch("api/admin/pot-sandbox", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ act: d.a }) }), res = await r.json();
+      if (!r.ok) throw new Error(res.error || "Didn't work"); app.pot = res; potFetchedAt = Date.now(); potUpdateEntry(); toast("Done"); } catch (e) { toast(e.message); }
   },
 });

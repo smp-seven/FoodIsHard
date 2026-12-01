@@ -3,6 +3,13 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.31.0",
+   "notes": [
+    "New: your own little plot, under the communal pot. Plant a seed, water it once a day, and harvest it into the pot.",
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.30.4",
    "notes": [
     "Updates to a small extra."

@@ -663,3 +663,8 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.30.4
 - Updates to a small extra.
+
+## 0.31.0
+- New: a plot under the communal pot. Plant one of eight seeds, water it once a day (a missed day just pauses it), and harvest it into the pot as a bonus ingredient once it's had its days. Stored anonymously, like the pot.
+- Admin: a pet and pot sandbox (set up a pet; on the test version, grow your plot, empty the week's pot or clear your own pot history).
+- Updates to a small extra.

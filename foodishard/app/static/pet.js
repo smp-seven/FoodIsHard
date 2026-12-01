@@ -277,7 +277,7 @@
     svg: (kind, mood, w, dirty, cls) => pixelSvg(sprite(kind, mood || "happy", !!dirty, cls), w || 64, false),
     current: () => {
       const p = load(); if (!p || p.stage !== "pet") return null; tick(p);
-      return { name: p.name, kind: p.kind || "potato", mood: asleep(p) ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, cls: p.cls || "", days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
+      return { name: p.name, kind: p.kind || "potato", mood: asleep(p) ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, cls: p.cls || "", level: level(p), title: titled(p), days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
     },
     // for an admin testing the pot: put the pet straight into a state
     test: (what) => {
@@ -288,6 +288,18 @@
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
     zzz,
+    kinds: () => Object.keys(VEG), classes: () => ({ ...CLASSES }),
+    /** The admin sandbox: set the pet up exactly (kind, class, level, age), or start again from an egg / hatch one now. */
+    sandbox: (o) => {
+      const now = Date.now();
+      if (o.egg) { save({ stage: "egg", cracks: 0, at: now }); return; }
+      const p = load() || {}; tick(p);
+      const kind = VEG[o.kind] ? o.kind : p.kind || "potato";
+      Object.assign(p, { stage: "pet", kind, name: VEG[kind].name, at: now, food: p.stage === "pet" ? p.food : 80, fun: p.stage === "pet" ? p.fun : 80, clean: p.stage === "pet" ? p.clean : 90,
+        born: now - Math.max(0, +o.days || 0) * 24 * HOUR, n: { ...(p.n || {}), meals: Math.max(0, (+o.level || 1) - 1) }, cookDay: "", wakeUntil: now + 10 * 60000, napUntil: 0 });
+      if (CLASSES[o.cls]) p.cls = o.cls; else delete p.cls;
+      save(p); const m = document.querySelector("#petMini"); if (m) setMini(true);
+    },
     /** You got to the end of a recipe: a pet that's out watches you cook, and goes up a level (once a day). */
     cooked: (recipe) => {
       const p = load(); if (!p || p.stage !== "pet") return; tick(p);

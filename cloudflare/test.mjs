@@ -555,6 +555,38 @@ await test("communal pot: one extra push for each moment a pet is off guard, eac
   } finally { Date.now = realNow; }
 });
 
+await test("the plot: plant, water once a day, harvest into the pot; the sandbox is admin- and staging-only", async () => {
+  const realNow = Date.now, monday = Date.parse("2026-11-30T12:00:00Z"), onDay = (i) => { Date.now = () => monday + i * 86400000; };
+  onDay(0);
+  try {
+    const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "ana@example.com": "Ana", "admin@example.com": "Ada" } }) });
+    const plot = (body, email = "ana@example.com") => call("/api/pot/plot", { e, email, body });
+    assert.equal((await plot({ act: "water" })).status, 400); // nothing planted
+    assert.equal((await plot({ act: "plant", seed: "triffid" })).status, 400);
+    let v = (await plot({ act: "plant", seed: "radish" })).body;
+    assert.deepEqual([v.plot.seed, v.plot.water, v.plot.need, v.plot.ready], ["radish", 0, 2, false]);
+    assert.ok(v.seeds.length >= 6 && !JSON.stringify(v).includes("@"));
+    assert.equal((await plot({ act: "plant", seed: "carrot" })).status, 400); // one thing at a time
+    assert.equal((await plot({ act: "harvest" })).status, 400); // not ready
+    v = (await plot({ act: "water" })).body; assert.equal(v.plot.water, 1); assert.equal(v.plot.wateredToday, true);
+    assert.equal((await plot({ act: "water" })).status, 400); // once a day
+    onDay(3); // missed days just wait
+    v = (await plot({ act: "water" })).body; assert.equal(v.plot.ready, true);
+    const before = v.total;
+    v = (await plot({ act: "harvest" })).body;
+    assert.equal(v.harvested, "radishes"); assert.equal(v.plot, null); assert.equal(v.total, before + 1); assert.ok(v.top.some((t) => t.k === "radishes"));
+    assert.equal((await call("/api/pot", { e, email: "ana@example.com", body: { k: "onion" } })).status, 200); // still gets the day's ingredient too
+    // the sandbox: not for non-admins, and only on the test version
+    assert.equal((await call("/api/admin/pot-sandbox", { e, email: "ana@example.com", body: { act: "emptyPot" } })).status, 403);
+    assert.equal((await call("/api/admin/pot-sandbox", { e, email: "admin@example.com", body: { act: "emptyPot" } })).status, 403);
+    const st = makeEnv({ STAGING: "1", HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada" } }) });
+    await call("/api/pot/plot", { e: st, email: "admin@example.com", body: { act: "plant", seed: "potato" } });
+    v = (await call("/api/admin/pot-sandbox", { e: st, email: "admin@example.com", body: { act: "grow" } })).body; assert.equal(v.plot.ready, true);
+    await call("/api/pot", { e: st, email: "admin@example.com", body: { k: "onion" } });
+    v = (await call("/api/admin/pot-sandbox", { e: st, email: "admin@example.com", body: { act: "emptyPot" } })).body; assert.equal(v.total, 0);
+    v = (await call("/api/admin/pot-sandbox", { e: st, email: "admin@example.com", body: { act: "forgetMe" } })).body; assert.equal(v.doneToday, false);
+  } finally { Date.now = realNow; }
+});
 await test("communal pot: an admin can lift the limits for themselves only, and nobody else can", async () => {
   const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ a: { "admin@example.com": "Ada", "ana@example.com": "Ana" } }) });
   const pot = (email, body, path = "/api/pot") => call(path, { e, email, ...(body ? { body } : {}) });

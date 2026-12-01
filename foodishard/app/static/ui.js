@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.30.4"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.31.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -2756,6 +2756,7 @@ function viewAdmin() {
       <button class="rrow" data-act="adminNotice" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>Message everyone</b>${ad.notice ? `<br><span class="small muted">Showing now · seen by ${ad.notice.seenBy} of ${ad.people}</span>` : ""}</span>${icon("right", 18)}</button>
       <label class="row" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>💬 Report button on every page</b><br><span class="small muted">Report a problem is always in Settings</span></span>
         <span class="switch"><input type="checkbox" data-act="adminBubble" ${ad.reportBubble !== false ? "checked" : ""}><i></i></span></label>
+      ${globalThis.FIHPet ? `<button class="rrow" data-act="petSandbox" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>Pet and pot sandbox</b></span>${icon("right", 18)}</button>` : ""}
       <label class="row" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>No pot limits for me</b></span>
         <span class="switch"><input type="checkbox" data-act="adminPotTest" ${ad.potTest ? "checked" : ""}><i></i></span></label>
       <button class="rrow" data-act="adminTermsAsk" style="padding:13px 16px;border-top:1px solid var(--line-soft)"><span class="grow"><b>Terms of use</b><br><span class="small muted">${ad.terms ? `${ad.terms.agreed} of ${ad.terms.people} agreed to the ${ad.terms.ask ? `update of ${shortDate(ad.terms.ask.at)}` : "current terms"}` : ""} · Ask everyone again</span></span>${icon("right", 18)}</button></div>

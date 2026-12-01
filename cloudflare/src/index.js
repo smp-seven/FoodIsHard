@@ -164,12 +164,18 @@ async function api(request, env, who, url) {
     if (typeof k !== "string" || !Object.hasOwn(ingredients.items, k)) return json({ error: "That isn't something that can go in the pot" }, 400);
     return json(await dir.potAdd(who.email, k, await potFree()));
   }
+  if (path === "/api/pot/plot" && post) {
+    const blocked = await termsBlock(); if (blocked) return blocked;
+    const { act, seed } = await readBody(request);
+    if (!["plant", "water", "harvest"].includes(act)) return json({ error: "Unknown" }, 400);
+    return json(await dir.potPlot(who.email, act, typeof seed === "string" ? seed : "", await potFree()));
+  }
   if (path === "/api/pot/pet" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
-    const { kind, why = "plain" } = await readBody(request);
+    const { kind, why = "plain", cls = "", level = 1 } = await readBody(request);
     if (!["potato", "carrot", "beetroot", "parsnip", "radish", "strawberry", "apple", "banana", "pear", "orange"].includes(kind)) return json({ error: "Unknown" }, 400);
-    if (!POT_MOMENTS.includes(why)) return json({ error: "Unknown" }, 400);
-    return json(await dir.potPet(who.email, kind, { free: await potFree(), why, night: nightIn(request.cf && request.cf.timezone) }));
+    if (!POT_MOMENTS.includes(why) || !["", "knight", "wizard", "bard", "ranger"].includes(cls) || !Number.isInteger(level) || level < 1 || level > 9999) return json({ error: "Unknown" }, 400);
+    return json(await dir.potPet(who.email, kind, { free: await potFree(), why, night: nightIn(request.cf && request.cf.timezone), cls, level }));
   }
 
   // ---- a message from the admin, shown once ----
@@ -218,6 +224,12 @@ async function api(request, env, who, url) {
   if (path.startsWith("/api/admin")) {
     if (!who.admin) return json({ error: "Only admins can do that" }, 403);
     if (path === "/api/admin" && !post) return json({ ...(await dir.overview()), ...signInInfo(), feedback: await dir.feedbackNew(who.email), potTest: await dir.potTester(who.email) });
+    if (path === "/api/admin/pot-sandbox" && post) { // testing tools, on the test version only
+      if (!env.STAGING) return json({ error: "Only on the test version" }, 403);
+      const { act } = await readBody(request);
+      if (!["grow", "clearPlot", "emptyPot", "forgetMe"].includes(act)) return json({ error: "Unknown" }, 400);
+      return json(await dir.potSandbox(who.email, act));
+    }
     if (path === "/api/admin/pot-test" && post) {
       const { on } = await readBody(request);
       await dir.setPotTester(who.email, on === true);
