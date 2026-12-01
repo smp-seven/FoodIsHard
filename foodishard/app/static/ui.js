@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.33.13"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.33.14"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -2674,7 +2674,7 @@ function inviteMessage(name, email) {
 
 1. Open ${url} on your phone
 2. Sign in with ${email}, using Google or a code sent by email
-3. Add it to your home screen from your browser's menu, so it opens like an app.`;
+3. Add it to your home screen so it opens like an app: on Android it's in your browser's menu, on iPhone tap Share, then Add to Home Screen.`;
 }
 function showInviteResult(name, email, signIn) {
   const msg = inviteMessage(name, email);

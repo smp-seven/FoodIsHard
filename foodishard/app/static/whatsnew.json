@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.33.14",
+   "notes": [
+    "Invites now explain how to add the app to an iPhone home screen."
+   ]
+  },
+  {
    "version": "0.33.13",
    "notes": [
     "A little tidy-up of the communal pot."

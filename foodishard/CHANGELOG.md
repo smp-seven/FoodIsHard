@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.33.14
+- The invite message says how to add the app to the home screen on iPhone (Share, then Add to Home Screen) as well as Android.
+
 ## 0.33.13
 - The communal pot no longer has a line of small print at the bottom.
 
