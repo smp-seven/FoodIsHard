@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.33.11"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.33.12"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -1798,7 +1798,7 @@ const ACTIONS = {
   adminNotice: () => openAdminNotice(),
   adminPetReset: async () => {
     if (!(await askConfirm("Reset everyone's pets? Every pet, plot, seed and quest starts again from nothing, on everyone's phone. The soup and everything else stay.", { ok: "Reset them" }))) return;
-    try { const r = await accountCall("api/admin/pet-reset", {}); if (globalThis.FIHPet) FIHPet.reset(r.petReset); app.pot = null; toast("Everyone's pets are reset"); } catch (e) { toast(e.message); }
+    try { const r = await accountCall("api/admin/pet-reset", {}); if (globalThis.FIHPet && typeof FIHPet.reset === "function") FIHPet.reset(r.petReset); /* a half-updated phone catches up next time it opens the pot */ app.pot = null; toast("Everyone's pets are reset"); } catch (e) { toast(e.message); }
   },
   adminBubble: (d, el) => adminDo("api/admin/bubble", { on: el.checked }, () => { app.reportBubble = el.checked; reportBubble(); toast(el.checked ? "💬 button on for everyone" : "💬 button off for everyone"); }),
   adminNoticeClear: async () => { if (await askConfirm("Take the message down? Anyone who hasn't seen it yet won't.")) adminDo("api/admin/notice/clear", {}, () => toast("Message taken down")); },
@@ -1936,7 +1936,7 @@ const ACTIONS = {
     if (+d.d > 0 && c.step === n - 1) {
       const id = c.id, { week, i } = todaySlot(), day = planFor(week)[i];
       if (day && day.recipe === id && day.cooked !== id) dayUpdate(i, { cooked: id }, week); // today's dinner is done
-      if (globalThis.FIHPet) FIHPet.cooked((app.byId[id] || {}).name); // a little extra
+      if (globalThis.FIHPet && typeof FIHPet.cooked === "function") FIHPet.cooked((app.byId[id] || {}).name); // a little extra
       stopCooking({ handOver: true }); openFeedback(id); return;
     }
     c.step = Math.max(0, Math.min(n - 1, c.step + +d.d)); renderCook();

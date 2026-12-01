@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.33.12",
+   "notes": [
+    "A fix for phones caught part-way through an update."
+   ]
+  },
+  {
    "version": "0.33.11",
    "notes": [
     "The communal pot explains itself the first time you open it, and \"Show all\" lists everything that's gone in this week.",

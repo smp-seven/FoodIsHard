@@ -726,3 +726,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.33.11 (release)
 - Updates to a small extra.
+
+## 0.33.12
+- Fix: a phone part-way through an update could show "is not a function" from the communal pot; newer pieces are now checked before they're used.

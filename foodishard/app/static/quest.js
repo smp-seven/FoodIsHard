@@ -2,8 +2,9 @@
 
 /** Keep the phone's pet in step with the server's quest: sent off from another phone, or brought home (collected elsewhere, or a lost reply). */
 function potSyncAway(v) {
-  if (v && globalThis.FIHPet) FIHPet.reset(v.petReset); // everyone's pets were started again: this phone's too
+  if (v && petCan("reset")) FIHPet.reset(v.petReset); // everyone's pets were started again: this phone's too
   const p = globalThis.FIHPet && FIHPet.current(); if (!p || !v) return false;
+  if (!petCan("setAway")) return false;
   if (v.quest && !p.away) { FIHPet.setAway(v.quest.until); return true; }
   if (!v.quest && p.away) { FIHPet.setAway(0); return true; }
   return false;

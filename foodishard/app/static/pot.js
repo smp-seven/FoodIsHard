@@ -4,6 +4,8 @@
 // quest.js (quests) and sandbox.js (admin testing tools), which all lean on the helpers here, so this one loads first.
 // To take it all out: delete those four files, their <script> lines in index.html and sw.js, and the pot routes.
 
+/** Does this phone's pet code have that yet? Part-way through an update a phone can have new files and old ones mixed. */
+const petCan = (f) => !!(globalThis.FIHPet && typeof FIHPet[f] === "function");
 const POT_AISLE_COLOUR = { veg: "#7cae5a", fruit: "#e0a23b", dairy: "#f1e6c8", chilled: "#e8d3a8", bakery: "#d8a868", tins: "#c4472f",
   dry: "#e2c48d", world: "#d9822b", frozen: "#9cc98a", cupboard: "#8a5a2b", baby: "#e8c9b5", other: "#a08060" };
 const PET_COLOUR = { potato: "#d9a865", carrot: "#ef8a2c", beetroot: "#a3324f", parsnip: "#efe0bb", radish: "#e0465a", strawberry: "#e0384a", apple: "#d8453a", banana: "#f2d34a", pear: "#b5cc4e", orange: "#f39a2a" };
@@ -210,7 +212,7 @@ function drawPot() {
     ${v.doneToday && app.mode !== "preview" ? `<p class="pot-done">You've added something today. Come back tomorrow!</p>`
       : `<div class="own-add"><div class="row" style="gap:8px"><input class="input grow" id="potAdd" placeholder="Add an ingredient: carrots, cheddar, cumin…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Add an ingredient to the pot">
           <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}
-    ${globalThis.FIHPet && (FIHPet.found() || v.plot || (v.tin || []).length || (v.pending || []).length || v.quest) ? plotCard(v) : ""}
+    ${petCan("found") && (FIHPet.found() || v.plot || (v.tin || []).length || (v.pending || []).length || v.quest) ? plotCard(v) : ""}
     ${v.past.length ? `<p class="section-label">Served before</p><div class="list">${v.past.map((p) => `<div class="rrow" style="cursor:default"><span class="grow"><b>${esc(soupName(p))}</b><br><span class="small muted">Week of ${parseISO(p.week).getDate()} ${parseISO(p.week).toLocaleDateString("en-GB", { month: "short" })} · ${p.total} thing${p.total === 1 ? "" : "s"}${p.pets ? ` · ${p.pets} pet${p.pets === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>` : ""}
     <p class="small muted" style="margin-top:14px">Everyone using the app can add to this once a day. New pot every Monday.</p>
     ${app.staging && app.account && app.account.admin && app.mode === "live" && typeof sandboxHtml === "function" ? sandboxHtml(v) : ""}`, { keepScroll: true });
