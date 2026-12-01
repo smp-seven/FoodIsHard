@@ -215,7 +215,7 @@ Object.assign(ACTIONS, {
     setTimeout(async () => {
       const hadKey = retroUnlocked();
       try { app.pot = await potCall("api/pot/pet", { kind: pet.kind, why }); } catch (e) { toast(e.message); return; }
-      if (!app.pot.dodged) FIHPet.lose();
+      if (!app.pot.dodged) FIHPet.lose(why);
       potUpdateEntry();
       potSay = app.pot.today ? POT_NO.today(pet.name) : app.pot.dodged ? `${pet.name} wriggles out just in time.` : `${POT_FELL[why](pet.name)} Oops. Something's sprouting back in the garden…${!hadKey && retroUnlocked() ? " And something new has turned up in Settings." : ""}`;
       drawPot();

@@ -639,3 +639,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.28.15
 - Updates to a small extra.
+
+## 0.29.0
+- Updates to a small extra.

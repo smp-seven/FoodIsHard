@@ -179,17 +179,44 @@
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
     zzz,
-    feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + n); save(p); return p.food; }, // a handful from the pot
-    lose: () => { const p = load(); if (p && p.stage === "pet") save({ stage: "egg", cracks: 0, mini: false, at: Date.now() }); const m = document.querySelector("#petMini"); if (m) m.remove(); },
+    feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + n); count(p, "snacks"); save(p); return p.food; }, // a handful from the pot
+    lose: (how) => { const p = load(); if (p && p.stage === "pet") { remember(p, how || "plain"); save({ stage: "egg", cracks: 0, mini: false, at: Date.now() }); } const m = document.querySelector("#petMini"); if (m) m.remove(); },
   };
 
+  // ---- stats: what it's done, its level, and the pets that came before (all on this phone) ----
+  const PAST_KEY = "fihPets";
+  const count = (p, k) => { p.n = p.n || {}; p.n[k] = (p.n[k] || 0) + 1; };
+  const cared = (p) => { const n = p.n || {}; return (n.fed || 0) + (n.played || 0) + (n.washed || 0); };
+  const level = (p) => 1 + Math.floor(Math.sqrt(cared(p) / 2)); // 2 cares for level 2, 8 for 3, 18 for 4…
+  const pastPets = () => { try { return JSON.parse(localStorage.getItem(PAST_KEY)) || []; } catch { return []; } };
+  /** Keep a pet in the family history when it goes: into the pot (and how), replanted, or off to its nan's. */
+  function remember(p, how) {
+    const list = [{ name: p.name, kind: p.kind || "potato", days: Math.floor((Date.now() - p.born) / (24 * HOUR)), level: level(p), how, at: Date.now() }, ...pastPets()].slice(0, 30);
+    try { localStorage.setItem(PAST_KEY, JSON.stringify(list)); } catch { /* fine */ }
+  }
+  const WAYS = [["plain", "pushed"], ["sleepy", "tired"], ["hungry", "hungry"], ["stuffed", "stuffed"], ["old", "old"], ["mucky", "dirty"]];
+  const WENT = { plain: "fell in the pot", sleepy: "fell in the pot, too sleepy to dodge", hungry: "leaned into the pot too far", stuffed: "fell in the pot, too full to dodge",
+    old: "fell in the pot, not as quick as it was", mucky: "had a bath in the pot", replanted: "was replanted", nan: "went to stay with its nan" };
+  function statsView(p) {
+    const n = p.n || {}, past = pastPets();
+    // which ways into the pot you've managed: the server knows (across phones); before it's been asked, what this phone remembers
+    const used = (typeof app !== "undefined" && app.pot && app.pot.petUsed) || past.map((x) => x.how);
+    const stat = (label, v) => `<div class="pet-stat"><b>${v}</b><span>${label}</span></div>`;
+    return `<div class="pet-stats">
+      <div class="pet-stat-row">${stat("Level", level(p))}${stat("Fed", n.fed || 0)}${stat("Played", n.played || 0)}${stat("Washed", n.washed || 0)}${stat("Snacks", n.snacks || 0)}</div>
+      <p class="pet-h">Ways into the pot</p>
+      <div class="pet-ways">${WAYS.map(([w, word]) => used.includes(w) ? `<span class="on">${word}</span>` : `<span>?</span>`).join("")}</div>
+      ${past.length ? `<p class="pet-h">Past pets</p><div class="pet-past">${past.slice(0, 6).map((x) => `<div><b>${esc2(x.name)}</b> <span>(${x.days} day${x.days === 1 ? "" : "s"}, level ${x.level || 1})</span> ${WENT[x.how] || WENT.plain}.</div>`).join("")}</div>` : ""}
+      <div class="pet-btns"><button class="btn sm" data-pet="back">Back</button></div></div>`;
+  }
+  const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const bar = (label, v) => `<div class="pet-bar"><span>${label}</span><i><b style="width:${Math.round(v)}%;background:${v > 55 ? "#5b9a6b" : v > 20 ? "#e0a93b" : "#d4573b"}"></b></i></div>`;
   const ageText = (p) => { const d = Math.floor((Date.now() - p.born) / (24 * HOUR)); return d < 1 ? "Brand new" : `${d} day${d === 1 ? "" : "s"} old`; };
   function tonight() {
     try { const days = planFor(app.weekStart), i = (new Date().getDay() + 6) % 7, r = days[i] && app.byId[days[i].recipe]; return r ? r.name.toLowerCase() : ""; } catch { return ""; }
   }
 
-  let say = "", anim = "", replant = false;
+  let say = "", anim = "", replant = false, stats = false;
   function draw() {
     const box = document.querySelector("#petBox"); if (!box) return;
     const p = tick(load() || { stage: "egg", cracks: 0, at: Date.now() }); save(p);
@@ -199,11 +226,13 @@
       <div class="pet-btns"><button class="btn" data-pet="restart">Find a new egg</button></div>`;
     else {
       const sleeping = asleep(p);
-      body = `${spud(p, anim)}<p class="pet-name"><b>${p.name}</b> · <span class="muted">${ageText(p)}</span></p>
+      if (stats) body = `<p class="pet-name"><b>${p.name}</b> · <span class="muted">${ageText(p)}</span></p>${statsView(p)}`;
+      else body = `${spud(p, anim)}<p class="pet-name"><b>${p.name}</b> · <span class="muted">Level ${level(p)} · ${ageText(p)}</span></p>
         <p class="pet-say">${say || (sleeping ? "Zzz… (it's bedtime)" : mood(p) === "happy" ? "Living its best life." : mood(p) === "ok" ? "Doing alright." : "Looking a bit sorry for itself.")}</p>
         ${bar("Fed", p.food)}${bar("Fun", p.fun)}${bar("Clean", p.clean)}
         ${replant ? `<div class="pet-btns"><button class="btn sm" data-pet="keep">No, keep him</button><button class="btn sm primary" data-pet="restart">Yes, replant</button></div>`
-          : `<div class="pet-btns"><button class="btn sm" data-pet="feed">Feed</button><button class="btn sm" data-pet="play">Play</button><button class="btn sm" data-pet="wash">Wash</button></div>`}`;
+          : `<div class="pet-btns"><button class="btn sm" data-pet="feed">Feed</button><button class="btn sm" data-pet="play">Play</button><button class="btn sm" data-pet="wash">Wash</button></div>
+            <button class="pet-link" data-pet="stats">Stats</button>`}`;
     }
     box.querySelector(".pet-body").innerHTML = body; anim = ""; say = "";
   }
@@ -214,7 +243,8 @@
       if (!p.kind) { const ks = Object.keys(VEG); p.kind = ks[Math.floor(Math.random() * ks.length)]; } // decided on the first pull
       if (p.cracks >= 3) { const v = veg(p); Object.assign(p, { stage: "pet", name: v.name, born: Date.now(), food: 70, fun: 70, clean: 90 }); say = `Pop! It's ${v.what}! Say hello to ${v.name}.`; anim = "pop"; }
       else say = p.cracks === 1 ? "It's stuck fast. Pull harder!" : "Nearly… one more!";
-    } else if (what === "restart") { replant = false; save({ stage: "egg", cracks: 0, mini: p.mini, at: Date.now() }); return draw(); }
+    } else if (what === "restart") { if (p.stage === "pet" || p.stage === "gone") remember(p, p.stage === "gone" ? "nan" : "replanted"); replant = false; save({ stage: "egg", cracks: 0, mini: p.mini, at: Date.now() }); return draw(); }
+    else if (what === "stats" || what === "back") { stats = what === "stats"; return draw(); }
     else if (what === "keep") { replant = false; say = "Phew."; }
     else if (what === "replant") { replant = true; say = `Put ${p.name} back in the ground and start again?`; }
     else if (p.stage === "pet" && asleep(p) && what !== "egg") { say = `Shh, ${p.name}'s asleep.`; }
@@ -223,9 +253,9 @@
         p.over = (p.over || 0) + 1;
         if (p.over >= 3) { p.over = 0; p.stuffedAt = Date.now(); say = `${p.name} ate it anyway. Ooof.`; anim = "chomp"; }
         else say = p.over === 1 ? `${p.name}'s stuffed. No more, thanks.` : "Really, no more.";
-      } else { p.over = 0; const t = tonight(); p.food = clamp(p.food + 30); say = t ? `${p.name} had a little bit of ${t}. Nom.` : "Nom nom."; anim = "chomp"; }
-    } else if (what === "play") { p.fun = clamp(p.fun + 25); p.food = clamp(p.food - 5); p.clean = clamp(p.clean - 5); say = "Wheee!"; anim = "bounce"; }
-    else if (what === "wash") { p.clean = 100; say = `Squeaky clean (for ${veg(p).what}).`; anim = "wash"; }
+      } else { p.over = 0; count(p, "fed"); const t = tonight(); p.food = clamp(p.food + 30); say = t ? `${p.name} had a little bit of ${t}. Nom.` : "Nom nom."; anim = "chomp"; }
+    } else if (what === "play") { count(p, "played"); p.fun = clamp(p.fun + 25); p.food = clamp(p.food - 5); p.clean = clamp(p.clean - 5); say = "Wheee!"; anim = "bounce"; }
+    else if (what === "wash") { count(p, "washed"); p.clean = 100; say = `Squeaky clean (for ${veg(p).what}).`; anim = "wash"; }
     save(p); draw();
   }
   // Shrunk: a tiny pixel veg sits in the bottom-right corner (remembered on this phone); tap it to open Spud again
@@ -262,6 +292,13 @@
       .pet-bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}.pet-bar span{width:42px;text-align:left}
       .pet-bar i{flex:1;height:8px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}.pet-bar b{display:block;height:100%;border-radius:5px;transition:width .4s}
       .pet-btns{display:flex;gap:8px;justify-content:center;margin-top:12px}
+      .pet-link{background:none;border:0;font:inherit;font-size:13px;color:var(--muted,#888);text-decoration:underline;cursor:pointer;margin-top:10px;padding:4px 8px}
+      .pet-stats{text-align:left;margin-top:8px}.pet-stat-row{display:flex;gap:6px;justify-content:space-between}
+      .pet-stat{flex:1;text-align:center;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 2px}.pet-stat b{display:block;font-size:17px}.pet-stat span{font-size:11px;color:var(--muted,#888)}
+      .pet-h{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#888);margin:14px 0 6px}
+      .pet-ways{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pet-ways span{text-align:center;font-size:12px;border:1px dashed var(--line,#ccc);border-radius:8px;padding:5px 0;color:var(--muted,#888)}
+      .pet-ways span.on{border-style:solid;border-color:var(--accent,#3f8a5e);color:var(--accent,#3f8a5e);font-weight:700}
+      .pet-past{font-size:13px;line-height:1.4;max-height:132px;overflow:auto}.pet-past div{margin-bottom:4px}.pet-past span{color:var(--muted,#888)}
       .pet-note{margin-top:18px;font-family:cursive,serif;text-align:left;background:#fffbe8;color:#3b2a1a;border-radius:10px;padding:14px;transform:rotate(-1.5deg);line-height:1.5}
       @keyframes petFade{from{opacity:0}}@keyframes petPop{from{transform:scale(.4);opacity:0}}
       @keyframes petTug{30%{transform:translateY(-8px) scaleY(1.08)}60%{transform:translateY(2px) scaleY(.96)}}@keyframes petBob{50%{transform:translateY(-5px)}}@keyframes petBounce{40%{transform:translateY(-22px) scaleY(1.05)}80%{transform:translateY(0) scaleY(.92)}}
@@ -275,6 +312,7 @@
   }
   function open() {
     if (document.querySelector("#petBox")) return;
+    stats = false;
     css();
     document.body.insertAdjacentHTML("beforeend", `<div id="petBox" role="dialog" aria-label="Pet"><div class="pet-card"><button class="pet-close" data-pet="close">Close</button><button class="pet-x" data-pet="min" aria-label="Shrink to the corner">–</button><div class="pet-body"></div></div></div>`);
     const box = document.querySelector("#petBox");
