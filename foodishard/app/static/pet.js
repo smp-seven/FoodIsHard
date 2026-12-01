@@ -288,6 +288,8 @@
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
     zzz,
+    /** Has this phone ever hatched a pet? (Lost and replanted ones count.) The plot stays hidden until then. */
+    found: () => { const p = load(); return (!!p && (p.stage === "pet" || p.stage === "gone")) || pastPets().length > 0; },
     /** A quest started (or found to be running) somewhere: the pet's away until then. 0: it's home. */
     setAway: (until) => {
       const p = load(); if (!p || p.stage !== "pet") return; tick(p); p.away = until || 0; save(p);

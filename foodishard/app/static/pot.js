@@ -367,7 +367,7 @@ function drawPot() {
     ${v.doneToday && app.mode !== "preview" ? `<p class="pot-done">You've added something today. Come back tomorrow!</p>`
       : `<div class="own-add"><div class="row" style="gap:8px"><input class="input grow" id="potAdd" placeholder="Add an ingredient: carrots, cheddar, cumin…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Add an ingredient to the pot">
           <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}
-    ${plotCard(v)}
+    ${globalThis.FIHPet && FIHPet.found() ? plotCard(v) : ""}
     ${v.past.length ? `<p class="section-label">Served before</p><div class="list">${v.past.map((p) => `<div class="rrow" style="cursor:default"><span class="grow"><b>${esc(soupName(p))}</b><br><span class="small muted">Week of ${parseISO(p.week).getDate()} ${parseISO(p.week).toLocaleDateString("en-GB", { month: "short" })} · ${p.total} thing${p.total === 1 ? "" : "s"}${p.pets ? ` · ${p.pets} pet${p.pets === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>` : ""}
     <p class="small muted" style="margin-top:14px">Everyone using the app can add to this once a day. New pot every Monday.</p>
     ${app.account && app.account.admin && app.mode === "live" && globalThis.FIHPet ? sandboxHtml(v) : ""}`, { keepScroll: true });

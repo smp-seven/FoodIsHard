@@ -665,13 +665,12 @@ Changes from an independent review of the calendar's encryption.
 - Updates to a small extra.
 
 ## 0.31.0
-- New: a plot under the communal pot. Plant one of eight seeds, water it once a day (a missed day just pauses it), and harvest it into the pot as a bonus ingredient once it's had its days. Stored anonymously, like the pot.
-- Admin: a pet and pot sandbox (set up a pet; on the test version, grow your plot, empty the week's pot or clear your own pot history).
+- Admin: a pet and pot sandbox for testing.
 - Updates to a small extra.
 
 ## 0.32.0
 - Updates to a small extra.
-- Admin sandbox: more testing tools for the communal pot and plot.
+- Admin sandbox: more testing tools.
 
 ## 0.32.1
 - Updates to a small extra.
@@ -686,7 +685,6 @@ Changes from an independent review of the calendar's encryption.
 - Updates to a small extra.
 
 ## 0.33.0
-- The plot: planting drops the seed into the soil; watering tips a pixel watering can over it; a ready plant is pulled up (a tug, then it pops out with dirt flying) and held up as its own pixel crop; tap it to throw it into the pot, where it lands with a ripple and a splash. Nothing is sent until it lands.
 - Updates to a small extra.
 
 ## 0.33.1
@@ -694,7 +692,7 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.33.2
 - The communal pot lists everything that's gone in (the first six, then "Show all").
-- The plot: watered soil is a shade darker for the rest of the day (now also while an admin has the limits off); a new watering can (handle, spout and sprinkler) that tips and waters straight down onto the plant.
+- Updates to a small extra.
 
 ## 0.33.3
 - Updates to a small extra.
@@ -703,4 +701,7 @@ Changes from an independent review of the calendar's encryption.
 - Updates to a small extra.
 
 ## 0.33.5
+- Updates to a small extra.
+
+## 0.33.6
 - Updates to a small extra.
