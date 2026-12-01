@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.33.13",
+   "notes": [
+    "A little tidy-up of the communal pot."
+   ]
+  },
+  {
    "version": "0.33.12",
    "notes": [
     "A fix for phones that picked up part of an update: the app now checks all its files match, and sorts itself out if they don't."

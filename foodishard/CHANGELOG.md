@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.33.13
+- The communal pot no longer has a line of small print at the bottom.
+
 ## 0.33.12
 - Fix: a phone could pick up part of an update (new app code with an older stylesheet or pet code), which showed old styling and "is not a function" errors. The offline copy now asks for each file at its exact version and refuses to keep a set whose stylesheet, app code and pet code don't all match; and if a phone ever opens with a mix, it clears its offline copy and reloads once (data and calendar code stay).
 - Newer pieces of the communal pot are checked before they're used.

@@ -214,7 +214,6 @@ function drawPot() {
           <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}
     ${petCan("found") && (FIHPet.found() || v.plot || (v.tin || []).length || (v.pending || []).length || v.quest) ? plotCard(v) : ""}
     ${v.past.length ? `<p class="section-label">Served before</p><div class="list">${v.past.map((p) => `<div class="rrow" style="cursor:default"><span class="grow"><b>${esc(soupName(p))}</b><br><span class="small muted">Week of ${parseISO(p.week).getDate()} ${parseISO(p.week).toLocaleDateString("en-GB", { month: "short" })} · ${p.total} thing${p.total === 1 ? "" : "s"}${p.pets ? ` · ${p.pets} pet${p.pets === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>` : ""}
-    <p class="small muted" style="margin-top:14px">Everyone using the app can add to this once a day. New pot every Monday.</p>
     ${app.staging && app.account && app.account.admin && app.mode === "live" && typeof sandboxHtml === "function" ? sandboxHtml(v) : ""}`, { keepScroll: true });
   $("#sheet").classList.add("half"); // a little window from the bottom, not the whole screen: scroll for more
   app.panel = { type: "pot" };
