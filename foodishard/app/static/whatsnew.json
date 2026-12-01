@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.28.15",
+   "notes": [
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.28.14",
    "notes": [
     "The communal pot now shows when previewing as a new household (look only)."

@@ -230,12 +230,18 @@
   }
   // Shrunk: a tiny pixel veg sits in the bottom-right corner (remembered on this phone); tap it to open Spud again
   const PIX = ["..XXXX..", ".XXXXXX.", "XXOXXOXX", "XXXXXXXX", "XXRXXRXX", ".XXMMXX.", "..XXXX.."];
+  const mini = { sleeping: false };
+  // the corner pet nods off at night and wakes in the morning by itself
+  setInterval(() => { const p = load(); if (document.querySelector("#petMini") && p && p.stage === "pet" && asleep(p) !== mini.sleeping) setMini(true); }, 60000);
   function setMini(on) {
     const p = load(); if (p) { p.mini = on; save(p); }
     const old = document.querySelector("#petMini"); if (old) old.remove();
     if (!on) return;
     css();
-    const v = veg(p), rows = v.leafy ? [".G.G.G..", ...PIX.slice(1)] : PIX;
+    const v = veg(p), sleeping = !!p && p.stage === "pet" && asleep(p);
+    let rows = v.leafy ? [".G.G.G..", ...PIX.slice(1)] : [...PIX];
+    if (sleeping) rows[2] = "XOOXXOOX"; // eyes closed: a little line each
+    mini.sleeping = sleeping;
     const col = { X: v.fill, O: "#3b2a1a", R: "#f08a7a", M: "#3b2a1a", G: "#4f8a4f" };
     const px = rows.flatMap((row, y) => [...row].map((c, x) => c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${col[c]}"/>`)).join("");
     document.body.insertAdjacentHTML("beforeend", `<button id="petMini" aria-label="${p ? p.name : "Pet"}"><svg viewBox="0 0 8 7" width="32" height="28" shape-rendering="crispEdges">${px}</svg></button>`);

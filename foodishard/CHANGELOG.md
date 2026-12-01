@@ -636,3 +636,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.28.14
 - Admin "See it as a new household" preview: the communal pot is there too, look-only (nothing goes in).
+
+## 0.28.15
+- Updates to a small extra.
