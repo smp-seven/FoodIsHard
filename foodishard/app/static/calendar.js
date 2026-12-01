@@ -47,7 +47,7 @@ function eventLook(ev) {
 const CAL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const isoDay = (d) => iso(d);
 function occursOn(ev, day) { // day: "YYYY-MM-DD"
-  if (day < ev.date || (ev.until && day > ev.until)) return false;
+  if (day < ev.date || (ev.until && day > ev.until) || (ev.skip && ev.skip.includes(day))) return false;
   if (day === ev.date) return true;
   const a = parseISO(ev.date), b = parseISO(day), days = Math.round((b - a) / 86400000);
   switch (ev.repeat) {
@@ -105,7 +105,7 @@ function viewCalendar() {
     // "Empty days" off: only days with something planned (and the day picked from the month, so the jump lands somewhere)
     if (!evs.length && !shop && !showEmpty && !(n === 0 && from !== today)) continue;
     rows.push(`<div class="cal-day ${day === today ? "is-today" : ""}" id="cal-${day}"><div class="cal-day-head"><span class="grow">${dayTitle(day)}</span><button class="cal-day-add" data-act="calAddOn" data-day="${day}" aria-label="Add an event on ${esc(dayTitle(day).replace(/<[^>]+>/g, ""))}">${icon("plus", 16)}</button></div>
-      ${evs.map(eventCard).join("") || (shop ? "" : `<p class="small muted cal-free">Nothing planned</p>`)}
+      ${evs.map((e) => eventCard(e, day)).join("") || (shop ? "" : `<p class="small muted cal-free">Nothing planned</p>`)}
       ${shop ? `<button class="cal-dinner" data-act="calShop" data-week="${shop.week}">🛒 ${esc(shop.label)}</button>` : ""}
       ${dinner ? `<button class="cal-dinner" data-act="calDinner" data-week="${dinner.week}" data-i="${dinner.i}">🍽 ${esc(dinner.name)}</button>` : ""}</div>`);
   }
@@ -122,13 +122,13 @@ function viewCalendar() {
     <div class="cal-list">${rows.join("") || `<p class="muted cal-none">Nothing planned in these ${days} days.</p>`}</div>
     <div style="text-align:center;margin:14px 0"><button class="btn sm" data-act="calMore">Show later dates</button></div>`;
 }
-function eventCard(ev) {
+function eventCard(ev, day) {
   const look = eventLook(ev), ppl = calPeople();
   const names = (ev.who || []).map((id) => (ppl.find((p) => p.id === id) || {}).name).filter(Boolean);
   const style = look.stripes ? "" : `background:${look.bg};color:${look.fg}`;
   const stripes = look.stripes ? `<span class="ev-stripes" style="background:linear-gradient(to bottom,${look.stripes.map((c, i, a) => `${c} ${(i / a.length) * 100}% ${((i + 1) / a.length) * 100}%`).join(",")})"></span>` : "";
   return `<div class="cal-row"><div class="cal-time">${ev.allDay ? "All day" : `${esc(ev.start || "")}${ev.end ? `<br><span class="muted">${esc(ev.end)}</span>` : ""}`}</div>
-    <button class="ev ${look.stripes ? "ev-multi" : ""}" style="${style}" data-act="calEdit" data-id="${esc(ev.id)}">${stripes}<span class="ev-body"><b>${esc(ev.title)}</b>${ev.repeat && ev.repeat !== "none" ? ` <span class="ev-rep" title="Repeats">↻</span>` : ""}
+    <button class="ev ${look.stripes ? "ev-multi" : ""}" style="${style}" data-act="calEdit" data-id="${esc(ev.id)}" data-day="${day}">${stripes}<span class="ev-body"><b>${esc(ev.title)}</b>${ev.repeat && ev.repeat !== "none" ? ` <span class="ev-rep" title="Repeats">↻</span>` : ""}
       ${names.length ? `<span class="ev-who">${icon("people", 14)} ${esc(names.join(", "))}</span>` : ""}${ev.note ? `<span class="ev-note">${esc(ev.note)}</span>` : ""}</span></button></div>`;
 }
 function monthGrid() {
@@ -149,7 +149,7 @@ function monthGrid() {
 }
 
 // ---- Adding and changing an event -----------------------------------------------------------------------------
-function openEvent(id, day) {
+function openEvent(id, day, onDay = null) { // onDay: which time of a repeating event was tapped
   const ev = calList().find((e) => e.id === id) || { date: day || app.calFrom || isoDay(new Date()), allDay: false, start: "", end: "", who: [], colour: "", repeat: "none", until: "", note: "" };
   const ppl = calPeople(), editing = !!ev.id;
   openSheet(`<p class="eyebrow">Calendar</p><h1 class="title" style="font-size:26px">${editing ? "Change event" : "New event"}</h1>
@@ -170,7 +170,7 @@ function openEvent(id, day) {
       <label class="stack ev-until" style="gap:4px" ${ev.repeat && ev.repeat !== "none" ? "" : "hidden"}><span class="small muted">Until (optional)</span><input class="input" type="date" name="until" value="${esc(ev.until || "")}"></label>
       <textarea class="input" name="note" maxlength="500" rows="2" placeholder="Note (optional)">${esc(ev.note || "")}</textarea>
       <div class="row" style="gap:8px"><button class="btn lg primary grow">${editing ? "Save" : "Add"}</button>
-        ${editing ? `<button type="button" class="btn lg" style="color:var(--warm)" data-act="calDelete" data-id="${esc(ev.id)}">${icon("trash", 16)}Delete</button>` : ""}</div>
+        ${editing ? `<button type="button" class="btn lg" style="color:var(--warm)" data-act="calDelete" data-id="${esc(ev.id)}" data-day="${esc(onDay || "")}">${icon("trash", 16)}Delete</button>` : ""}</div>
       ${editing && ev.repeat !== "none" ? `<p class="small muted" style="margin:0">Changes apply to every time it repeats.</p>` : ""}
     </form>`);
   app.panel = { type: "event", id: ev.id };
@@ -199,11 +199,30 @@ Object.assign(ACTIONS, {
   calMore: () => { app.calDays = (app.calDays || 45) + 60; render(); },
   calAdd: () => openEvent(null, app.calFrom),
   calAddOn: (d) => openEvent(null, d.day), // the + beside a day: a new event already on that date
-  calEdit: (d) => openEvent(d.id),
+  calEdit: (d) => openEvent(d.id, null, d.day),
   calDelete: async (d) => {
     const ev = calList().find((e) => e.id === d.id); if (!ev) return;
+    if (ev.repeat && ev.repeat !== "none" && d.day) { // a repeating event: just this time, this and later ones, or all of them
+      const nice = (() => { const x = parseISO(d.day); return `${DOW_LONG[(x.getDay() + 6) % 7]} ${x.getDate()} ${CAL_MONTHS[x.getMonth()]}`; })();
+      openSheet(`<p class="eyebrow">Calendar</p><h1 class="title" style="font-size:24px">Delete "${esc(ev.title)}"</h1>
+        <div class="stack" style="gap:8px;margin-top:12px">
+          <button class="btn lg block" data-act="calDelWhich" data-id="${esc(ev.id)}" data-day="${d.day}" data-w="one">Only ${esc(nice)}</button>
+          ${d.day > ev.date ? `<button class="btn lg block" data-act="calDelWhich" data-id="${esc(ev.id)}" data-day="${d.day}" data-w="on">${esc(nice)} and after</button>` : ""}
+          <button class="btn lg block danger" data-act="calDelWhich" data-id="${esc(ev.id)}" data-day="${d.day}" data-w="all">Every time</button>
+          <button class="btn lg block" data-act="calEdit" data-id="${esc(ev.id)}" data-day="${d.day}">Cancel</button></div>`);
+      return;
+    }
     if (!(await askConfirm(ev.repeat && ev.repeat !== "none" ? `Delete "${ev.title}"? It repeats, so every time goes.` : `Delete "${ev.title}"?`, { ok: "Delete", danger: true }))) return;
     send({ op: "event_remove", id: d.id }); closeSheet(); toast("Deleted");
+  },
+  calDelWhich: (d) => {
+    const ev = calList().find((e) => e.id === d.id); if (!ev) return closeSheet();
+    if (d.w === "all" || (d.w === "on" && d.day <= ev.date)) { send({ op: "event_remove", id: ev.id }); closeSheet(); return toast("Deleted"); }
+    const { id, ...fields } = ev;
+    if (d.w === "one") fields.skip = [...(ev.skip || []), d.day];
+    else fields.until = isoDay(addDays(parseISO(d.day), -1));
+    calLock(cleanEvent(fields), id).then(({ enc, cal }) => { send({ op: "event_update", id, enc, cal }); closeSheet(); render(); toast("Deleted"); })
+      .catch(() => toast("Couldn't change that event. Try again."));
   },
   calShop: (d) => { // open the Shop tab on that week's list, if it's one the Shop tab can show
     const n = Math.round((parseISO(d.week) - parseISO(currentWeek())) / (7 * 86400000));
@@ -325,7 +344,8 @@ function cleanEvent(x) {
   return { title: String(x.title).trim().slice(0, 120), date: x.date, allDay, start, end,
     who: Array.isArray(x.who) ? x.who.filter((w) => typeof w === "string").slice(0, 20) : [],
     colour: CAL_HUE[x.colour] != null ? x.colour : "", repeat: ["weekly", "fortnightly", "monthly", "yearly"].includes(x.repeat) ? x.repeat : "none",
-    until: realDate(x.until) ? x.until : "", note: String(x.note || "").slice(0, 500) };
+    until: realDate(x.until) ? x.until : "", note: String(x.note || "").slice(0, 500),
+    skip: Array.isArray(x.skip) ? [...new Set(x.skip.filter(realDate))].sort().slice(-150) : [] }; // single days taken out of a repeating event
 }
 async function unlockWith(code) {
   const u8 = bytesFromCode(code), c = app.state.calendar;

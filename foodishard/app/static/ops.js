@@ -54,6 +54,11 @@ function checkOp(op) {
     const v = op.op === "settings" && op.patch ? op.patch[f] : null;
     if (v != null && (!Array.isArray(v) || v.length > 200 || v.some((k) => typeof k !== "string" || k.length > 60))) bad();
   }
+  if (op.op === "settings" && op.patch && op.patch.aisleOrders != null) { // a shop's own aisle order: { shop: [aisle ids] }
+    const m = op.patch.aisleOrders;
+    if (typeof m !== "object" || Array.isArray(m) || Object.keys(m).length > 20) bad();
+    Object.entries(m).forEach(([s, v]) => { key(s); if (s.length > 40 || !Array.isArray(v) || v.length > 60 || v.some((a) => typeof a !== "string" || a.length > 40)) bad(); });
+  }
   if (op.op === "settings" && op.patch && ["people", "children"].some((k) => op.patch[k] != null && (!Array.isArray(op.patch[k]) || op.patch[k].length > MAX_PEOPLE))) bad();
   // calendar: only locked blobs, of sensible sizes
   const blob = (x) => x && typeof x === "object" && Object.keys(x).every((k) => k === "iv" || k === "ct")

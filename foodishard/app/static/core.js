@@ -987,9 +987,11 @@ function rackUsedThisWeek(week) {
 }
 function feedbackFor(id) { return (app.state.feedback || {})[id] || []; }
 function cookedIt(id) { return feedbackFor(id).some((f) => f.rating !== "never"); }
-/** Aisles in the household's own order (Settings), with any new aisles added where they normally go. */
-function aisleOrder() {
-  const all = app.ing.aisles.map((a) => a.id), mine = (settings().aisleOrder || []).filter((id) => all.includes(id));
+/** Aisles in the household's own order (Settings), with any new aisles added where they normally go.
+    shop: a shop can have its own order; without one it uses the usual order. */
+function aisleOrder(shop = null) {
+  const own = shop && (settings().aisleOrders || {})[shop];
+  const all = app.ing.aisles.map((a) => a.id), mine = ((own && own.length ? own : settings().aisleOrder) || []).filter((id) => all.includes(id));
   all.forEach((id, n) => { if (!mine.includes(id)) mine.splice(Math.min(n, mine.length), 0, id); });
   return mine;
 }

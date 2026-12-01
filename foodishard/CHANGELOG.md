@@ -727,6 +727,10 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.34.0
+- Calendar: deleting a repeating event asks whether to take out only that day, that day and every one after, or every time. Single days are kept with the event, locked like the rest of it.
+- Aisle order can be set per shop (chips at the top of the Aisle order sheet). A shop without its own order uses the usual one; "Same as usual" puts it back. The Shop tab uses a shop's own order when that shop's tab is picked.
+
 ## 0.33.14
 - The invite message says how to add the app to the home screen on iPhone (Share, then Add to Home Screen) as well as Android.
 

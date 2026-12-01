@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.33.14"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.34.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -493,7 +493,7 @@ function viewShop() {
 
   const sum = (list) => list.reduce((t, i) => t + (i.cost || 0), 0);
   const byAisle = (list) => { const groups = {}; list.forEach((i) => { (groups[i.aisle] = groups[i.aisle] || []).push(i); });
-    return aisleOrder().filter((a) => groups[a]).map((a) => `<p class="section-label">${esc(aisleName(a))}</p>
+    return aisleOrder(app.shopTab !== "all" ? app.shopTab : null).filter((a) => groups[a]).map((a) => `<p class="section-label">${esc(aisleName(a))}</p>
     <div class="list">${groups[a].sort((x, y) => (x.done - y.done) || x.name.localeCompare(y.name)).map(itemRow).join("")}</div>`).join(""); };
   const split = shopSplit();
   let body;
@@ -1425,19 +1425,33 @@ function openDone(left, got) {
 }
 
 function openAisles({ keepScroll = false } = {}) {
-  const order = aisleOrder();
+  const shops = enabledShops(); if (!shops.includes(app.aisleShop)) app.aisleShop = null;
+  const shop = app.aisleShop, own = shop ? ((settings().aisleOrders || {})[shop] || []).length > 0 : (settings().aisleOrder || []).length > 0;
+  const order = aisleOrder(shop);
   openSheet(`<h1 class="title" style="font-size:26px">Aisle order</h1>
     <p class="muted">Hold ≡ and drag the aisles into the order you reach them.</p>
+    ${shops.length ? `<div class="chips" style="margin:10px 0 12px"><button class="chip ${shop ? "" : "on"}" data-act="aisleShop" data-s="">Usual</button>${shops.map((s) => `<button class="chip ${shop === s ? "on" : ""}" data-act="aisleShop" data-s="${s}">${esc(shopName(s, false))}</button>`).join("")}</div>` : ""}
     <div class="list" id="aisleList">${order.map((id) => `<div class="row aisle-row" data-id="${id}" style="padding:4px 4px 4px 16px;gap:6px"><span class="grow">${esc(aisleName(id))}</span>
       <span class="drag-handle" tabindex="0" role="button" aria-label="Move ${esc(aisleName(id))}: drag, or use the arrow keys">${dragIcon()}</span></div>`).join("")}</div>
-    <div class="row" style="gap:8px;margin-top:14px"><button class="btn primary" data-close>Done</button>${(settings().aisleOrder || []).length ? `<button class="btn" data-act="aisleReset">Reset to usual</button>` : ""}</div>`, { keepScroll });
+    <div class="row" style="gap:8px;margin-top:14px"><button class="btn primary" data-close>Done</button>${own ? `<button class="btn" data-act="aisleReset">${shop ? `Same as usual` : "Reset to usual"}</button>` : ""}</div>`, { keepScroll });
   setupAisleDrag();
+}
+/** Save the order for the shop picked in Aisle order (or the usual order). */
+function saveAisles(order) {
+  const shop = app.aisleShop;
+  if (!shop) return send({ op: "settings", patch: { aisleOrder: order } }, { rerender: false });
+  const all = { ...(settings().aisleOrders || {}) }; if (order.length) all[shop] = order; else delete all[shop];
+  send({ op: "settings", patch: { aisleOrders: all } }, { rerender: false });
 }
 function dragIcon() { return `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`; }
 /** Drag-to-reorder for the aisle list: hold the handle and slide; the others make room. Arrow keys work too. */
 function setupAisleDrag() {
   const list = $("#aisleList"); if (!list || list.dataset.drag) return; list.dataset.drag = "1";
-  const save = () => { const order = $$(".aisle-row", list).map((r) => r.dataset.id); send({ op: "settings", patch: { aisleOrder: order } }, { rerender: false }); };
+  const save = () => { // redraw (for the reset button), keeping keyboard focus on the aisle that moved
+    const f = document.activeElement && document.activeElement.closest(".aisle-row"), id = f && f.dataset.id;
+    saveAisles($$(".aisle-row", list).map((r) => r.dataset.id)); openAisles({ keepScroll: true });
+    if (id) { const h = document.querySelector(`.aisle-row[data-id="${id}"] .drag-handle`); if (h) h.focus(); }
+  };
   let row = null, startY = 0, rows = [], h = 0, from = 0, to = 0;
   list.addEventListener("pointerdown", (e) => {
     const handle = e.target.closest(".drag-handle"); if (!handle) return;
@@ -1775,12 +1789,13 @@ const ACTIONS = {
     dayUpdate(+d.i, { status: "cook", recipe: d.id, from: null, was: null }, week); app.sheetBack = null; closeSheet(); toast(`${app.byId[d.id].name} is on ${DOW_LONG[mondayIndex(addDays(parseISO(currentWeek()), +d.i))]}`); },
   aisles: () => openAisles(),
   aisleMove: (d) => {
-    const order = aisleOrder(), n = order.indexOf(d.id), to = n + +d.d;
+    const order = aisleOrder(app.aisleShop), n = order.indexOf(d.id), to = n + +d.d;
     if (n < 0 || to < 0 || to >= order.length) return;
     [order[n], order[to]] = [order[to], order[n]];
-    send({ op: "settings", patch: { aisleOrder: order } }, { rerender: false }); openAisles({ keepScroll: true });
+    saveAisles(order); openAisles({ keepScroll: true });
   },
-  aisleReset: () => { send({ op: "settings", patch: { aisleOrder: [] } }, { rerender: false }); openAisles({ keepScroll: true }); toast("Back to the usual order"); },
+  aisleReset: () => { saveAisles([]); openAisles({ keepScroll: true }); toast(app.aisleShop ? `${shopName(app.aisleShop, false)} uses the usual order` : "Back to the usual order"); },
+  aisleShop: (d) => { app.aisleShop = d.s || null; openAisles({ keepScroll: true }); },
   rackSet: (d) => { send({ op: "pantry", key: d.k, status: d.s }); openRack({ keepScroll: true }); },
   rackStarter: () => {
     const used = rackUsedThisWeek(shopWeek()), keys = rackItems().filter((m) => used.has(m.k) && !m.status).map((m) => m.k);
