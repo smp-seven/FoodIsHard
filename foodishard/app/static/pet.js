@@ -250,9 +250,12 @@
       }
   }
   /** Before the pet: a sprout in a mound of soil. Each tug pulls it up a little; on the second the veg shows. */
+  // Fruit that grows on trees: once you've found out it's one, it's a little tree you shake, not something you pull up
+  const TREES = new Set(["apple", "pear", "orange", "banana"]);
   function eggGrid(pulls, kind) {
     const g = Array.from({ length: PH }, () => Array(PW).fill(null)), k = PAL[kind] || PAL.potato, up = pulls * 2;
     const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < PW && y < PH) g[y][x] = c; };
+    if (pulls > 0 && TREES.has(kind)) return treeGrid(g, set, pulls, kind, k);
     for (let y = 8 - up; y < 23 - up; y++) set(16, y, LEAF2); // stem
     [[12, 12], [13, 11], [14, 12], [13, 12], [12, 13], [14, 13], [15, 13], [19, 9], [18, 10], [17, 10], [19, 10], [20, 10], [18, 11], [19, 11], [12, 16], [13, 16], [14, 16], [15, 17], [13, 17], [14, 17], [18, 15], [19, 15], [20, 14], [17, 16], [18, 16], [19, 16]]
       .forEach(([x, y]) => set(x, y - up, LEAF));
@@ -272,7 +275,27 @@
     const sleeping = asleep(p), kind = (p && p.kind) || "potato";
     return `<div class="pet-spud ${anim || ""} ${sleeping ? "zzz" : ""}">${pixelSvg(sprite(kind, sleeping ? "asleep" : mood(p), p.clean < 40, p.cls), 150, true)}${sleeping ? zzz(36) : ""}</div>`;
   }
-  const egg = (pulls, kind) => `<div class="pet-spud egg ${pulls ? "tug" : ""}">${pixelSvg(eggGrid(pulls, kind), 150, false)}</div>`;
+  /** A little fruit tree on its mound: trunk, a round dithered canopy, and the fruit hanging lower with each shake. */
+  function treeGrid(g, set, pulls, kind, k) {
+    for (let y = 21; y < PH; y++) for (let x = 0; x < PW; x++) { const top = 21 + Math.abs(x - 16) ** 1.6 / 9; if (y >= top && x > 1 && x < 30) set(x, y, y < top + 1 ? "#5e4329" : (x * 7 + y * 3) % 11 === 0 ? "#5e4329" : "#7a5a3a"); }
+    for (let y = 11; y < 22; y++) { set(15, y, "#7a5634"); set(16, y, "#5a3d22"); } // the trunk
+    set(14, 20, "#7a5634"); set(17, 20, "#5a3d22"); // a little flare at the bottom
+    for (let y = 1; y < 15; y++) for (let x = 4; x < 29; x++) { // the canopy: clumps of leaves, lit from the top left like the pets
+      const d = ((x + 0.5 - 16) / 11.5) ** 2 + ((y + 0.5 - 7.5) / 6.8) ** 2; if (d > 1) continue;
+      const lit = (x - 16) + (y - 7) * 1.4, clump = ((x * 5 + y * 7) % 9 === 0) || ((x * 3 + y * 11) % 13 === 0);
+      set(x, y, d > 0.84 ? "#2f5a2f" : clump ? (lit < 0 ? "#8cc47c" : "#2f5a2f") : lit < -8 ? "#8cc47c" : lit < 4 ? LEAF : LEAF2);
+    }
+    const fruit = (fx, fy, r) => { // a round fruit, shaded, hanging from a stalk
+      if (kind === "banana") { [[0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [-1, 2], [0, 2], [-1, 3]].concat(r > 1 ? [[2, 1], [2, 2], [1, 3], [0, 4], [-2, 2], [-2, 3]] : []).forEach(([a, b]) => set(fx + a, fy + b, b === 0 ? k.line : a > 0 ? k.shade : k.body)); return; }
+      for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const e = a * a + b * b; if (e > r * r + r) continue; set(fx + a, fy + b, e > r * r - 1 ? k.line : a < 0 && b < 0 ? k.light : a > 0 && b > 0 ? k.shade : k.body); }
+    };
+    fruit(9, 10, 1); fruit(23, 6, 1); // a couple more up in the branches
+    const fx = 20, fy = pulls > 1 ? 16 : 14; // the one: hanging lower and bigger after another shake
+    for (let y = 11; y < fy - (pulls > 1 ? 3 : 2); y++) set(fx, y, "#5a3d22"); // its stalk
+    fruit(fx, fy, pulls > 1 ? 3 : 2);
+    return g;
+  }
+  const egg = (pulls, kind) => `<div class="pet-spud egg ${pulls ? (TREES.has(kind) ? "shake" : "tug") : ""}">${pixelSvg(eggGrid(pulls, kind), 150, false)}</div>`;
   // For other little extras (the communal pot): draw a veg, and see or let go of the current one
   globalThis.FIHPet = {
     svg: (kind, mood, w, dirty, cls) => pixelSvg(sprite(kind, mood || "happy", !!dirty, cls), w || 64, false),
@@ -425,8 +448,9 @@
     if (what === "egg" && p.stage === "egg") {
       p.cracks++;
       if (!p.kind) { const ks = Object.keys(VEG); p.kind = ks[Math.floor(Math.random() * ks.length)]; } // decided on the first pull
-      if (p.cracks >= 3) { const v = veg(p); Object.assign(p, { stage: "pet", name: v.name, born: Date.now(), food: 70, fun: 70, clean: 90 }); say = `Pop! It's ${v.what}! Say hello to ${v.name}.`; anim = "pop"; }
-      else say = p.cracks === 1 ? "It's stuck fast. Pull harder!" : "Nearly… one more!";
+      const tree = TREES.has(p.kind);
+      if (p.cracks >= 3) { const v = veg(p); Object.assign(p, { stage: "pet", name: v.name, born: Date.now(), food: 70, fun: 70, clean: 90 }); say = tree ? `Thunk! Down drops ${v.what}! Say hello to ${v.name}.` : `Pop! It's ${v.what}! Say hello to ${v.name}.`; anim = "pop"; }
+      else say = tree ? (p.cracks === 1 ? "It won't come up… it's a little tree! Give it a shake." : "It's wobbling… one more shake!") : p.cracks === 1 ? "It's stuck fast. Pull harder!" : "Nearly… one more!";
     } else if (what === "restart") { if (p.stage === "pet" || p.stage === "gone") remember(p, p.stage === "gone" ? "nan" : "replanted"); replant = false; save({ stage: "egg", cracks: 0, mini: p.mini, at: Date.now() }); return draw(); }
     else if (what === "stats" || what === "back") { stats = what === "stats"; return draw(); }
     else if (what === "toss" || what.startsWith("swap:")) { // a find that didn't fit in the tin
@@ -457,7 +481,7 @@
       save(p); return draw();
     }
     else if (what === "keep") { replant = false; say = "Phew."; }
-    else if (what === "replant") { replant = true; say = `Put ${p.name} back in the ground and start again?`; }
+    else if (what === "replant") { replant = true; say = TREES.has(p.kind) ? `Send ${p.name} back to the orchard and start again?` : `Put ${p.name} back in the ground and start again?`; }
     else if (p.stage === "pet" && asleep(p) && what !== "egg") { say = `Shh, ${p.name}'s asleep.`; }
     else if (what === "feed") {
       if (p.food > 90) { // keep going and it gives in: overstuffed, and slow, for the next hour
@@ -513,7 +537,7 @@
       .pet-spud{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:inline-block;animation:petBob 2.4s ease-in-out infinite;cursor:pointer}
       .pet-spud.zzz{animation-duration:5s;position:relative}.pet-spud .pet-zzz{position:absolute;right:-6px;top:-4px;fill:var(--muted,#888);animation:petZzz 2.4s steps(4,end) infinite}
       @keyframes petZzz{0%{transform:translate(0,8px)}100%{transform:translate(8px,-8px)}}
-      .pet-spud.tug{animation:petTug .45s}.pet-spud.pop{animation:petPop .5s cubic-bezier(.34,1.56,.64,1)}
+      .pet-spud.tug{animation:petTug .45s}.pet-spud.shake{animation:petShake .5s;transform-origin:50% 80%}@keyframes petShake{20%{transform:rotate(-5deg)}40%{transform:rotate(4deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}.pet-spud.pop{animation:petPop .5s cubic-bezier(.34,1.56,.64,1)}
       .pet-spud.bounce{animation:petBounce .45s 3}.pet-spud.chomp{animation:petChomp .25s 4}.pet-spud.wash{animation:petWobble .4s 2}
       .pet-name{margin:4px 0 0}.pet-say{min-height:2.6em;margin:6px 0 10px;font-size:14px}
       .pet-bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}.pet-bar span{width:42px;text-align:left}

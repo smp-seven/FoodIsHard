@@ -713,3 +713,7 @@ Changes from an independent review of the calendar's encryption.
 - The "Update ready" card shows each note once.
 - Admin: reset everyone's progress in a small extra.
 - Updates to a small extra.
+
+## 0.33.8
+- The communal pot's code is split into smaller files (pot.js, plot.js, quest.js, sandbox.js), each with one job. No change to how it works.
+- Updates to a small extra.
