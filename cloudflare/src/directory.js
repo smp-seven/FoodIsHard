@@ -99,7 +99,7 @@ export class Directory extends DurableObject {
     // the biggest ingredients, plus every pet that fell in (they always make the soup's name)
     const withPets = (wk, n) => { const t = this.rows("SELECT k, n FROM pot WHERE week = ? ORDER BY n DESC, k LIMIT ?", wk, n);
       return [...t, ...this.rows("SELECT k, n FROM pot WHERE week = ? AND (k LIKE 'pet:%' OR k LIKE 'crop:%') ORDER BY n DESC, k", wk).filter((p) => !t.some((x) => x.k === p.k))]; }; // pets and grown special crops always show
-    const top = withPets(week, 12);
+    const top = withPets(week, 300); // everything this week (the app shows a few, and the rest on request)
     const past = this.rows("SELECT week, total, pets FROM pot_week WHERE week < ? ORDER BY week DESC LIMIT 6", week).map((p) => ({ ...p, top: withPets(p.week, 3) }));
     const turn = this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("turn", email, this.potDay()));
     const petToday = !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("petday", email, this.potDay()));
@@ -107,7 +107,7 @@ export class Directory extends DurableObject {
     if (!free) for (const why of POT_MOMENTS) if (this.row("SELECT tag FROM pot_pet WHERE tag = ?", await this.petTag(email, why))) used.push(why);
     const plot = this.row("SELECT seed, water, day FROM pot_plot WHERE tag = ?", await this.potTag("plot", email)), seed = plot && ALL_SEEDS[plot.seed];
     const quest = this.row("SELECT until FROM pot_quest WHERE tag = ?", await this.potTag("quest", email));
-    const plotView = plot && seed ? { seed: plot.seed, crop: seed.crop || "", tier: seed.tier || "veg", water: plot.water, need: seed.days, ready: plot.water >= seed.days, wateredToday: !free && plot.day === this.potDay() } : null;
+    const plotView = plot && seed ? { seed: plot.seed, crop: seed.crop || "", tier: seed.tier || "veg", water: plot.water, need: seed.days, ready: plot.water >= seed.days, wateredToday: plot.day === this.potDay() } : null;
     return { week, total: w.total, pets: w.pets, adj: w.adj || "", effect: w.effect || "", top, past, plot: plotView, seeds: Object.entries(SEEDS).map(([id, x]) => ({ id, crop: x.crop, days: x.days })),
       special: SPECIAL_SEEDS, tin: await this.tin(email), pending: await this.tinPending(email), rareToday: !free && this.meta("rareDay") === this.potDay() /* someone's put a rare one in today already */, quest: quest ? { until: quest.until } : null, questToday: !free && !!this.row("SELECT day FROM pot_turn WHERE tag = ?", await this.potTag("questday", email, this.potDay())), doneToday: !free && !!turn, petIn: used.includes("plain"), petUsed: used, petToday, ...(free ? { testing: true } : {}) };
   }

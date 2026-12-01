@@ -691,3 +691,7 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.33.1
 - Updates to a small extra.
+
+## 0.33.2
+- The communal pot lists everything that's gone in (the first six, then "Show all").
+- The plot: watered soil is a shade darker for the rest of the day (now also while an admin has the limits off); a new watering can (handle, spout and sprinkler) that tips and waters straight down onto the plant.

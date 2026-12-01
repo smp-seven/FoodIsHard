@@ -154,7 +154,7 @@ function cropSvg(seed, size = 56) {
 /** The plot as pixels: a mound of soil (darker once watered today) and whatever's growing in it. */
 function plotSvg(pl, { hole = false } = {}) {
   const cells = [], px = (x, y, c) => cells.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`), wet = pl && pl.wateredToday;
-  const top = wet ? "#6a4426" : "#9a6a3c", body = wet ? "#4a2f1a" : "#6b4426", dark = wet ? "#3a2414" : "#523319";
+  const top = wet ? "#85592f" : "#9a6a3c", body = wet ? "#5a3920" : "#6b4426", dark = wet ? "#452b16" : "#523319"; // watered today: a shade darker
   for (let y = 12; y < 18; y++) { const [a, b] = y === 12 ? [8, 23] : y === 13 ? [6, 25] : [4, 27]; for (let x = a; x <= b; x++) px(x, y, y === 12 || (y === 13 && (x < 8 || x > 23)) ? top : (x * 7 + y * 3) % 11 === 0 ? dark : body); }
   if (hole) [[14, 12], [15, 12], [16, 12], [17, 12], [15, 13], [16, 13]].forEach(([x, y]) => px(x, y, "#2e1d10")); // where it came out
   if (wet) [[9, 12], [20, 13], [13, 14], [24, 15]].forEach(([x, y]) => px(x, y, "#7fb6dd"));
@@ -217,7 +217,15 @@ async function plotDo(act, seed) {
   try {
     if (art && !calm()) { // a moment to see it happen
       if (act === "plant") { art.insertAdjacentHTML("beforeend", `<i class="seed-drop" style="background:${(CROP[seed] || [0, "#c8a46a"])[1]}"></i>`); await wait(480); burst(art, ["#9a6a3c", "#6b4426"], 8, { y: 0.66, spread: 24, up: 16 }); }
-      if (act === "water") { art.insertAdjacentHTML("beforeend", `<span class="can">${canSvg()}</span>`); await wait(350); for (let i = 0; i < 3; i++) { burst(art, ["#7fb6dd", "#bfe0f6"], 4, { x: 0.58, y: 0.18, spread: 10, up: -30 }); await wait(220); } }
+      if (act === "water") {
+        art.insertAdjacentHTML("beforeend", `<span class="can">${canSvg()}</span>`); await wait(430); // tipped: the sprinkler's now over the middle of the plot
+        for (let i = 0; i < 14; i++) {
+          const d = document.createElement("i"); d.className = "drop"; d.style.left = `${58 + Math.round(Math.random() * 10)}px`; art.appendChild(d);
+          d.animate([{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(30px)", opacity: 0.6 }], { duration: 360, easing: "ease-in" }).onfinish = () => d.remove();
+          await wait(45);
+        }
+        await wait(250);
+      }
     }
     app.pot = await potCall("api/pot/plot", { act, seed }); plotPicking = false; tinPick = null; potUpdateEntry();
     potSay = act === "plant" ? "Planted." : act === "water" ? "Watered. It'll grow a bit by tomorrow." : "";
@@ -268,11 +276,12 @@ async function plotDrop() {
   plotDropping = false;
 }
 let plotDropping = false;
-/** A little pixel watering can, tipped over the plot. */
+/** A little pixel watering can: a handle arching over the top, and a long spout up to a sprinkler head on the right. */
 function canSvg() {
-  const rows = ["......OOO.......", ".....O...O......", "..OOOOOOOOOO....", ".OBBBBBBBBBBO...", ".OLBBBBBBBBBOOOO", ".OLBBBBBBBBBBBBO", ".OLBBBBBBBBBOOO.", ".OBBBBBBBBBBO...", "..OOOOOOOOOO...."];
-  const col = { O: "#3a4a5a", B: "#6f9fc8", L: "#a9cbe6" };
-  return `<svg viewBox="0 0 16 9" width="56" height="32" shape-rendering="crispEdges" aria-hidden="true">${rows.flatMap((r, y) => [...r].map((c, x) => c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${col[c]}"/>`)).join("")}</svg>`;
+  const rows = ["....OOOOOO..........", "...O......O.....RRR.", "...O......O....RrrR.", "..OOOOOOOOOOO..RRR..", ".OLLBBBBBBBBSO.SO...", ".OLBBBBBBBBBSOSO....",
+    ".OLBBBBBBBBBSSO.....", ".OLBBBBBBBBBSO......", ".OLBBBBBBBBBSO......", ".OBBBBBBBBBSSO......", "..OOOOOOOOOOO......."];
+  const col = { O: "#2f4a5f", B: "#5f97c8", L: "#9cc6e8", S: "#3f6f9a", R: "#2f4a5f", r: "#8fb8d8" };
+  return `<svg viewBox="0 0 20 11" width="60" height="33" shape-rendering="crispEdges" aria-hidden="true">${rows.flatMap((r, y) => [...r].map((c, x) => c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${col[c]}"/>`)).join("")}</svg>`;
 }
 /** One hand on its own: thrown up in the air as the pet goes in. */
 function handSvg(kind) {
@@ -301,6 +310,7 @@ function potEntry(quiet) {
 
 // a one-off note the first time someone opens the pot (remembered on this phone)
 function potIntroSeen() { try { return localStorage.getItem("fihPotIntro") === "1"; } catch { return true; } }
+let potShowAll = false;
 let potSay = "", potSnacking = false, potSnackDone = false, potSnackT = 0;
 /** How the pet is at the pot: asleep on the spoon, too full to move, sneaking handfuls of soup, or stirring (slowly, if it's getting on). */
 function potPose(pet) {
@@ -344,14 +354,14 @@ function drawPot() {
   let pet = app.mode !== "preview" && globalThis.FIHPet && FIHPet.current(); const week = parseISO(v.week); // a new household has no pet yet
   if (pet && v.quest && !pet.away) { FIHPet.setAway(v.quest.until); pet = FIHPet.current(); } // sent off from another phone
   if (pet && pet.away) pet = null; // out on a quest: not at the pot
-  const top = v.top.filter((t) => t.n).slice(0, 6);
+  const every = v.top.filter((t) => t.n), top = potShowAll ? every : every.slice(0, 6);
   openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
     <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
     ${potIntroSeen() ? "" : `<div class="pot-intro"><b>Everyone's pot</b><span>Everyone using FoodIsHard shares this one pot of soup. Add an ingredient a day and watch it change. It's anonymous, a fresh pot starts every Monday, and it's just for fun: it doesn't touch your meals or shopping.</span><button class="btn sm" data-act="potIntroOk">Got it</button></div>`}
     <div class="pot-stage"><div class="pot-scene${pet ? ` has-pet ${potPose(pet)}` : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128, pet.dirty, pet.cls)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span>${pet.mood === "asleep" ? FIHPet.zzz(36).replace("pet-zzz", "pot-zzz") : ""}</button></div>${potSnacking ? "" : stirSvg(pet.kind)}${pet.cls === "wizard" ? sparkleSvg() : ""}` : ""}${cauldronSvg(v)}</div></div>
     ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
     <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>
-    ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip pot-chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
+    ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip pot-chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}${every.length > 6 ? `<button class="chip" data-act="potAll">${potShowAll ? "Show fewer" : `Show all ${every.length}`}</button>` : ""}</div>` : ""}
     ${v.doneToday && app.mode !== "preview" ? `<p class="pot-done">You've added something today. Come back tomorrow!</p>`
       : `<div class="own-add"><div class="row" style="gap:8px"><input class="input grow" id="potAdd" placeholder="Add an ingredient: carrots, cheddar, cumin…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Add an ingredient to the pot">
           <button class="btn" data-act="potRandom">Surprise me</button></div><div id="potSug" class="own-sug" hidden></div></div>`}
@@ -389,6 +399,7 @@ document.addEventListener("input", (e) => { if (e.target.id === "potAdd") potSug
 
 Object.assign(ACTIONS, {
   potOpen: () => potOpen(),
+  potAll: () => { potShowAll = !potShowAll; drawPot(); },
   potPlant: () => { plotPicking = true; drawPot(); },
   tinSwap: async (d) => { try { await FIHQuest.resolve(d.s, d.o); potSay = `Swapped: the ${seedName(d.o).toLowerCase()} seed went in the pot.`; drawPot(); } catch (e) { toast(e.message); } },
   tinToss: async (d) => { try { await FIHQuest.resolve(d.s, null); potSay = `In goes ${potName("seed:" + d.s)}. Plop.`; drawPot(); } catch (e) { toast(e.message); } },
