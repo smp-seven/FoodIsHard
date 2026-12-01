@@ -28,7 +28,7 @@
     if (p.stage === "pet") {
       // when everything ran out (worked out, so it's right even after weeks away); two days after that, Spud leaves
       const emptyAt = p.emptyAt || p.at + Math.max(...Object.keys(RATE).map((k) => p[k] / RATE[k])) * HOUR;
-      for (const k in RATE) p[k] = clamp(p[k] - RATE[k] * hrs);
+      for (const k in RATE) p[k] = clamp(p[k] - RATE[k] * hrs * (p.cls === "knight" && k !== "fun" ? 0.5 : 1)); // a knight's sturdy
       if (p.food + p.fun + p.clean === 0) { p.emptyAt = emptyAt; if (now - emptyAt > 48 * HOUR) p.stage = "gone"; }
       else p.emptyAt = 0;
     }
@@ -94,7 +94,7 @@
   const LEAF_ROWS = ["......G.......G....", ".....GgG..G..GgG...", "....GggG.GgG.GggG..", "....GggGGgggGGggG..", ".....GgGGgggGGgG...", "......GGGgggGGG....", "........GgggG......", ".........GgG......."];
   const FACE_Y = { potato: 15, carrot: 12, parsnip: 12, beetroot: 17, radish: 17, strawberry: 13, apple: 16, orange: 16, pear: 18, banana: 18 };
   /** A veg as a grid of colours (null = clear). mood: happy, ok, sad or asleep. */
-  function sprite(kind, mood, dirty) {
+  function sprite(kind, mood, dirty, cls) {
     const k = PAL[kind] || PAL.potato, g = Array.from({ length: PH }, () => Array(PW).fill(null));
     const ins = (x, y) => x >= 0 && y >= 0 && x < PW && y < PH && inside(kind, x, y);
     for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) {
@@ -138,7 +138,35 @@
       else { [14, 15, 16, 17].forEach((x) => put(x, m, INK)); put(13, m + 1, INK); put(18, m + 1, INK); }
     }
     if (dirty) [[9, 14], [21, 12], [19, 18], [12, 19]].forEach(([x, y]) => [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1]].forEach(([a, b]) => put(x + a, y + b, b ? "#5a3d22" : "#7a5634")));
+    if (cls) outfit(g, kind, cls, ins, fy);
     return g;
+  }
+  /** Level 10: what it chose to be. Drawn on top of the veg, on the same pixel grid. */
+  const CLASSES = { knight: "Knight", wizard: "Wizard", bard: "Bard", ranger: "Ranger" };
+  function outfit(g, kind, cls, ins, fy) {
+    const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < PW && y < PH) g[y][x] = c; };
+    let headTop = 0; while (headTop < PH && ![...Array(PW).keys()].some((x) => ins(x, headTop))) headTop++;
+    // the head's width on a row, kept to the middle (so a long banana gets a cap, not a bar)
+    const row = (y, lo = 7, hi = 24) => { const xs = [...Array(PW).keys()].filter((x) => ins(x, y) && x >= lo && x <= hi); return xs.length ? [xs[0], xs[xs.length - 1]] : null; };
+    if (cls === "knight") { // a saucepan for a helmet, handle sticking out
+      const rim = Math.min(headTop + 4, fy - 2);
+      for (let y = headTop; y <= rim; y++) { const r = row(y); if (!r) continue; for (let x = r[0]; x <= r[1]; x++) set(x, y, y === rim ? "#5b636b" : x === r[0] || x === r[1] || y === headTop ? "#4a5158" : x < r[0] + 3 && y < headTop + 3 ? "#d7dde2" : "#a9b2ba"); }
+      const r = row(rim) || [10, 21]; for (let i = 1; i <= 6; i++) { set(r[1] + i, rim, "#3d3328"); set(r[1] + i, rim - 1, i === 6 ? "#3d3328" : null); } set(r[1] + 6, rim - 1, "#3d3328");
+    } else if (cls === "wizard") { // a tall pointy hat with stars
+      const brim = Math.max(headTop + 2, 9), tip = brim - 9;
+      for (let i = 0; i <= 8; i++) { const y = tip + i, half = Math.floor(i / 2) + 1; for (let x = 16 - half; x <= 15 + half; x++) set(x, y, x === 16 - half || x === 15 + half ? "#2b2140" : x < 16 ? "#6a54bf" : "#4f3d96"); }
+      for (let x = 8; x <= 23; x++) set(x, brim, x === 8 || x === 23 ? "#2b2140" : "#3f3080");
+      [[15, tip + 4], [17, tip + 6], [14, tip + 7]].forEach(([x, y]) => set(x, y, "#f2d34a")); set(16, tip - 1, "#f2d34a");
+    } else if (cls === "ranger") { // a leafy hood: over the top, down the sides, face left open
+      for (let y = headTop; y <= Math.min(PH - 1, fy + 5); y++) { const r = row(y); if (!r) continue;
+        for (let x = r[0]; x <= r[1]; x++) if (y <= fy - 2 || x <= r[0] + 1 || x >= r[1] - 1) set(x, y, x === r[0] || x === r[1] || y === headTop ? "#2c4a22" : (x + y) % 5 === 0 ? "#6fae63" : "#4f7d3a"); }
+      set(16, headTop - 1, "#2c4a22"); set(17, headTop - 2, "#2c4a22"); // the point
+    } else if (cls === "bard") { // a lute held out at its side, neck up and away from the face
+      const L = ["..###..", ".#ooo#.", "#ooooo#", "#oo*oo#", "#ooooo#", ".#####."], top = Math.min(fy + 6, PH - L.length), left = 22;
+      L.forEach((r, dy) => [...r].forEach((c, dx) => c !== "." && set(left + dx, top + dy, c === "#" ? "#5a3a1a" : c === "*" ? "#3a2410" : "#e3b06a")));
+      for (let i = 1; i <= 5; i++) { set(left + 3 + i, top - i, "#7d5127"); set(left + 4 + i, top - i, "#5a3a1a"); }
+      set(left + 9, top - 6, "#3a2410"); set(left + 8, top - 6, "#3a2410");
+      }
   }
   /** Before the pet: a sprout in a mound of soil. Each tug pulls it up a little; on the second the veg shows. */
   function eggGrid(pulls, kind) {
@@ -161,20 +189,21 @@
   }
   function spud(p, anim) {
     const sleeping = asleep(p), kind = (p && p.kind) || "potato";
-    return `<div class="pet-spud ${anim || ""} ${sleeping ? "zzz" : ""}">${pixelSvg(sprite(kind, sleeping ? "asleep" : mood(p), p.clean < 40), 150, true)}${sleeping ? zzz(36) : ""}</div>`;
+    return `<div class="pet-spud ${anim || ""} ${sleeping ? "zzz" : ""}">${pixelSvg(sprite(kind, sleeping ? "asleep" : mood(p), p.clean < 40, p.cls), 150, true)}${sleeping ? zzz(36) : ""}</div>`;
   }
   const egg = (pulls, kind) => `<div class="pet-spud egg ${pulls ? "tug" : ""}">${pixelSvg(eggGrid(pulls, kind), 150, false)}</div>`;
   // For other little extras (the communal pot): draw a veg, and see or let go of the current one
   globalThis.FIHPet = {
-    svg: (kind, mood, w, dirty) => pixelSvg(sprite(kind, mood || "happy", !!dirty), w || 64, false),
+    svg: (kind, mood, w, dirty, cls) => pixelSvg(sprite(kind, mood || "happy", !!dirty, cls), w || 64, false),
     current: () => {
       const p = load(); if (!p || p.stage !== "pet") return null; tick(p);
-      return { name: p.name, kind: p.kind || "potato", mood: asleep(p) ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
+      return { name: p.name, kind: p.kind || "potato", mood: asleep(p) ? "asleep" : mood(p), dirty: p.clean < 40, stuffed: Date.now() - (p.stuffedAt || 0) < HOUR, food: p.food, cls: p.cls || "", days: Math.floor((Date.now() - p.born) / (24 * HOUR)) };
     },
     // for an admin testing the pot: put the pet straight into a state
     test: (what) => {
       const p = load(); if (!p || p.stage !== "pet") return; tick(p); const now = Date.now();
       // one state at a time: start from a healthy, wide-awake young pet (for ten minutes, so testing at night isn't all naps), then add the one asked for
+      if (what === "level10") { p.n = { ...(p.n || {}), meals: 9 }; delete p.cls; return save(p); } // ready to choose a class
       const set = { sleepy: { napUntil: now + 10 * 60000 }, hungry: { food: 15 }, stuffed: { food: 100, stuffedAt: now }, mucky: { clean: 20 }, old: { born: now - 16 * 24 * HOUR }, reset: {} }[what];
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
@@ -186,7 +215,7 @@
       p.cookDay = day; count(p, "meals"); p.news = `${p.name} watched you cook${recipe ? ` ${recipe.toLowerCase()}` : ""}. Level up! Now level ${level(p)}.`;
       save(p); const m = document.querySelector("#petMini"); if (m) { m.classList.remove("hop"); void m.offsetWidth; m.classList.add("hop"); }
     },
-    feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + n); count(p, "snacks"); save(p); return p.food; }, // a handful from the pot
+    feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + (p.cls === "ranger" ? n / 2 : n)); /* a ranger nibbles */ count(p, "snacks"); save(p); return p.food; }, // a handful from the pot
     lose: (how) => { const p = load(); if (p && p.stage === "pet") { remember(p, how || "plain"); save({ stage: "egg", cracks: 0, mini: false, at: Date.now() }); } const m = document.querySelector("#petMini"); if (m) m.remove(); },
   };
 
@@ -197,9 +226,10 @@
   const pastPets = () => { try { return JSON.parse(localStorage.getItem(PAST_KEY)) || []; } catch { return []; } };
   /** Keep a pet in the family history when it goes: into the pot (and how), replanted, or off to its nan's. */
   function remember(p, how) {
-    const list = [{ name: p.name, kind: p.kind || "potato", days: Math.floor((Date.now() - p.born) / (24 * HOUR)), level: level(p), how, at: Date.now() }, ...pastPets()].slice(0, 30);
+    const list = [{ name: titled(p), kind: p.kind || "potato", days: Math.floor((Date.now() - p.born) / (24 * HOUR)), level: level(p), how, at: Date.now() }, ...pastPets()].slice(0, 30);
     try { localStorage.setItem(PAST_KEY, JSON.stringify(list)); } catch { /* fine */ }
   }
+  const titled = (p) => (p.cls && CLASSES[p.cls] ? `${p.name} the ${CLASSES[p.cls]}` : p.name);
   const WAYS = [["plain", "pushed"], ["sleepy", "tired"], ["hungry", "hungry"], ["stuffed", "stuffed"], ["old", "old"], ["mucky", "dirty"]];
   const WENT = { plain: "fell in the pot", sleepy: "fell in the pot, too sleepy to dodge", hungry: "leaned into the pot too far", stuffed: "fell in the pot, too full to dodge",
     old: "fell in the pot, not as quick as it was", mucky: "had a bath in the pot", replanted: "was replanted", nan: "went to stay with its nan" };
@@ -222,7 +252,7 @@
     try { const days = planFor(app.weekStart), i = (new Date().getDay() + 6) % 7, r = days[i] && app.byId[days[i].recipe]; return r ? r.name.toLowerCase() : ""; } catch { return ""; }
   }
 
-  let say = "", anim = "", replant = false, stats = false;
+  let say = "", anim = "", replant = false, stats = false, choosing = "";
   function draw() {
     const box = document.querySelector("#petBox"); if (!box) return;
     const p = tick(load() || { stage: "egg", cracks: 0, at: Date.now() }); save(p);
@@ -233,8 +263,10 @@
     else {
       const sleeping = asleep(p);
       if (p.news && !say) { say = p.news; anim = "bounce"; } // news from the kitchen
-      if (stats) body = `<p class="pet-name"><b>${p.name}</b> · <span class="muted">${ageText(p)}</span></p>${statsView(p)}`;
-      else body = `${spud(p, anim)}<p class="pet-name"><b>${p.name}</b> · <span class="muted">Level ${level(p)} · ${ageText(p)}</span></p>
+      if (stats) body = `<p class="pet-name"><b>${titled(p)}</b> · <span class="muted">${ageText(p)}</span></p>${statsView(p)}`;
+      else body = `${spud(p, anim)}<p class="pet-name"><b>${titled(p)}</b> · <span class="muted">Level ${level(p)} · ${ageText(p)}</span></p>
+        ${level(p) >= 10 && !p.cls ? (choosing ? `<div class="pet-choose"><p>${p.name} the ${CLASSES[choosing]}? This is for good.</p><div class="pet-btns"><button class="btn sm" data-pet="cls-back">Not yet</button><button class="btn sm primary" data-pet="cls-yes">Yes</button></div></div>`
+          : `<div class="pet-choose"><p><b>Level 10!</b> What will ${p.name} become?</p><div class="pet-btns">${Object.entries(CLASSES).map(([k, v]) => `<button class="btn sm" data-pet="cls-${k}">${v}</button>`).join("")}</div></div>`) : ""}
         <p class="pet-say">${say || (sleeping ? "Zzz… (it's bedtime)" : mood(p) === "happy" ? "Living its best life." : mood(p) === "ok" ? "Doing alright." : "Looking a bit sorry for itself.")}</p>
         ${bar("Fed", p.food)}${bar("Fun", p.fun)}${bar("Clean", p.clean)}
         ${replant ? `<div class="pet-btns"><button class="btn sm" data-pet="keep">No, keep him</button><button class="btn sm primary" data-pet="restart">Yes, replant</button></div>`
@@ -253,6 +285,13 @@
       else say = p.cracks === 1 ? "It's stuck fast. Pull harder!" : "Nearly… one more!";
     } else if (what === "restart") { if (p.stage === "pet" || p.stage === "gone") remember(p, p.stage === "gone" ? "nan" : "replanted"); replant = false; save({ stage: "egg", cracks: 0, mini: p.mini, at: Date.now() }); return draw(); }
     else if (what === "stats" || what === "back") { stats = what === "stats"; return draw(); }
+    else if (what.startsWith("cls-")) { // choosing a class at level 10: pick, then confirm
+      const c = what.slice(4);
+      if (c === "back") choosing = "";
+      else if (c === "yes" && choosing && level(p) >= 10 && !p.cls) { p.cls = choosing; choosing = ""; say = `${p.name} the ${CLASSES[p.cls]}! It suits them.`; anim = "pop"; }
+      else if (CLASSES[c]) choosing = c;
+      save(p); return draw();
+    }
     else if (what === "keep") { replant = false; say = "Phew."; }
     else if (what === "replant") { replant = true; say = `Put ${p.name} back in the ground and start again?`; }
     else if (p.stage === "pet" && asleep(p) && what !== "egg") { say = `Shh, ${p.name}'s asleep.`; }
@@ -301,6 +340,7 @@
       .pet-bar i{flex:1;height:8px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}.pet-bar b{display:block;height:100%;border-radius:5px;transition:width .4s}
       .pet-btns{display:flex;gap:8px;justify-content:center;margin-top:12px}
       #petMini.hop{animation:petHop .5s 2}@keyframes petHop{50%{transform:translateY(-8px)}}
+      .pet-choose{border:1px solid var(--line,#ddd);border-radius:14px;padding:10px;margin:8px 0}.pet-choose p{margin:0 0 4px;font-size:14px}.pet-choose .pet-btns{flex-wrap:wrap;margin-top:6px}
       .pet-link{background:none;border:0;font:inherit;font-size:13px;color:var(--muted,#888);text-decoration:underline;cursor:pointer;margin-top:10px;padding:4px 8px}
       .pet-stats{text-align:left;margin-top:8px}.pet-stat-row{display:flex;gap:6px;justify-content:space-between}
       .pet-stat{flex:1;text-align:center;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 2px}.pet-stat b{display:block;font-size:17px}.pet-stat span{font-size:11px;color:var(--muted,#888)}
@@ -321,7 +361,7 @@
   }
   function open() {
     if (document.querySelector("#petBox")) return;
-    stats = false;
+    stats = false; choosing = "";
     css();
     document.body.insertAdjacentHTML("beforeend", `<div id="petBox" role="dialog" aria-label="Pet"><div class="pet-card"><button class="pet-close" data-pet="close">Close</button><button class="pet-x" data-pet="min" aria-label="Shrink to the corner">–</button><div class="pet-body"></div></div></div>`);
     const box = document.querySelector("#petBox");
@@ -333,6 +373,7 @@
       if (b) return act(b.dataset.pet);
       if (e.target.closest(".pet-spud.egg")) return act("egg");
       if (e.target.closest(".pet-spud") && !replant && asleep(load())) { say = `Shh, ${load().name}'s asleep.`; draw(); return; } // no chat while it sleeps
+      if (e.target.closest(".pet-spud") && !replant && (load() || {}).cls === "bard") { tune(); say = `${load().name} strums a little tune.`; anim = "bounce"; draw(); return; }
       if (e.target.closest(".pet-spud") && !replant) { say = ["Hello!", "Hehe, that tickles.", `I'm ${veg(load()).what}.`, "Is it dinner yet?"][Math.floor(Math.random() * 4)]; anim = "bounce"; draw(); }
     });
     // press and hold Spud for 1.5 seconds to put him back in the ground
@@ -354,6 +395,18 @@
       o.type = "square"; o.frequency.setValueAtTime(hz, t); o.frequency.exponentialRampToValueAtTime(hz / 2, t + 0.03);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.02, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
       o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.05);
+    } catch { /* no sound, no matter */ }
+  };
+  /** A bard's little tune: six square-wave notes, quiet. */
+  const tune = () => {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume();
+      [523, 659, 784, 659, 880, 784].forEach((hz, i) => {
+        const t = audio.currentTime + i * 0.13, o = audio.createOscillator(), g = audio.createGain();
+        o.type = "square"; o.frequency.setValueAtTime(hz, t);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.025, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.13);
+      });
     } catch { /* no sound, no matter */ }
   };
   document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fih-ver")) click(900); }, true);

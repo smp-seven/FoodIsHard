@@ -92,6 +92,11 @@ function handCells(px, hx, hy, hand, lighter) {
     px(hx + dx, hy + dy, rim ? "#1c1f22" : dx === 1 && dy === 1 ? lighter : hand);
   }
 }
+/** A wizard stirs with sparkles: little pixel stars that twinkle over the soup. */
+function sparkleSvg() {
+  const star = (x, y) => `<g transform="translate(${x} ${y})"><rect x="1" y="0" width="1" height="3"/><rect x="0" y="1" width="3" height="1"/></g>`;
+  return `<svg class="pot-sparkle" viewBox="0 0 48 4" width="240" height="20" shape-rendering="crispEdges" aria-hidden="true"><g class="s1">${star(9, 1)}${star(30, 0)}</g><g class="s2">${star(18, 1)}${star(38, 0)}</g><g class="s3">${star(24, 0)}${star(13, 1)}</g></svg>`;
+}
 /** One hand on its own: thrown up in the air as the pet goes in. */
 function handSvg(kind) {
   const cells = [], hand = PET_COLOUR[kind] || "#d9a865";
@@ -125,7 +130,7 @@ function potPose(pet) {
   if (pet.mood === "asleep") { potSnackStop(); return "sleepy"; }
   if (pet.stuffed) { potSnackStop(); if (!potSay) potSay = `${pet.name} is so full it can barely move.`; return "stuffed"; }
   if (!potSnacking && !potSnackDone && pet.food < 35) potSnackStart(pet);
-  return [potSnacking ? "snack" : "", pet.days >= 15 ? "old" : ""].join(" ");
+  return [potSnacking ? "snack" : "", pet.days >= 15 ? "old" : "", pet.cls === "wizard" ? "wizard" : ""].join(" ");
 }
 function potSnackStart(pet) {
   potSnacking = true; if (!potSay) potSay = `${pet.name} is sneaking handfuls of soup.`;
@@ -164,8 +169,8 @@ function drawPot() {
   openSheet(`<p class="eyebrow">Everyone's pot · week of ${week.getDate()} ${week.toLocaleDateString("en-GB", { month: "short" })}</p>
     <h1 class="title" style="font-size:24px">${esc(soupName(v))}</h1>
     ${potIntroSeen() ? "" : `<div class="pot-intro"><b>Everyone's pot</b><span>Everyone using FoodIsHard shares this one pot of soup. Add an ingredient a day and watch it change. It's anonymous, a fresh pot starts every Monday, and it's just for fun: it doesn't touch your meals or shopping.</span><button class="btn sm" data-act="potIntroOk">Got it</button></div>`}
-    <div class="pot-stage"><div class="pot-scene${pet ? ` has-pet ${potPose(pet)}` : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128, pet.dirty)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span>${pet.mood === "asleep" ? FIHPet.zzz(36).replace("pet-zzz", "pot-zzz") : ""}</button></div>${potSnacking ? "" : stirSvg(pet.kind)}` : ""}${cauldronSvg(v)}</div></div>
-    ${v.testing && pet ? `<div class="chips wrap" style="justify-content:center;margin:4px 0 8px">${["sleepy", "hungry", "stuffed", "mucky", "old", "reset"].map((w) => `<button class="chip" data-act="potTest" data-w="${w}">${w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>` : ""}
+    <div class="pot-stage"><div class="pot-scene${pet ? ` has-pet ${potPose(pet)}` : ""}">${pet ? `<div class="pot-pet-clip"><button class="pot-pet" data-act="potPet" aria-label="${esc(pet.name)}">${FIHPet.svg(pet.kind, pet.mood, 128, pet.dirty, pet.cls)}<span class="pot-hands l">${handSvg(pet.kind)}</span><span class="pot-hands r">${handSvg(pet.kind)}</span>${pet.mood === "asleep" ? FIHPet.zzz(36).replace("pet-zzz", "pot-zzz") : ""}</button></div>${potSnacking ? "" : stirSvg(pet.kind)}${pet.cls === "wizard" ? sparkleSvg() : ""}` : ""}${cauldronSvg(v)}</div></div>
+    ${v.testing && pet ? `<div class="chips wrap" style="justify-content:center;margin:4px 0 8px">${["sleepy", "hungry", "stuffed", "mucky", "old", "level10", "reset"].map((w) => `<button class="chip" data-act="potTest" data-w="${w}">${w === "level10" ? "Level 10" : w[0].toUpperCase() + w.slice(1)}</button>`).join("")}</div>` : ""}
     ${potSay ? `<p class="pot-say">${esc(potSay)}</p>` : ""}
     <p class="muted" style="margin:4px 0 10px">${v.total ? `${v.total} thing${v.total === 1 ? "" : "s"} in the pot from all over FoodIsHard` : "Nothing in it yet. Be the first!"}${v.pets ? `, and ${v.pets} pet${v.pets === 1 ? "" : "s"} fell in` : ""}.</p>
     ${top.length ? `<div class="chips wrap" style="margin-bottom:14px">${top.map((t) => `<span class="chip pot-chip"><i class="swatch" style="background:${potColour(t.k)}"></i>${esc(potName(t.k))} ×${t.n}</span>`).join("")}</div>` : ""}
@@ -214,7 +219,7 @@ Object.assign(ACTIONS, {
     const ways = app.pot ? potWays(pet) : [];
     if (!ways.length) { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = [`${pet.name} saw what happened last time. Nope.`, `${pet.name} sidesteps you neatly.`, `Not a chance, says ${pet.name}.`][Math.floor(Math.random() * 3)]; const s = $(".pot-say"); if (s) s.textContent = potSay; else drawPot(); return; }
     const why = ways[0]; potSnackStop();
-    const face = el.querySelector("svg"); if (face) face.outerHTML = FIHPet.svg(pet.kind, "shocked", 128); // !
+    const face = el.querySelector("svg"); if (face) face.outerHTML = FIHPet.svg(pet.kind, "shocked", 128, false, pet.cls); // !
     el.classList.add("fall"); const st = $(".pot-stir"); if (st) st.remove(); // the spoon goes, the hands go up; in it goes, no questions asked
     setTimeout(async () => {
       const hadKey = retroUnlocked();
