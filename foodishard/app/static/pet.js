@@ -120,11 +120,20 @@
       g[y][x] = [R.deep, k.shade, R.mid, k.body, k.light, R.shine][tone];
     }
     const put = (x, y, c) => { if (y >= 0 && y < PH && g[y][x] && g[y][x] !== k.line) g[y][x] = c; };
-    if (kind === "radish") for (let y = 24; y < PH; y++) for (let x = 0; x < PW; x++) put(x, y, k.tip);
+    if (kind === "radish") { // red at the top fading to white at the bottom (dithered where they meet), with a thin white root
+      const T = { light: "#fffafb", body: "#f4e9ec", shade: "#ddc9cf", line: "#b8a1a8" };
+      for (let y = 24; y < PH; y++) for (let x = 0; x < PW; x++) {
+        const c = g[y][x]; if (!c || (y === 24 && (x + y) % 2) || (y === 25 && x % 4 === 1)) continue; // the fade: half, then most, then all white
+        g[y][x] = c === k.line ? (y >= 24 ? T.line : c) : c === k.shade || c === R.deep || c === R.mid ? T.shade : c === k.light || c === R.shine ? T.light : T.body;
+      }
+    }
     if (kind === "potato") [[9, 12], [22, 20], [13, 22], [21, 11]].forEach(([x, y]) => put(x, y, k.shade));
     if (kind === "carrot" || kind === "parsnip") [[11, 19, 3], [17, 21, 3], [14, 24, 2]].forEach(([x, y, n]) => { for (let i = 0; i < n; i++) put(x + i, y, k.shade); });
     const top = (pts, c) => pts.forEach(([x, y]) => { if (y >= 0 && y < PH && (!g[y][x] || g[y][x] === k.line)) g[y][x] = c; });
-    if (["carrot", "beetroot", "parsnip", "radish"].includes(kind)) LEAF_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c !== "." && !g[y + 1][x + 6]) g[y + 1][x + 6] = c === "g" ? LEAF : LEAF2; }));
+    if (["carrot", "beetroot", "parsnip", "radish"].includes(kind)) {
+      LEAF_ROWS.forEach((row, y) => [...row].forEach((c, x) => { if (c !== "." && !g[y + 1][x + 6]) g[y + 1][x + 6] = c === "g" ? LEAF : LEAF2; }));
+      for (let y = LEAF_ROWS.length + 1; y < PH && !ins(16, y); y++) { g[y][15] = LEAF2; g[y][16] = LEAF; g[y][17] = LEAF2; } // no floating leaves: a stalk down to the body
+    }
     if (kind === "strawberry") {
       for (let y = 10; y < 27; y++) for (let x = 0; x < PW; x++) if ((x * 3 + y * 5) % 7 === 0 && !(y >= 12 && y <= 19 && x >= 9 && x <= 23)) put(x, y, k.seed); // seeds, not on the face
       top([[10, 9], [11, 8], [12, 9], [13, 8], [14, 9], [15, 8], [16, 7], [16, 8], [17, 8], [18, 9], [19, 8], [20, 9], [21, 8], [22, 9], [15, 6], [16, 6], [16, 5]], LEAF2);
