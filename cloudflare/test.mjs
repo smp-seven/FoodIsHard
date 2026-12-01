@@ -608,8 +608,13 @@ await test("quests, the seed tin and special seeds: nothing can be conjured, and
     assert.equal((await give("goldheart", "ben@example.com")).status, 403); // the sandbox is for admins
     for (const s of ["goldheart", "prismpea", "moonbean", "toxiccap"]) await give(s);
     v = (await call("/api/pot", { e, email: "admin@example.com" })).body; assert.deepEqual(v.tin, ["goldheart", "prismpea", "moonbean"]); // full at three
-    v = (await call("/api/pot/tin", { e, email: "admin@example.com", body: { seed: "moonbean" } })).body;
-    assert.deepEqual(v.tin, ["goldheart", "prismpea"]); assert.ok(v.top.some((t) => t.k === "seed:moonbean"));
+    assert.deepEqual(v.pending, ["toxiccap"]); // the fourth waits for a choice
+    assert.equal((await call("/api/pot/tin", { e, email: "admin@example.com", body: { seed: "starseed", act: "toss" } })).status, 400); // not waiting
+    assert.equal((await call("/api/pot/tin", { e, email: "admin@example.com", body: { seed: "toxiccap", act: "swap", out: "starseed" } })).status, 400); // not in the tin
+    v = (await call("/api/pot/tin", { e, email: "admin@example.com", body: { seed: "toxiccap", act: "swap", out: "moonbean" } })).body;
+    assert.deepEqual(v.tin, ["goldheart", "prismpea", "toxiccap"]); assert.deepEqual(v.pending, []); assert.ok(v.top.some((t) => t.k === "seed:moonbean")); // the old one went in the pot
+    v = (await call("/api/pot/tin", { e, email: "admin@example.com", body: { seed: "toxiccap" } })).body;
+    assert.deepEqual(v.tin, ["goldheart", "prismpea"]); assert.ok(v.top.some((t) => t.k === "seed:toxiccap"));
     // a rare bloom changes the pot for everyone; only one a day
     v = (await plot({ act: "plant", seed: "goldheart" }, "admin@example.com")).body; assert.equal(v.plot.need, 30); assert.deepEqual(v.tin, ["prismpea"]);
     await call("/api/admin/pot-sandbox", { e, email: "admin@example.com", body: { act: "grow" } });

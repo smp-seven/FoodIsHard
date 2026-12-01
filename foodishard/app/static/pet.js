@@ -371,11 +371,13 @@
           ${back ? `<div class="pet-btns"><button class="btn sm primary" data-pet="collect">See what it found</button></div>` : ""}`;
         anim = ""; say = ""; return;
       }
+      const Q = globalThis.FIHQuest, pend = Q && Q.pending();
+      const pendHtml = pend ? `<div class="pet-choose"><p><b>${pend.name(pend.seed)} seed</b>, but your seed tin's full. Swap it for:</p><div class="pet-btns">${pend.tin.map((id) => `<button class="btn sm" data-pet="swap:${id}">${pend.name(id)}</button>`).join("")}<button class="btn sm" data-pet="toss">Throw it in the pot</button></div></div>` : "";
       if (stats) body = `<p class="pet-name"><b>${titled(p)}</b> · <span class="muted">${ageText(p)}</span></p>${statsView(p)}`;
       else body = `${spud(p, anim)}<p class="pet-name"><b>${titled(p)}</b> · <span class="muted">Level ${level(p)} · ${ageText(p)}</span></p>
         ${level(p) >= 10 && !p.cls ? (choosing ? `<div class="pet-choose"><p>${p.name} the ${CLASSES[choosing]}? This is for good.</p><div class="pet-btns"><button class="btn sm" data-pet="cls-back">Not yet</button><button class="btn sm primary" data-pet="cls-yes">Yes</button></div></div>`
           : `<div class="pet-choose"><p><b>Level 10!</b> What will ${p.name} become?</p><div class="pet-btns">${Object.entries(CLASSES).map(([k, v]) => `<button class="btn sm" data-pet="cls-${k}">${v}</button>`).join("")}</div></div>`) : ""}
-        <p class="pet-say">${say || (sleeping ? "Zzz… (it's bedtime)" : mood(p) === "happy" ? "Living its best life." : mood(p) === "ok" ? "Doing alright." : "Looking a bit sorry for itself.")}</p>
+        ${pendHtml}<p class="pet-say">${say || (sleeping ? "Zzz… (it's bedtime)" : mood(p) === "happy" ? "Living its best life." : mood(p) === "ok" ? "Doing alright." : "Looking a bit sorry for itself.")}</p>
         ${bar("Fed", p.food)}${bar("Fun", p.fun)}${bar("Clean", p.clean)}
         ${replant ? `<div class="pet-btns"><button class="btn sm" data-pet="keep">No, keep him</button><button class="btn sm primary" data-pet="restart">Yes, replant</button></div>`
           : `<div class="pet-btns"><button class="btn sm" data-pet="feed">Feed</button><button class="btn sm" data-pet="play">Play</button><button class="btn sm" data-pet="wash">Wash</button></div>
@@ -394,6 +396,11 @@
       else say = p.cracks === 1 ? "It's stuck fast. Pull harder!" : "Nearly… one more!";
     } else if (what === "restart") { if (p.stage === "pet" || p.stage === "gone") remember(p, p.stage === "gone" ? "nan" : "replanted"); replant = false; save({ stage: "egg", cracks: 0, mini: p.mini, at: Date.now() }); return draw(); }
     else if (what === "stats" || what === "back") { stats = what === "stats"; return draw(); }
+    else if (what === "toss" || what.startsWith("swap:")) { // a find that didn't fit in the tin
+      const Q = globalThis.FIHQuest, pend = Q && Q.pending(); if (!pend) return draw();
+      Q.resolve(pend.seed, what === "toss" ? null : what.slice(5)).then(() => { say = what === "toss" ? "Into the pot it goes." : `Swapped. The ${pend.name(what.slice(5)).toLowerCase()} seed went in the pot.`; draw(); }).catch((err) => { say = err.message; draw(); });
+      return;
+    }
     else if (what === "quest" || what === "collect") { // off it goes, or home it comes (the server keeps the time and decides the find)
       const Q = globalThis.FIHQuest; if (!Q) return;
       (what === "quest" ? Q.start(level(p), p.cls || "") : Q.collect()).then((r) => {
@@ -427,12 +434,16 @@
   // Shrunk: a tiny pixel veg sits in the bottom-right corner (remembered on this phone); tap it to open Spud again
   const PIX = ["..XXXX..", ".XXXXXX.", "XXOXXOXX", "XXXXXXXX", "XXRXXRXX", ".XXMMXX.", "..XXXX.."];
   const mini = { sleeping: false };
+  /** Home from a quest: the pet turns up in the corner with a "!", even if it wasn't sitting there before. */
+  const backFromQuest = () => { const p = load(); return !!p && p.stage === "pet" && !!p.away && Date.now() >= p.away; };
+  const checkBack = () => { if (backFromQuest() && !document.querySelector("#petBox") && !document.querySelector("#petMini.news")) setMini(true, { news: true }); };
+  setInterval(checkBack, 60000); setTimeout(checkBack, 1500);
   // the corner pet nods off at night and wakes in the morning by itself
   setInterval(() => { const p = load(); if (document.querySelector("#petMini") && p && p.stage === "pet" && asleep(p) !== mini.sleeping) setMini(true); }, 60000);
-  function setMini(on) {
-    const p = load(); if (p) { p.mini = on; save(p); }
+  function setMini(on, { news = false } = {}) {
+    const p = load(); if (p && !news) { p.mini = on; save(p); } // a "back home" notice doesn't change where you keep it
     const old = document.querySelector("#petMini"); if (old) old.remove();
-    if (!on || (p && p.away)) return; // nobody in the corner while it's out on a quest
+    if (!on || (p && p.away && !backFromQuest())) return; // nobody in the corner while it's out on a quest
     css();
     const v = veg(p), sleeping = !!p && p.stage === "pet" && asleep(p);
     let rows = v.leafy ? [".G.G.G..", ...PIX.slice(1)] : [...PIX];
@@ -440,7 +451,7 @@
     mini.sleeping = sleeping;
     const col = { X: v.fill, O: "#3b2a1a", R: "#f08a7a", M: "#3b2a1a", G: "#4f8a4f" };
     const px = rows.flatMap((row, y) => [...row].map((c, x) => c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${col[c]}"/>`)).join("");
-    document.body.insertAdjacentHTML("beforeend", `<button id="petMini" aria-label="${p ? p.name : "Pet"}"><svg viewBox="0 0 8 7" width="32" height="28" shape-rendering="crispEdges">${px}</svg></button>`);
+    document.body.insertAdjacentHTML("beforeend", `<button id="petMini"${news ? ' class="news"' : ""} aria-label="${p ? p.name : "Pet"}${news ? " is back" : ""}"><svg viewBox="0 0 8 7" width="32" height="28" shape-rendering="crispEdges">${px}</svg>${news ? `<b class="pet-bang">!</b>` : ""}</button>`);
     document.querySelector("#petMini").addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.remove(); open(); });
   }
   function css() {
@@ -458,6 +469,7 @@
       .pet-bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}.pet-bar span{width:42px;text-align:left}
       .pet-bar i{flex:1;height:8px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}.pet-bar b{display:block;height:100%;border-radius:5px;transition:width .4s}
       .pet-btns{display:flex;gap:8px;justify-content:center;margin-top:12px}
+      #petMini.news{animation:petHop .6s 3}#petMini .pet-bang{position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:var(--info,#2563c9);color:#fff;font:800 12px/18px system-ui;text-align:center}
       #petMini.hop{animation:petHop .5s 2}@keyframes petHop{50%{transform:translateY(-8px)}}
       .pet-choose{border:1px solid var(--line,#ddd);border-radius:14px;padding:10px;margin:8px 0}.pet-choose p{margin:0 0 4px;font-size:14px}.pet-choose .pet-btns{flex-wrap:wrap;margin-top:6px}
       .pet-away{margin:14px 0 6px}

@@ -194,7 +194,9 @@ function plotCard(v) {
   const tinRow = showTin ? `<div class="plot-tin"><span class="small muted">Seed tin</span>${[0, 1, 2].map((i) => tin[i]
     ? `<button class="tin-seed${tinPick === i ? " on" : ""}" data-act="tinPick" data-i="${i}"><i class="swatch" style="background:${SPECIAL_COLOUR[tin[i]] || "#9a6a3c"}"></i>${esc(seedName(tin[i]))}</button>`
     : `<span class="tin-seed empty"></span>`).join("")}</div>${tinPick !== null && tin[tinPick] ? `<div class="row" style="gap:8px;margin-top:8px">${!pl ? `<button class="btn sm" data-act="potSeed" data-s="${tin[tinPick]}">Plant it</button>` : ""}<button class="btn sm" data-act="tinTip" data-s="${tin[tinPick]}">Tip it into the pot</button></div>` : ""}` : "";
-  return `<p class="section-label">Your plot</p><div class="card pot-plot"><div class="row" style="gap:14px;align-items:center"><div class="plot-art">${art}</div><div class="grow"><p style="margin:0 0 6px">${say}</p>${btn}</div></div>${seeds}${tinRow}</div>`;
+  const pend = (v.pending || [])[0], pendRow = pend ? `<div class="tin-pending"><p style="margin:0 0 6px"><b>${esc(seedName(pend))} seed</b> is waiting, but your tin's full. Swap it for:</p>
+    <div class="row wrap" style="gap:6px">${tin.map((id) => `<button class="btn sm" data-act="tinSwap" data-s="${pend}" data-o="${id}">${esc(seedName(id))}</button>`).join("")}<button class="btn sm" data-act="tinToss" data-s="${pend}">Throw it in the pot</button></div></div>` : "";
+  return `<p class="section-label">Your plot</p><div class="card pot-plot"><div class="row" style="gap:14px;align-items:center"><div class="plot-art">${art}</div><div class="grow"><p style="margin:0 0 6px">${say}</p>${btn}</div></div>${seeds}${tinRow}${pendRow}</div>`;
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -388,6 +390,8 @@ document.addEventListener("input", (e) => { if (e.target.id === "potAdd") potSug
 Object.assign(ACTIONS, {
   potOpen: () => potOpen(),
   potPlant: () => { plotPicking = true; drawPot(); },
+  tinSwap: async (d) => { try { await FIHQuest.resolve(d.s, d.o); potSay = `Swapped: the ${seedName(d.o).toLowerCase()} seed went in the pot.`; drawPot(); } catch (e) { toast(e.message); } },
+  tinToss: async (d) => { try { await FIHQuest.resolve(d.s, null); potSay = `In goes ${potName("seed:" + d.s)}. Plop.`; drawPot(); } catch (e) { toast(e.message); } },
   tinPick: (d) => { tinPick = tinPick === +d.i ? null : +d.i; drawPot(); },
   tinTip: async (d) => {
     if (app.mode === "preview") { toast("Just a preview: nothing goes in the pot"); return; }
@@ -486,10 +490,17 @@ globalThis.FIHQuest = {
   start: async (level, cls) => { const r = await potCall("api/pot/quest", { act: "start", level, cls }); app.pot = r; potFetchedAt = Date.now(); return { until: r.quest.until }; },
   collect: async () => {
     const r = await potCall("api/pot/quest", { act: "collect" }); app.pot = r; potFetchedAt = Date.now(); potUpdateEntry();
-    const pet = FIHPet.current() || { name: "It" }, bits = r.found.map((id) => (r.special[id] ? `${anA(seedName(id))} ${seedName(id).toLowerCase()} seed` : `some ${id} seeds`));
-    const where = r.found.map((id) => (r.special[id] && !r.overflow.includes(id) ? "tin" : "pot"));
+    const pet = FIHPet.current() || { name: "It" }, crop = (id) => ((r.seeds || []).find((x) => x.id === id) || {}).crop;
+    // an ordinary find is the veg itself, straight into the pot; a special one is a seed, for the tin
+    const veg = r.found.filter((id) => !r.special[id]), seeds = r.found.filter((id) => r.special[id]);
+    const bits = [...veg.map((id) => `some ${potName(crop(id) || id)}`), ...seeds.map((id) => `${anA(seedName(id))} ${seedName(id).toLowerCase()} seed`)];
     const list = bits.length > 1 ? `${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}` : bits[0];
-    const said = where.every((w) => w === "tin") ? " Into your seed tin it goes." : where.every((w) => w === "pot") ? " Into the pot it goes." : " The good stuff's in your seed tin; the rest went in the pot.";
-    return { say: `${pet.name} found ${list}!${said}` };
+    const after = [veg.length ? (!seeds.length ? " Into the pot they go." : ` The ${potName(crop(veg[0]) || veg[0])} went in the pot.`) : "",
+      seeds.length && r.overflow.length < seeds.length ? ` ${seeds.length - r.overflow.length > 1 ? "The seeds are" : "The seed's"} in your seed tin.` : "",
+      r.overflow.length ? " Your seed tin's full: choose what to keep." : ""].join("");
+    return { say: `${pet.name} found ${list}!${after}` };
   },
+  /** A find waiting because the tin was full (shown on the pet's screen and under the plot). */
+  pending: () => { const v = app.pot || {}; return (v.pending || []).length ? { seed: v.pending[0], tin: v.tin || [], name: (id) => seedName(id) } : null; },
+  resolve: async (seed, out) => { app.pot = await potCall("api/pot/tin", out ? { seed, act: "swap", out } : { seed, act: "toss" }); potFetchedAt = Date.now(); potUpdateEntry(); },
 };

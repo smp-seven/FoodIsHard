@@ -172,9 +172,10 @@ async function api(request, env, who, url) {
   }
   if (path === "/api/pot/tin" && post) { // tip a found seed into the pot
     const blocked = await termsBlock(); if (blocked) return blocked;
-    const { seed } = await readBody(request);
-    if (typeof seed !== "string" || !Object.hasOwn(SPECIAL_SEEDS, seed)) return json({ error: "Unknown" }, 400);
-    return json(await dir.potDiscard(who.email, seed, await potFree()));
+    const { seed, act = "tip", out } = await readBody(request);
+    if (typeof seed !== "string" || !Object.hasOwn(SPECIAL_SEEDS, seed) || !["tip", "swap", "toss"].includes(act) || (act === "swap" && (typeof out !== "string" || !Object.hasOwn(SPECIAL_SEEDS, out)))) return json({ error: "Unknown" }, 400);
+    if (act === "tip") return json(await dir.potDiscard(who.email, seed, await potFree())); // a seed from the tin, into the pot
+    return json(await dir.tinResolve(who.email, seed, act === "swap" ? out : null, await potFree())); // a find that didn't fit: swap it in, or toss it in the pot
   }
   if (path === "/api/pot/quest" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
@@ -239,7 +240,7 @@ async function api(request, env, who, url) {
     if (path === "/api/admin/pot-sandbox" && post) { // testing tools, on the test version only
       if (!env.STAGING) return json({ error: "Only on the test version" }, 403);
       const { act } = await readBody(request);
-      if (typeof act !== "string" || !(["grow", "clearPlot", "emptyPot", "forgetMe", "questBack", "questReset", "emptyTin"].includes(act) || /^give:[a-z]+$/.test(act))) return json({ error: "Unknown" }, 400);
+      if (typeof act !== "string" || !(["grow", "clearPlot", "emptyPot", "forgetMe", "questBack", "questReset", "emptyTin"].includes(act) || /^(give|find):[a-z]+$/.test(act))) return json({ error: "Unknown" }, 400);
       return json(await dir.potSandbox(who.email, act));
     }
     if (path === "/api/admin/pot-odds" && post) { // what a thousand quests would bring back, for a level and class
