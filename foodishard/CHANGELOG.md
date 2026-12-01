@@ -720,3 +720,6 @@ Changes from an independent review of the calendar's encryption.
 
 ## 0.33.9
 - Admin: the testing sandbox (and its "no limits" and odds tools) only appears, and only works, on the test version.
+
+## 0.33.10
+- Updates to a small extra.

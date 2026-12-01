@@ -142,7 +142,8 @@
     if (kind === "banana") { for (let y = 0; y < PH; y++) for (const x of [3, 4, 28, 29]) put(x, y, k.tip); [[13, 25, 4], [18, 24, 3]].forEach(([x, y, n]) => { for (let i = 0; i < n; i++) put(x + i, y, k.shade); }); }
     if (kind === "apple") [[10, 13], [10, 14], [11, 12]].forEach(([x, y]) => put(x, y, "#fbd3cc"));
     const fy = FACE_Y[kind] || 15;
-    if (mood === "asleep") { [11, 12, 19, 20].forEach((x) => put(x, fy + 1, INK)); put(15, fy + 5, INK); put(16, fy + 5, INK); }
+    if (mood === "none") { /* no face: the corner pet draws its own, smaller */ }
+    else if (mood === "asleep") { [11, 12, 19, 20].forEach((x) => put(x, fy + 1, INK)); put(15, fy + 5, INK); put(16, fy + 5, INK); }
     else if (mood === "shocked") { // wide eyes and a little "O": being pushed in the pot
       for (const ex of [10, 19]) for (let dy = -1; dy <= 1; dy++) for (let dx = 0; dx < 3; dx++) put(ex + dx, fy + dy, dx === 1 && dy === 0 ? INK : "#ffffff");
       [[".##.", "#oo#", "#oo#", ".##."]].flat().forEach((row, dy) => [...row].forEach((c, dx) => c !== "." && put(14 + dx, fy + 3 + dy, c === "#" ? INK : "#5a1e22")));
@@ -311,7 +312,7 @@
       const set = { sleepy: { napUntil: now + 10 * 60000 }, hungry: { food: 15 }, stuffed: { food: 100, stuffedAt: now }, mucky: { clean: 20 }, old: { born: now - 16 * 24 * HOUR }, reset: {} }[what];
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
-    zzz,
+    zzz, miniGrid,
     /** Everyone's pets were reset at this time (from the server): clear this phone's pet and past pets from before it,
      *  so the pet (and the plot) are undiscovered again. Nothing else on the phone is touched. */
     reset: (at) => {
@@ -493,8 +494,7 @@
     else if (what === "wash") { count(p, "washed"); p.clean = 100; say = `Squeaky clean (for ${veg(p).what}).`; anim = "wash"; }
     save(p); draw();
   }
-  // Shrunk: a tiny pixel veg sits in the bottom-right corner (remembered on this phone); tap it to open Spud again
-  const PIX = ["..XXXX..", ".XXXXXX.", "XXOXXOXX", "XXXXXXXX", "XXRXXRXX", ".XXMMXX.", "..XXXX.."];
+  // Shrunk: a tiny pixel veg sits in the bottom-right corner (remembered on this phone); tap it to open the pet again
   const mini = { sleeping: false };
   /** Home from a quest: the pet turns up in the corner with a "!", even if it wasn't sitting there before. */
   const backFromQuest = () => { const p = load(); return !!p && p.stage === "pet" && !!p.away && Date.now() >= p.away; };
@@ -514,18 +514,47 @@
   { const p = load(); if (p && p.away && p.away > Date.now() && p.away - Date.now() < 9 * HOUR) setTimeout(checkBack, p.away - Date.now() + 500); }
   // the corner pet nods off at night and wakes in the morning by itself
   setInterval(() => { const p = load(); if (document.querySelector("#petMini") && p && p.stage === "pet" && asleep(p) !== mini.sleeping) setMini(true); }, 60000);
+  /** The corner pet: the real pet (or its sprout or tree), shrunk to half size. Each 2 x 2 block becomes one pixel;
+   *  the face (eyes, mouth, blush) wins over the skin so it never blurs away, and a mostly empty block stays empty. */
+  function miniGrid(p) {
+    const pet = !!p && p.stage === "pet", kind = (p && p.kind) || "potato";
+    const full = !p ? eggGrid(0, "potato") : pet ? sprite(kind, "none", p.clean < 40, p.cls) : eggGrid(p.cracks || 0, p.kind);
+    const face = [INK, "#ffffff", BLUSH, "#5a1e22"], out = [];
+    for (let y = 0; y < PH; y += 2) {
+      const row = [];
+      for (let x = 0; x < PW; x += 2) {
+        const cells = [full[y][x], full[y][x + 1], (full[y + 1] || [])[x], (full[y + 1] || [])[x + 1]];
+        const filled = cells.filter(Boolean);
+        if (filled.length < 2) { row.push(null); continue; }
+        const f = face.find((c) => filled.includes(c));
+        if (f) { row.push(f === "#ffffff" ? (filled.includes(INK) ? INK : filled.find((c) => c !== "#ffffff")) : f); continue; } // a lone eye-glint gives way to the skin
+        const tally = {}; filled.forEach((c) => { tally[c] = (tally[c] || 0) + 1; });
+        row.push(Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0]);
+      }
+      out.push(row);
+    }
+    if (pet) { // a face drawn for this size: one-pixel eyes, a tiny mouth, a touch of blush
+      const e = Math.round((FACE_Y[kind] || 15) / 2), m = e + 2, put = (x, y, c) => { if (out[y] && out[y][x]) out[y][x] = c; };
+      const md = asleep(p) ? "asleep" : mood(p);
+      if (md === "asleep") { [5, 6, 9, 10].forEach((x) => put(x, e, INK)); put(7, m, INK); put(8, m, INK); }
+      else {
+        put(5, e, INK); put(10, e, INK);
+        if (md === "happy") { put(6, m, INK); put(9, m, INK); put(7, m + 1, INK); put(8, m + 1, INK); put(4, e + 1, BLUSH); put(11, e + 1, BLUSH); }
+        else if (md === "ok") { put(7, m, INK); put(8, m, INK); }
+        else { put(7, m, INK); put(8, m, INK); put(6, m + 1, INK); put(9, m + 1, INK); }
+      }
+    }
+    return out;
+  }
   function setMini(on, { news = false } = {}) {
     const p = load(); if (p && !news) { p.mini = on; save(p); } // a "back home" notice doesn't change where you keep it
     const old = document.querySelector("#petMini"); if (old) old.remove();
     if (!on || (p && p.away && !backFromQuest())) return; // nobody in the corner while it's out on a quest
     css();
-    const v = veg(p), sleeping = !!p && p.stage === "pet" && asleep(p);
-    let rows = v.leafy ? [".G.G.G..", ...PIX.slice(1)] : [...PIX];
-    if (sleeping) rows[2] = "XOOXXOOX"; // eyes closed: a little line each
+    const sleeping = !!p && p.stage === "pet" && asleep(p);
     mini.sleeping = sleeping;
-    const col = { X: v.fill, O: "#3b2a1a", R: "#f08a7a", M: "#3b2a1a", G: "#4f8a4f" };
-    const px = rows.flatMap((row, y) => [...row].map((c, x) => c === "." ? "" : `<rect x="${x}" y="${y}" width="1" height="1" fill="${col[c]}"/>`)).join("");
-    document.body.insertAdjacentHTML("beforeend", `<button id="petMini"${news ? ' class="news"' : ""} aria-label="${p ? esc2(p.name) : "Pet"}${news ? " is back" : ""}"><svg viewBox="0 0 8 7" width="32" height="28" shape-rendering="crispEdges">${px}</svg>${news ? `<b class="pet-bang">!</b>` : ""}</button>`);
+    const g = miniGrid(p), px = g.flatMap((row, y) => row.map((c, x) => c ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>` : "")).join("");
+    document.body.insertAdjacentHTML("beforeend", `<button id="petMini"${news ? ' class="news"' : ""} aria-label="${p ? esc2(p.name) : "Pet"}${news ? " is back" : ""}"><svg viewBox="0 0 16 15" width="32" height="30" shape-rendering="crispEdges">${px}</svg>${news ? `<b class="pet-bang">!</b>` : ""}</button>`);
     document.querySelector("#petMini").addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.remove(); open(); });
   }
   function css() {

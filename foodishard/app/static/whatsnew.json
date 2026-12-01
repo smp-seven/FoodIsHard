@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.33.10",
+   "notes": [
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.33.9",
    "notes": [
     "Admin: the testing tools are on the test version only."
