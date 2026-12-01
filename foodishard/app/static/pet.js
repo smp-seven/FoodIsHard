@@ -289,7 +289,13 @@
     },
     zzz,
     /** A quest started (or found to be running) somewhere: the pet's away until then. 0: it's home. */
-    setAway: (until) => { const p = load(); if (!p || p.stage !== "pet") return; tick(p); p.away = until || 0; save(p); const m = document.querySelector("#petMini"); if (m && until) m.remove(); else if (!until && p.mini) setMini(true); },
+    setAway: (until) => {
+      const p = load(); if (!p || p.stage !== "pet") return; tick(p); p.away = until || 0; save(p);
+      const m = document.querySelector("#petMini");
+      if (until && until <= Date.now()) { if (m) m.remove(); checkBack(); } // already back: say so in the corner straight away
+      else if (until) { if (m) m.remove(); setTimeout(checkBack, until - Date.now() + 500); } // and again the moment it's due home
+      else if (p.mini) setMini(true);
+    },
     kinds: () => Object.keys(VEG), classes: () => ({ ...CLASSES }),
     /** The admin sandbox: set the pet up exactly (kind, class, level, age), or start again from an egg / hatch one now. */
     sandbox: (o) => {
@@ -438,6 +444,8 @@
   const backFromQuest = () => { const p = load(); return !!p && p.stage === "pet" && !!p.away && Date.now() >= p.away; };
   const checkBack = () => { if (backFromQuest() && !document.querySelector("#petBox") && !document.querySelector("#petMini.news")) setMini(true, { news: true }); };
   setInterval(checkBack, 60000); setTimeout(checkBack, 1500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkBack(); }); // coming back to the app
+  { const p = load(); if (p && p.away && p.away > Date.now() && p.away - Date.now() < 9 * HOUR) setTimeout(checkBack, p.away - Date.now() + 500); }
   // the corner pet nods off at night and wakes in the morning by itself
   setInterval(() => { const p = load(); if (document.querySelector("#petMini") && p && p.stage === "pet" && asleep(p) !== mini.sleeping) setMini(true); }, 60000);
   function setMini(on, { news = false } = {}) {
@@ -469,7 +477,7 @@
       .pet-bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:4px 0}.pet-bar span{width:42px;text-align:left}
       .pet-bar i{flex:1;height:8px;border-radius:5px;background:rgba(127,127,127,.2);overflow:hidden}.pet-bar b{display:block;height:100%;border-radius:5px;transition:width .4s}
       .pet-btns{display:flex;gap:8px;justify-content:center;margin-top:12px}
-      #petMini.news{animation:petHop .6s 3}#petMini .pet-bang{position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:var(--info,#2563c9);color:#fff;font:800 12px/18px system-ui;text-align:center}
+      #petMini.news{animation:petHop .6s 3;z-index:45}#petMini .pet-bang{position:absolute;top:-8px;right:-8px;min-width:18px;height:18px;border-radius:9px;background:var(--info,#2563c9);color:#fff;font:800 12px/18px system-ui;text-align:center}
       #petMini.hop{animation:petHop .5s 2}@keyframes petHop{50%{transform:translateY(-8px)}}
       .pet-choose{border:1px solid var(--line,#ddd);border-radius:14px;padding:10px;margin:8px 0}.pet-choose p{margin:0 0 4px;font-size:14px}.pet-choose .pet-btns{flex-wrap:wrap;margin-top:6px}
       .pet-away{margin:14px 0 6px}

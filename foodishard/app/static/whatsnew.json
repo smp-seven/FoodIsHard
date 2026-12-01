@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.33.3",
+   "notes": [
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.33.2",
    "notes": [
     "The communal pot: tap \"Show all\" to see everything in it. Your plot's soil looks wet once watered, and the watering can looks like one."
