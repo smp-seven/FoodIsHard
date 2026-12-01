@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.32.2"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.32.3"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -786,6 +786,7 @@ let sheetPushed = false, cookPushed = false;
 function openSheet(html, { keepScroll = false } = {}) {
   app.sheetBack = null; app.panel = null; // a panel opened from another one sets this afterwards, so closing it goes back
   const panel = $(".sheet-panel"), top = keepScroll && !$("#sheet").hidden ? panel.scrollTop : 0;
+  $("#sheet").classList.remove("half"); // the communal pot asks for a half-height sheet after opening; everything else is full
   $("#sheetBody").innerHTML = html; hydrateIcons($("#sheetBody"));
   $("#sheet").hidden = false; panel.scrollTop = top; document.body.style.overflow = "hidden";
   if (!sheetPushed) { history.pushState({ panel: "sheet" }, ""); sheetPushed = true; }

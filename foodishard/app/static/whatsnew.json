@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.32.3",
+   "notes": [
+    "The communal pot opens in a smaller window from the bottom again, and its pictures are a size smaller."
+   ]
+  },
+  {
    "version": "0.32.2",
    "notes": [
     "Admin: the pot testing tools now sit at the bottom of the communal pot."

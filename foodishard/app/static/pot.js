@@ -139,7 +139,7 @@ function plotSvg(pl) {
     if (stage >= 2) { for (let y = 5; y <= 9; y++) px(16, y, G); [[13, 7], [12, 6], [19, 7], [20, 6], [14, 5], [18, 5], [15, 4], [17, 4], [16, 3]].forEach(([x, y]) => px(x, y, x < 16 ? L : G)); }
     if (stage === 3) { const c = potColour(pl.crop); for (let x = 14; x <= 18; x++) { px(x, 11, c); if (x > 14 && x < 18) px(x, 12, c); } px(23, 4, "#ffe27a"); px(22, 5, "#ffe27a"); px(24, 5, "#ffe27a"); px(23, 6, "#ffe27a"); }
   }
-  return `<svg class="plot-svg" viewBox="0 0 32 18" width="144" height="81" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
+  return `<svg class="plot-svg" viewBox="0 0 32 18" width="128" height="72" shape-rendering="crispEdges" aria-hidden="true">${cells.join("")}</svg>`;
 }
 function plotCard(v) {
   const pl = v.plot;
@@ -254,6 +254,7 @@ function drawPot() {
     ${v.past.length ? `<p class="section-label">Served before</p><div class="list">${v.past.map((p) => `<div class="rrow" style="cursor:default"><span class="grow"><b>${esc(soupName(p))}</b><br><span class="small muted">Week of ${parseISO(p.week).getDate()} ${parseISO(p.week).toLocaleDateString("en-GB", { month: "short" })} · ${p.total} thing${p.total === 1 ? "" : "s"}${p.pets ? ` · ${p.pets} pet${p.pets === 1 ? "" : "s"}` : ""}</span></span></div>`).join("")}</div>` : ""}
     <p class="small muted" style="margin-top:14px">Everyone using the app can add to this once a day. New pot every Monday.</p>
     ${app.account && app.account.admin && app.mode === "live" && globalThis.FIHPet ? sandboxHtml(v) : ""}`, { keepScroll: true });
+  $("#sheet").classList.add("half"); // a little window from the bottom, not the whole screen: scroll for more
   app.panel = { type: "pot" };
 }
 async function potCall(path, body) {
