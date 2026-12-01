@@ -127,7 +127,10 @@
     if (kind === "apple") [[10, 13], [10, 14], [11, 12]].forEach(([x, y]) => put(x, y, "#fbd3cc"));
     const fy = FACE_Y[kind] || 15;
     if (mood === "asleep") { [11, 12, 19, 20].forEach((x) => put(x, fy + 1, INK)); put(15, fy + 5, INK); put(16, fy + 5, INK); }
-    else {
+    else if (mood === "shocked") { // wide eyes and a little "O": being pushed in the pot
+      for (const ex of [10, 19]) for (let dy = -1; dy <= 1; dy++) for (let dx = 0; dx < 3; dx++) put(ex + dx, fy + dy, dx === 1 && dy === 0 ? INK : "#ffffff");
+      [[".##.", "#oo#", "#oo#", ".##."]].flat().forEach((row, dy) => [...row].forEach((c, dx) => c !== "." && put(14 + dx, fy + 3 + dy, c === "#" ? INK : "#5a1e22")));
+    } else {
       for (const ex of [11, 19]) { put(ex, fy, INK); put(ex + 1, fy, "#ffffff"); put(ex, fy + 1, INK); put(ex + 1, fy + 1, INK); }
       const m = fy + 4;
       if (mood === "happy") { put(13, m, INK); [14, 15, 16, 17].forEach((x) => put(x, m + 1, INK)); put(18, m, INK); [9, 10, 21, 22].forEach((x) => put(x, fy + 3, BLUSH)); }
@@ -172,7 +175,7 @@
     test: (what) => {
       const p = load(); if (!p || p.stage !== "pet") return; tick(p); const now = Date.now();
       // one state at a time: start from a healthy, wide-awake young pet (for ten minutes, so testing at night isn't all naps), then add the one asked for
-      const set = { sleepy: { napUntil: now + 10 * 60000 }, hungry: { food: 15 }, stuffed: { food: 100, stuffedAt: now }, mucky: { clean: 20 }, old: { born: now - 31 * 24 * HOUR }, reset: {} }[what];
+      const set = { sleepy: { napUntil: now + 10 * 60000 }, hungry: { food: 15 }, stuffed: { food: 100, stuffedAt: now }, mucky: { clean: 20 }, old: { born: now - 16 * 24 * HOUR }, reset: {} }[what];
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
     zzz,

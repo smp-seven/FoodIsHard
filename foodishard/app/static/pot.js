@@ -122,7 +122,7 @@ function potPose(pet) {
   if (pet.mood === "asleep") { potSnackStop(); return "sleepy"; }
   if (pet.stuffed) { potSnackStop(); if (!potSay) potSay = `${pet.name} is so full it can barely move.`; return "stuffed"; }
   if (!potSnacking && !potSnackDone && pet.food < 35) potSnackStart(pet);
-  return [potSnacking ? "snack" : "", pet.days >= 30 ? "old" : ""].join(" ");
+  return [potSnacking ? "snack" : "", pet.days >= 15 ? "old" : ""].join(" ");
 }
 function potSnackStart(pet) {
   potSnacking = true; if (!potSay) potSay = `${pet.name} is sneaking handfuls of soup.`;
@@ -136,7 +136,7 @@ function potSnackStop() { clearInterval(potSnackT); potSnackT = 0; potSnacking =
 /** The ways in, best first: a pet caught off guard uses up that moment, and saves the plain push for later. */
 function potWays(pet) {
   const used = app.pot.petUsed || (app.pot.petIn ? ["plain"] : []);
-  return [pet.mood === "asleep" && "sleepy", potSnacking && "hungry", pet.stuffed && "stuffed", pet.dirty && (!app.pot.total || app.pot.testing) && "mucky", pet.days >= 30 && "old", "plain"].filter((w) => w && !used.includes(w));
+  return [pet.mood === "asleep" && "sleepy", potSnacking && "hungry", pet.stuffed && "stuffed", pet.dirty && (!app.pot.total || app.pot.testing) && "mucky", pet.days >= 15 && "old", "plain"].filter((w) => w && !used.includes(w));
 }
 /** Getting a pet in every way there is unlocks Retro mode in Settings (remembered on this phone once seen). */
 const POT_ALL_WAYS = ["plain", "sleepy", "stuffed", "hungry", "old", "mucky"];
@@ -208,6 +208,7 @@ Object.assign(ACTIONS, {
     const ways = app.pot ? potWays(pet) : [];
     if (!ways.length) { el.classList.remove("dodge"); void el.offsetWidth; el.classList.add("dodge"); potSay = [`${pet.name} saw what happened last time. Nope.`, `${pet.name} sidesteps you neatly.`, `Not a chance, says ${pet.name}.`][Math.floor(Math.random() * 3)]; const s = $(".pot-say"); if (s) s.textContent = potSay; else drawPot(); return; }
     const why = ways[0]; potSnackStop();
+    const face = el.querySelector("svg"); if (face) face.outerHTML = FIHPet.svg(pet.kind, "shocked", 128); // !
     el.classList.add("fall"); const st = $(".pot-stir"); if (st) st.remove(); // the spoon goes, the hands go up; in it goes, no questions asked
     setTimeout(async () => {
       const hadKey = retroUnlocked();
