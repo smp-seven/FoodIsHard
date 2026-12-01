@@ -182,11 +182,38 @@
       set(left + dx, top + dy, ramp ? ramp[Math.min(ramp.length - 1, Math.floor((dx / w) * ramp.length + ((dx + dy) % 2 ? 0.25 : 0)))] : col[c] || c);
     }));
   }
+  /** A wizard's hat, made to fit: a brim wider than the head, a cone wide enough to hide the top of the head,
+   *  tapering to a tip that flops over to one side, with a band and a few stars. */
+  function wizardHat(set, ins, fy, kind) {
+    const [lo, hi] = kind === "banana" ? [9, 22] : [0, PW - 1]; // a banana's "head" is the middle of the curve, not its two ends
+    const span = (y) => { const xs = [...Array(PW).keys()].filter((x) => x >= lo && x <= hi && ins(x, y)); return xs.length ? [xs[0], xs[xs.length - 1]] : null; };
+    const brim = fy - 2, base = span(brim) || [10, 21], cx = (base[0] + base[1]) / 2;
+    let headTop = 0; while (headTop < PH && !span(headTop)) headTop++;
+    const H = Math.max(11, brim - headTop + 6), baseHalf = Math.max(5, (base[1] - base[0]) / 2 - 1);
+    const C = { o: "#2b2140", hi: "#8f78e0", lt: "#7a62cf", dk: "#4f3d96", dd: "#3f3080", star: "#f2d34a", band: "#c9a227" };
+    for (let i = 1; i <= H; i++) { // i rows above the brim
+      const y = brim - i; if (y < 0) break;
+      const f = i / H, bend = f > 0.72 ? Math.round((f - 0.72) * 14) : 0; // the tip flops to the right
+      let half = Math.max(0.5, baseHalf * Math.pow(1 - f, 0.8));
+      const head = span(y); if (head) half = Math.max(half, Math.max(cx - head[0], head[1] - cx) + 1); // always cover the head
+      const L = Math.round(cx - half) + bend, R = Math.round(cx + half) + bend;
+      for (let x = L; x <= R; x++) {
+        const t = (x - L) / Math.max(1, R - L);
+        set(x, y, x === L || x === R ? C.o : i === 1 || i === 2 ? (i === 1 ? C.band : C.dd) : t < 0.2 && (x + y) % 2 ? C.hi : t < 0.55 ? C.lt : t < 0.7 && (x + y) % 2 ? C.lt : C.dk);
+      }
+      if (i === H || y === 0) set(Math.round(cx) + bend + 1, Math.max(0, y), C.star); // a star on the tip
+    }
+    [[0.35, -0.4], [0.6, 0.3], [0.8, -0.1]].forEach(([f, dx]) => { const i = Math.round(f * H), y = brim - i; if (y > 0 && i > 2) set(Math.round(cx + dx * baseHalf * (1 - f)) + (f > 0.72 ? Math.round((f - 0.72) * 14) : 0), y, C.star); });
+    const bl = Math.round(cx - baseHalf - 3), br = Math.round(cx + baseHalf + 3); // the brim
+    for (let x = bl; x <= br; x++) { set(x, brim, x === bl || x === br ? C.o : x < cx ? C.lt : C.dk); set(x, brim + 1, x === bl || x === br ? null : C.o); }
+    set(bl, brim + 1, null); set(br, brim + 1, null);
+  }
   function outfit(g, kind, cls, ins, fy) {
     const set = (x, y, c) => { if (x >= 0 && y >= 0 && x < PW && y < PH) g[y][x] = c; };
     // how wide the head is just above the eyes decides the size of hat
     const xs = [...Array(PW).keys()].filter((x) => ins(x, fy - 2)), wide = xs.length >= 15;
-    if (cls === "knight" || cls === "wizard") {
+    if (cls === "wizard") { wizardHat(set, ins, fy, kind); return; }
+    if (cls === "knight") {
       const o = OUTFIT[cls], tpl = [...(wide ? o.wide : o.narrow)], w = tpl[0].length, rim = fy - 2 + (cls === "wizard" ? 1 : 0); // the rim sits just above the eyes
       let left = 16 - Math.floor(w / 2);
       if (cls === "knight") {
@@ -203,7 +230,17 @@
       }
       stamp(set, tpl, o.col, null, left, rim - (tpl.length - 1));
     } else if (cls === "ranger") {
-      const o = OUTFIT.ranger; stamp(set, o.wide, o.col, o.shade, 6, fy - 8);
+      const o = OUTFIT.ranger, tpl = [...o.wide];
+      let left = 6, top = fy - 8;
+      if (["potato", "beetroot", "pear", "orange"].includes(kind)) {
+        let headTop = 0; while (headTop < PH && ![...Array(PW).keys()].some((x) => ins(x, headTop))) headTop++;
+        while (top > headTop - 2 && tpl.length < 24) { tpl.splice(5, 0, tpl[5]); top--; } // taller cap over a tall head
+        let lo = PW, hi = -1;
+        for (let y = Math.max(0, top); y < top + tpl.length; y++) for (let x = 0; x < PW; x++) if (ins(x, y)) { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+        let width = tpl[0].length; while (width < hi - lo + 3) { for (let i = 0; i < tpl.length; i++) tpl[i] = tpl[i].slice(0, 10) + tpl[i][10] + tpl[i].slice(10); width++; } // wider round a broad one
+        left = Math.round((lo + hi) / 2) - Math.floor(width / 2);
+      }
+      stamp(set, tpl, o.col, o.shade, left, top);
     } else if (cls === "bard") { // a lute held out at its side, neck up and away from the face
       const L = ["..###..", ".#ooo#.", "#ooooo#", "#oo*oo#", "#ooooo#", ".#####."], top = Math.min(fy + 6, PH - L.length), left = 22;
       L.forEach((r, dy) => [...r].forEach((c, dx) => c !== "." && set(left + dx, top + dy, c === "#" ? "#5a3a1a" : c === "*" ? "#3a2410" : "#e3b06a")));
