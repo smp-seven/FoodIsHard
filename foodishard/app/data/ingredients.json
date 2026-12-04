@@ -7885,11 +7885,11 @@
    "a": "dry",
    "s": "aldi",
    "pk": [
-    1000,
-    "g"
+    1,
+    ""
    ],
    "p": 0.85,
-   "g": 1,
+   "g": 4,
    "nu": [
     400,
     0,
@@ -7900,7 +7900,10 @@
     0,
     0
    ],
-   "al": []
+   "al": [],
+   "c": true,
+   "rack": "cupboard",
+   "u": "tsp"
   },
   "brown_sugar": {
    "n": "Light brown sugar",

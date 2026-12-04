@@ -727,6 +727,10 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.34.3
+- Saag paneer reworked: cumin seeds sizzled in oil and butter before the onion, more onion, garlic and ginger, tomato purée, the spinach cooked down uncovered with no added water and blended only roughly, then finished with single cream and butter (left out for dairy-free) and properly seasoned. The yoghurt is now served on the side. 40 minutes.
+- Granulated sugar is a cupboard item, so a pinch in a recipe no longer puts a bag of sugar on the shopping list.
+
 ## 0.34.2
 - Saag paneer (and saag tofu): the onion cooks until golden, a pinch of sugar goes in with the salt after the baby's portion is taken out, and the lemon is only added if it needs it. 5 minutes longer.
 

@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.34.3",
+   "notes": [
+    "Saag paneer is reworked for more flavour: sizzled cumin seeds, a little tomato, cream and butter, and the spinach cooked down so it's thick rather than soupy."
+   ]
+  },
+  {
    "version": "0.34.2",
    "notes": [
     "Saag paneer is a little sweeter and less bitter: a golden onion and a pinch of sugar."

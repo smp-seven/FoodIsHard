@@ -1835,8 +1835,8 @@
    "id": "saag-paneer",
    "name": "Saag paneer",
    "blurb": "Golden paneer in a silky spiced spinach sauce. The blender does the work.",
-   "time": 35,
-   "hands": 15,
+   "time": 40,
+   "hands": 20,
    "family": "curry",
    "cuisine": "Indian",
    "tags": [
@@ -1858,20 +1858,41 @@
     },
     {
      "k": "onion",
-     "q": 0.5
+     "q": 0.75
     },
     {
      "k": "garlic",
-     "q": 1.5
+     "q": 2
     },
     {
      "k": "ginger",
-     "q": 5,
+     "q": 8,
      "u": "g"
     },
     {
+     "k": "tomato_puree",
+     "q": 0.5,
+     "u": "tbsp"
+    },
+    {
+     "k": "single_cream",
+     "q": 25,
+     "u": "ml",
+     "alt": {
+      "milk": "omit"
+     }
+    },
+    {
+     "k": "butter",
+     "q": 10,
+     "u": "g",
+     "alt": {
+      "milk": "omit"
+     }
+    },
+    {
      "k": "greek_yoghurt",
-     "q": 80,
+     "q": 50,
      "u": "g",
      "alt": {
       "milk": [
@@ -1895,7 +1916,7 @@
      "u": "tbsp"
     },
     {
-     "k": "cumin",
+     "k": "cumin_seeds",
      "q": 0.5,
      "u": "tsp"
     },
@@ -1925,29 +1946,32 @@
    ],
    "steps": [
     {
-     "t": "Get ready: cut the paneer into 2 cm cubes. Chop the onion, crush the garlic and grate the ginger."
+     "t": "Get ready: cut the paneer into 2 cm cubes. Finely chop the onion, crush the garlic and grate the ginger."
     },
     {
      "t": "Heat half the oil in a large frying pan over a medium-high heat. Fry the paneer for about 5 minutes, turning, until golden on a few sides. Tip it onto a plate."
     },
     {
-     "t": "Turn the heat down to medium, add the rest of the oil and the onion, and cook for 10 to 12 minutes, stirring now and then, until soft and golden."
+     "t": "Turn the heat down to medium and add the rest of the oil and half the butter. Add the cumin seeds and let them sizzle for 30 seconds, then add the onion and cook for 10 to 12 minutes, stirring now and then, until soft and golden."
     },
     {
-     "t": "Add the garlic, ginger, cumin and ground coriander and stir for 1 minute. Add the frozen spinach and a splash of water, cover and cook for 5 minutes, stirring now and then, until it has thawed and is hot."
+     "t": "Add the garlic, ginger and ground coriander and stir for 1 minute. Stir in the tomato purée and cook for 1 minute more."
     },
     {
-     "t": "Take the pan off the heat and blend until smooth with a stick blender (or in a blender), adding water to loosen it to a thick sauce."
+     "t": "Add the frozen spinach (no water) and cook uncovered for 8 to 10 minutes, stirring, until it has thawed and most of its water has cooked off. It should look thick, not wet."
+    },
+    {
+     "t": "Take the pan off the heat and blend briefly with a stick blender (or in a blender) to a rough purée, not a smooth soup. Add a splash of water only if the blender sticks."
     },
     {
      "t": "Take the baby's portion out now, before the chilli, salt and sugar.",
      "baby": true
     },
     {
-     "t": "Return the rest to the pan with the paneer, garam masala and chilli flakes and simmer for 3 minutes. Take off the heat, stir in half the yoghurt and season with the salt and sugar. Taste, and add a squeeze of lemon only if it needs it."
+     "t": "Return the rest to the pan with the paneer, garam masala, chilli flakes, the cream and the rest of the butter, and simmer for 3 minutes. Season well with the salt and sugar: spinach needs more salt than you'd think. Taste, and add a squeeze of lemon only if it needs lifting."
     },
     {
-     "t": "Warm the chapatis in a dry frying pan for about 30 seconds a side. Serve with the rest of the yoghurt."
+     "t": "Warm the chapatis in a dry frying pan for about 30 seconds a side. Serve with the yoghurt on the side."
     }
    ],
    "baby": {
@@ -1968,16 +1992,20 @@
       "Fry the tofu"
      ],
      [
+      "add the rest of the oil and half the butter",
+      "add the rest of the oil"
+     ],
+     [
       "with the paneer,",
       "with the tofu,"
      ],
      [
-      "stir in half the yoghurt",
-      "stir in half the dairy-free yoghurt"
+      ", the cream and the rest of the butter,",
+      " and a splash of water,"
      ],
      [
-      "Serve with the rest of the yoghurt.",
-      "Serve with the rest of the dairy-free yoghurt."
+      "Serve with the yoghurt on the side.",
+      "Serve with the dairy-free yoghurt on the side."
      ],
      [
       ", loosened with a little full-fat plain yoghurt",
@@ -1992,7 +2020,7 @@
       "tofu cut small"
      ]
     ],
-    "time": 45
+    "time": 50
    }
   },
   {
