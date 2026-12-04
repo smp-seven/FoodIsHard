@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.34.2
+- Saag paneer (and saag tofu): the onion cooks until golden, a pinch of sugar goes in with the salt after the baby's portion is taken out, and the lemon is only added if it needs it. 5 minutes longer.
+
 ## 0.34.1
 - New ingredient: frozen jacket potatoes (Frozen aisle, pack of 4). The microwave jacket potato recipe uses one per person instead of 250g of floury potatoes, cooks it from frozen as the pack says, and says how to use a fresh baking potato instead.
 
