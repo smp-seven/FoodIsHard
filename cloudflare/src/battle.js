@@ -26,13 +26,19 @@ export function dayDate(week, i) {
 /** Hearts a pet starts a fight with: a knight has one more. */
 export const hpOf = (p) => (p.cls === "knight" ? 4 : 3);
 
+/** A small rock-paper-scissors edge between classes (the others are even): armour turns arrows, an arrow beats a
+    spell being cast, a spell drowns out a song, and a lullaby sends a knight to sleep. */
+const BEATS = { knight: "ranger", ranger: "wizard", wizard: "bard", bard: "knight" };
+const EDGE = 0.05, VOW = 0.03;
+
 /** Who wins and how it goes. Level and having a class tilt the odds a little; it's mostly luck, so anyone can win.
     The rounds are a script for the phones to draw: the winner lands exactly enough hits (its last one wins), the loser
     a few. Classes add colour without changing who wins: a ranger strikes first, a wizard can block an attack with a
     barrier, a bard can sing the other pet to sleep for a turn, and a knight has an extra heart. rand: Math.random. */
 export function rollFight(a, b, rand = Math.random) {
   const tilt = Math.max(-0.2, Math.min(0.2, (a.level - b.level) * 0.015)) + (a.cls ? 0.03 : 0) - (b.cls ? 0.03 : 0)
-    + (a.vow ? 0.12 : 0) - (b.vow ? 0.12 : 0); // a knight who lost last time comes back stronger
+    + (a.vow ? VOW : 0) - (b.vow ? VOW : 0) // a knight who lost last time comes back a little stronger
+    + (BEATS[a.cls] === b.cls ? EDGE : 0) - (BEATS[b.cls] === a.cls ? EDGE : 0);
   const winner = rand() < 0.5 + tilt ? 0 : 1, loser = 1 - winner, pets = [a, b], hp = pets.map(hpOf);
   const rangers = [0, 1].filter((n) => pets[n].cls === "ranger"), opener = rangers.length ? rangers[0] : -1;
   let back = Math.floor(rand() * 3); // the loser's hits: 0 to 2, never enough to win

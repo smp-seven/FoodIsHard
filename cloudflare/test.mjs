@@ -922,6 +922,16 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
     r.forEach((x, j) => { if (x.move === "sleep") { assert.equal(p[x.by].cls, "bard"); assert.equal(r[j + 1].by, x.by); } if (x.move === "block") assert.equal(p[1 - x.by].cls, "wizard"); });
     assert.ok(r.length <= 14, String(r.length));
   }
+  { // classes stay close to even overall (a knight's comeback carried from fight to fight included), with a small edge one way round
+    const CLS = ["knight", "wizard", "bard", "ranger"], rate = {};
+    for (const x of CLS) for (const y of CLS) if (x !== y) {
+      const A = { level: 20, cls: x }, B = { level: 20, cls: y }; let w = 0;
+      for (let n = 0; n < 4000; n++) { const f = battle.rollFight({ ...A }, { ...B }); const lo = f.winner ? A : B; delete A.vow; delete B.vow; if (lo.cls === "knight") lo.vow = true; if (!f.winner) w++; }
+      rate[x + ">" + y] = w / 4000;
+    }
+    for (const x of CLS) { const o = CLS.filter((y) => y !== x).reduce((t, y) => t + rate[x + ">" + y], 0) / 3; assert.ok(o > 0.47 && o < 0.54, `${x} ${o}`); }
+    assert.ok(rate["knight>ranger"] > 0.52 && rate["ranger>wizard"] > 0.52 && rate["wizard>bard"] > 0.52 && rate["bard>knight"] > 0.5);
+  }
   let low = 0; for (let n = 0; n < 2000; n++) if (battle.rollFight({ level: 1, cls: "" }, { level: 100, cls: "bard" }).winner === 0) low++;
   assert.ok(low > 400 && low < 800, String(low)); // the underdog still wins about a quarter of the time
 });
