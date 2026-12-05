@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.35.14"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.36.1"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -1408,6 +1408,7 @@ function doneShopping() {
   const got = toGet.filter((i) => i.done), left = toGet.filter((i) => !i.done);
   const cost = got.reduce((t, i) => t + (i.cost || 0), 0);
   if (got.length) send({ op: "trip", week, keys: got.map((i) => i.key) });
+  if (got.length >= 3 && typeof FIHPet !== "undefined") FIHPet.xp("shop"); // a real shop, not one thing ticked
   const restocked = got.filter((i) => i.cupboard && i.k).map((i) => i.k); // bought spices and cupboard bits go back to "Got it"
   if (restocked.length) send({ op: "pantry", keys: restocked, status: "ok" });
   const saved = got.length ? `${got.length} thing${got.length === 1 ? "" : "s"} (≈ ${money(cost)}) moved to Bought this week` : "";

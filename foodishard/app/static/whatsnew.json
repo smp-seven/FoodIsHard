@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.36.1",
+   "notes": [
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.35.14",
    "notes": [
     "Updates to a small extra."

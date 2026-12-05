@@ -232,7 +232,7 @@ async function potOpen() {
 }
 async function potDrop(k) {
   if (app.mode === "preview") { toast("Just a preview: nothing goes in the pot"); return; }
-  try { app.pot = await potCall("api/pot", { k }); potFetchedAt = Date.now(); potUpdateEntry(); potSay = `In goes ${potName(k)}. Plop.`; drawPot(); const s = $(".pot-svg"); if (s) s.classList.add("plop"); }
+  try { app.pot = await potCall("api/pot", { k }); potFetchedAt = Date.now(); potUpdateEntry(); potSay = `In goes ${potName(k)}. Plop.`; drawPot(); if (petCan("xp")) FIHPet.xp("pot"); const s = $(".pot-svg"); if (s) s.classList.add("plop"); }
   catch (e) { toast(e.message); }
 }
 function potSuggestions() {
