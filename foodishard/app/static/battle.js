@@ -68,8 +68,8 @@
     heartOff: [".E.E.", "EEEEE", "EEEEE", ".EEE.", "..E.."],
     whoosh: ["W.W.W", ".....", "W.W.W"],
     cloud: ["...WWW....", ".WWWWWWW..", "WWWWWWWWWW", ".WWWWWWWW."],
-    spk: ["....K.....K.", "...KK..K..K.", "KKKWK...K.K.", "KWWWK.K.K.K.", "KWWWK.K.K.K.", "KKKWK...K.K.", "...KK..K..K.", "....K.....K."],
-    spkOff: ["....K.......", "...KK.......", "KKKWK.K...K.", "KWWWK..K.K..", "KWWWK...K...", "KKKWK..K.K..", "...KK.K...K.", "....K......."],
+    spk: ["........K...", "....K....K..", "...KK.K...K.", "KKKWK..K..K.", "KWWWK..K..K.", "KWWWK..K..K.", "KKKWK..K..K.", "...KK.K...K.", "....K....K..", "........K..."],
+    spkOff: ["............", "....K.......", "...KK.......", "KKKWK.K...K.", "KWWWK..K.K..", "KWWWK...K...", "KKKWK..K.K..", "...KK.K...K.", "....K.......", "............"],
   };
   const OUTLINED = new Set(["note", "note2", "zz"]); // dark shapes get a white edge, so they show up at night too
   const art = (name, s = 4, cls = "") => {
