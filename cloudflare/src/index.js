@@ -407,6 +407,8 @@ export default {
       }
     }
 
+    // The admin sandbox's screen code is for the test version only: the live app gets an empty file (its tools are refused there too).
+    if (path === "/sandbox.js" && !env.STAGING) return withSecurityHeaders(new Response("/* test version only */\n", { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } }));
     // Static files (the app itself). Unknown paths fall back to the app shell.
     let asset = await env.ASSETS.fetch(request);
     if (asset.status === 404) asset = await env.ASSETS.fetch(new Request(new URL("/index.html", url), request));

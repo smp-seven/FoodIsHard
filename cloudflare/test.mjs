@@ -998,4 +998,19 @@ await test("test version: an admin's pretend opponent keeps its pet while the ad
   assert.equal((await call("/api/admin/battle-test", { e: live, email: "admin@example.com", body: { act: "clear" } })).status, 404);
 });
 
+await test("sandbox: on the live app the screen code isn't sent and every sandbox tool is refused, even for an admin", async () => {
+  const H = JSON.stringify({ h: { "admin@example.com": "Ann" } }), live = makeEnv({ HOUSEHOLDS: H }), st = makeEnv({ STAGING: "1", HOUSEHOLDS: H });
+  const file = async (e) => (await call("/sandbox.js", { e, email: "admin@example.com" })).body;
+  assert.equal(await file(live), "/* test version only */\n");
+  assert.notEqual(await file(st), "/* test version only */\n");
+  for (const [path, body] of [["/api/admin/pot-sandbox", { act: "emptyPot" }], ["/api/admin/pot-odds", { level: 20 }], ["/api/admin/pot-test", { on: true }], ["/api/admin/battle-test", { act: "clear" }]]) {
+    const st2 = (await call(path, { e: live, email: "admin@example.com", body })).status;
+    assert.ok(st2 === 403 || st2 === 404, `${path} gave ${st2}`);
+  }
+  // the pretend opponent isn't kept on the live app: a card for someone not in the household is dropped
+  await call("/api/battle", { e: live, email: "admin@example.com", body: { act: "card", pet: { kind: "potato", name: "Pip", level: 12, cls: "" } } });
+  const r = await call("/api/battle", { e: live, email: "admin@example.com", body: { act: "challenge", week: "2030-01-07", i: 2, kind: "cook", to: "Rival" } });
+  assert.equal(r.status, 409);
+});
+
 console.log(`\n${passed} tests passed`);
