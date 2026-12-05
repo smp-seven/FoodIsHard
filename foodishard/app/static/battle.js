@@ -2,7 +2,7 @@
 (() => {
   const KINDS = {
     choose: { q: "Who chooses dinner", icon: "👑", tag: (you, n) => (you ? "You choose" : `${n} chooses`) },
-    cook: { q: "Who makes or buys dinner", icon: "🍳", tag: (you, n) => (you ? "You're on dinner" : `${n}'s on dinner`) },
+    cook: { q: "Who makes/buys dinner", icon: "🍳", tag: (you, n) => (you ? "You're on dinner" : `${n}'s on dinner`) },
   };
   const SEEN = "fihBattleSeen", wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const me = () => app.user;
@@ -251,8 +251,8 @@
     q(".bt-skip")?.remove();
     const day = dayName(b), future = dateOf(b) >= today();
     const you = b.winner === me();
-    const line = b.encore ? `${who2} ${you ? "choose" : "chooses"} ${day}'s dinner and ${you ? "make or buy" : "makes or buys"} it.`
-      : b.kind === "choose" ? `${who2} ${you ? "choose" : "chooses"} ${day}'s dinner.` : `${who2} ${you ? "make or buy" : "makes or buys"} ${day}'s dinner.`;
+    const line = b.encore ? `${who2} ${you ? "choose" : "chooses"} ${day}'s dinner and ${you ? "make/buy" : "makes/buys"} it.`
+      : b.kind === "choose" ? `${who2} ${you ? "choose" : "chooses"} ${day}'s dinner.` : `${who2} ${you ? "make/buy" : "makes/buys"} ${day}'s dinner.`;
     const mine = cards()[me()] || {};
     const canRedo = future && b.winner !== me() && (b.from === me() || b.to === me()) && !b.redone && mine.cls === "wizard" && mine.redid !== thisWeek();
     const btns = [];
