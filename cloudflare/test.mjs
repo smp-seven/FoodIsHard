@@ -24,6 +24,7 @@ export async function load(url, ctx, next) {
 
 const worker = await import("./src/index.js");
 const logic = await import("./src/logic.js");
+const battle = await import("./src/battle.js");
 const { LIMITS } = await import("./src/directory.js");
 const { Household, Directory } = worker;
 
@@ -844,6 +845,69 @@ await test("a broken old HOUSEHOLDS setting is reported, not half-imported", asy
   const e = makeEnv({ HOUSEHOLDS: "{not json" });
   assert.equal((await call("/api/state", { email: "admin@example.com", e })).status, 500);
   assert.throws(() => logic.parseHouseholds({ a: { "x@y.z": "X" }, b: { "X@y.z": "X2" } }), /more than one household/);
+});
+
+await test("pet battles: cards, challenge, accept or decline, one per day and kind, result decided on the server", async () => {
+  const e = makeEnv({ HOUSEHOLDS: JSON.stringify({ h: { "alex@example.com": "Alex", "sam@example.com": "Sam" }, o: { "zed@example.com": "Zed" } }) });
+  const c = (email, body) => call("/api/battle", { e, email, body });
+  const week = "2030-01-07";
+  assert.equal((await c("alex@example.com", { act: "challenge", week, i: 2, kind: "choose", to: "Sam" })).status, 409); // no pet yet
+  assert.equal((await c("alex@example.com", { act: "card", pet: { kind: "potato", name: "Pip", level: 12, cls: "wizard" } })).status, 200);
+  assert.equal((await c("alex@example.com", { act: "card", pet: { kind: "dragonfruit", name: "X", level: 1 } })).status, 409);
+  assert.equal((await c("alex@example.com", { act: "challenge", week, i: 2, kind: "choose", to: "Sam" })).status, 409); // Sam has no pet
+  await c("sam@example.com", { act: "card", pet: { kind: "pear", name: "Nana<b>", level: 999, cls: "" } });
+  await c("zed@example.com", { act: "card", pet: { kind: "apple", name: "Zz", level: 3 } });
+  assert.equal((await c("alex@example.com", { act: "challenge", week, i: 2, kind: "choose", to: "Zed" })).status, 409); // not in the household
+  assert.equal((await c("alex@example.com", { act: "challenge", week: "2020-01-06", i: 2, kind: "choose", to: "Sam" })).status, 409); // a day gone by
+  let r = await c("alex@example.com", { act: "challenge", week, i: 2, kind: "choose", to: "Sam" });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.state.pets.Sam.name, "Nanab"); assert.equal(r.body.state.pets.Sam.level, 100); assert.ok(!r.body.state.pets.Zed);
+  const id = r.body.state.battles[0].id;
+  assert.equal((await c("alex@example.com", { act: "challenge", week, i: 2, kind: "choose", to: "Sam" })).status, 409); // already one
+  assert.equal((await c("alex@example.com", { act: "answer", id, accept: true })).status, 409); // only Sam can answer
+  r = await c("sam@example.com", { act: "answer", id, accept: true });
+  const b = r.body.state.battles.find((x) => x.id === id);
+  assert.equal(b.status, "done"); assert.ok(["Alex", "Sam"].includes(b.winner));
+  const last = b.rounds[b.rounds.length - 1], winIdx = b.winner === "Alex" ? 0 : 1;
+  assert.equal(last.by, winIdx); assert.equal(b.rounds.filter((x) => x.move !== "miss" && x.by === winIdx).length, 3);
+  assert.ok(b.rounds.filter((x) => x.move !== "miss" && x.by !== winIdx).length < 3);
+  assert.equal((await c("sam@example.com", { act: "answer", id, accept: true })).status, 409); // settled
+  assert.equal((await c("alex@example.com", { act: "challenge", week, i: 2, kind: "choose", to: "Sam" })).status, 409); // settled for that day
+  r = await c("alex@example.com", { act: "challenge", week, i: 2, kind: "cook", to: "Sam" });
+  const id2 = r.body.state.battles.find((x) => x.kind === "cook").id;
+  r = await c("sam@example.com", { act: "answer", id: id2, accept: false });
+  assert.equal(r.body.state.battles.find((x) => x.id === id2).status, "declined");
+  assert.equal((await c("alex@example.com", { act: "challenge", week, i: 2, kind: "cook", to: "Sam" })).status, 200); // a declined one can be asked again
+  const st = (await call("/api/state", { e, email: "alex@example.com" })).body.state;
+  assert.equal(st.battles.length, 3);
+  // abilities: Alex's wizard can redo a lost fight once a week; a ranger ambushes without an answer, once a week; a knight who loses comes back stronger
+  const lostBy = (name) => st.battles.find((x) => x.status === "done" && x.winner !== name);
+  if (lostBy("Alex")) {
+    const red = await c("alex@example.com", { act: "redo", id: lostBy("Alex").id });
+    assert.equal(red.status, 200); const rb = red.body.state.battles.find((x) => x.id === lostBy("Alex").id);
+    assert.equal(rb.redone, "Alex"); assert.ok(rb.first);
+  }
+  assert.equal((await c("sam@example.com", { act: "redo", id: st.battles[0].id })).status, 409); // Sam's no wizard
+  assert.equal((await c("alex@example.com", { act: "challenge", week, i: 4, kind: "cook", to: "Sam", ambush: true })).status, 409); // Alex's no ranger
+  await c("sam@example.com", { act: "card", pet: { kind: "pear", name: "Nana", level: 20, cls: "ranger" } });
+  r = await c("sam@example.com", { act: "challenge", week, i: 5, kind: "cook", to: "Alex", ambush: true });
+  assert.equal(r.status, 200); assert.equal(r.body.state.battles.find((x) => x.i === 5).status, "done");
+  assert.equal((await c("sam@example.com", { act: "challenge", week, i: 6, kind: "cook", to: "Alex", ambush: true })).status, 409); // once a week
+  const cards = { A: { kind: "potato", name: "A", level: 5, cls: "knight" }, B: { kind: "pear", name: "B", level: 5, cls: "" } };
+  for (let n = 0; n < 20; n++) {
+    const s2 = { pets: structuredClone(cards), battles: [] };
+    battle.battleAct(s2, "challenge", { week, i: 1, kind: "cook", to: "B" }, "A", "2029-12-31", ["A", "B"]);
+    battle.battleAct(s2, "answer", { id: s2.battles[0].id, accept: true }, "B", "2029-12-31", ["A", "B"]);
+    assert.equal(!!s2.pets.A.vow, s2.battles[0].winner === "B"); // swore to do better only after losing
+  }
+  // the fight itself: always three winning hits with the last one winning, whatever the luck
+  for (let n = 0; n < 200; n++) {
+    const f = battle.rollFight({ level: 1, cls: "" }, { level: 100, cls: "bard" });
+    assert.equal(f.rounds[f.rounds.length - 1].by, f.winner);
+    assert.equal(f.rounds.filter((x) => x.move !== "miss" && x.by === f.winner).length, 3);
+  }
+  let low = 0; for (let n = 0; n < 2000; n++) if (battle.rollFight({ level: 1, cls: "" }, { level: 100, cls: "bard" }).winner === 0) low++;
+  assert.ok(low > 400 && low < 800, String(low)); // the underdog still wins about a quarter of the time
 });
 
 console.log(`\n${passed} tests passed`);
