@@ -883,6 +883,24 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
     battle.battleAct(s5, "assign", { id: bt.id, name: "Gran" }, win, "2029-12-31", ["A", "B"]); assert.equal(bt.cook, "Gran");
     battle.battleAct(s5, "assign", { id: bt.id, name: lose }, win, "2029-12-31", ["A", "B"]); assert.equal(bt.cook, lose);
   }
+  { // a wizard who turns back time and wins clears the dinner the first winner picked; losing the redo leaves it
+    const run = (rand) => {
+      const s = { pets: { A: { kind: "potato", name: "A", level: 12, cls: "ranger" }, W: { kind: "pear", name: "W", level: 12, cls: "wizard" } }, battles: [],
+        plans: { [week]: { days: [null, null, null, { recipe: "saag-paneer", status: "cook", locked: false }, null, null, null] } } };
+      battle.battleAct(s, "challenge", { week, i: 3, kind: "choose", to: "W", ambush: true }, "A", "2029-12-31", ["A", "W"]);
+      const bt = s.battles[0]; if (bt.winner !== "A") return null; // only the case where the ranger won first
+      battle.battleAct(s, "redo", { id: bt.id }, "W", "2029-12-31", ["A", "W"], rand);
+      return { s, bt };
+    };
+    let cleared = 0, kept = 0;
+    for (let n = 0; n < 200 && !(cleared && kept); n++) {
+      const r = run(Math.random); if (!r) continue;
+      const day = r.s.plans[week].days[3];
+      if (r.bt.winner === "W") { assert.equal(day.recipe, null); assert.equal(day.status, "cook"); cleared++; }
+      else { assert.equal(day.recipe, "saag-paneer"); kept++; }
+    }
+    assert.ok(cleared && kept, `cleared ${cleared}, kept ${kept}`);
+  }
   r = await c("alex@example.com", { act: "challenge", week, i: 2, kind: "cook", to: "Sam" });
   const id2 = r.body.state.battles.find((x) => x.kind === "cook").id;
   r = await c("sam@example.com", { act: "answer", id: id2, accept: false });

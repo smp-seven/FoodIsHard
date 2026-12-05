@@ -128,12 +128,13 @@ export function battleAct(state, act, body, user, today, members, rand = Math.ra
     if (b.status !== "done" || b.encoreOf || b.winner === user || (b.from !== user && b.to !== user) || b.redone) throw new Error("That can't be redone");
     if (!mine || mine.cls !== "wizard" || mine.redid === weekOf(today) || dayDate(b.week, b.i) < today) throw new Error("Not this week");
     mine.redid = weekOf(today);
-    const first = { winner: b.winner, rounds: b.rounds };
+    const first = { winner: b.winner, rounds: b.rounds }, chose = b.kind === "choose" || !!b.encore; // did the first winner get to pick the dinner?
     const was = list.find((x) => x.encoreOf === b.id); if (was) list.splice(list.indexOf(was), 1); // a redo undoes an encore too
     delete b.cook; list.forEach((x) => { if (x.encoreOf === b.id) delete x.cook; });
     if (b.encore) { const bd = cards[b.winner]; if (bd && bd.encored === today) delete bd.encored; delete b.encore; } // and gives the bard it back
     fightOver(b, cards, rand, now, list, today, b.from === user ? 0 : 1);
     if (b.status === "done") { b.redone = user; b.first = first; }
+    if (b.winner === user && chose) openDay(state, b.week, b.i); // the wizard won it back: whatever was picked for that day goes, and the wizard chooses
   } else if (act === "assign") { // whoever won "who makes/buys dinner" says who's on it: themselves or anyone in the household
     const b = find(), name = String(body.name || "");
     const people = [...members, ...((state.settings && state.settings.people) || []).map((p) => p && p.name).filter(Boolean)];
@@ -191,6 +192,13 @@ export function battleTest(state, act, body, user, today, members) {
     return;
   }
   throw new Error("Unknown");
+}
+
+/** Put a day back to empty (no recipe, not a night off), as if nothing had been picked. */
+function openDay(state, week, i) {
+  const p = state.plans && state.plans[week];
+  if (!p || !Array.isArray(p.days) || !p.days[i]) return;
+  p.days[i] = { recipe: null, status: "cook", locked: false };
 }
 
 /** Someone left or was removed: their card goes (their past results stay, under their name). */
