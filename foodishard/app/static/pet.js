@@ -1,6 +1,6 @@
 // A small extra. Everything for it lives in this one file.
 // To take it out: delete this file, its <script> line in index.html and "pet.js" in sw.js.
-globalThis.FIH_PET_BUILD = "0.36.0"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
+globalThis.FIH_PET_BUILD = "0.36.1"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
 (() => {
   const KEY = "fihPet", HOUR = 3600000;
   const load = () => {
@@ -614,12 +614,13 @@ globalThis.FIH_PET_BUILD = "0.36.0"; // this file's version: must match the app'
       host = document.querySelector("#petMini");
       if (!host) { setMini(true, { peek: true }); host = document.querySelector("#petMini"); peek = true; } if (!host) return;
       host.querySelectorAll(".pet-xpbar").forEach((e) => e.remove()); host.insertAdjacentHTML("afterbegin", bar);
+      host.classList.add("xp"); // above any sheet that's open (finishing a recipe opens one straight away), just while the bar shows
     }
     const el = host.querySelector(".pet-xpbar"), b = el.querySelector("b"); void b.offsetWidth;
     b.style.width = g.up ? "100%" : pc(g.after);
     if (g.up) setTimeout(() => { b.style.transition = "none"; b.style.width = "0%"; void b.offsetWidth; b.style.transition = ""; b.style.width = pc(g.after); }, 700);
     clearTimeout(peekT);
-    peekT = setTimeout(() => { el.remove(); const m = document.querySelector("#petMini"); if (peek && m && !(load() || {}).mini) m.remove(); }, g.up ? 3200 : 2400);
+    peekT = setTimeout(() => { el.remove(); const m = document.querySelector("#petMini"); if (m) m.classList.remove("xp"); if (peek && m && !(load() || {}).mini) m.remove(); }, g.up ? 3200 : 2400);
   }
   function setMini(on, { news = false, onTap = null, peek = false } = {}) {
     const p = load(); if (p && !news && !peek) { p.mini = on; save(p); } // a "back home" notice (or a peek for experience) doesn't change where you keep it
@@ -675,6 +676,7 @@ globalThis.FIH_PET_BUILD = "0.36.0"; // this file's version: must match the app'
       .pet-xpbar b{display:block;height:100%;background:#8fa2ff;transition:width .6s ease-out}
       .pet-xpbar em{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);font:700 10px/1 var(--pixel-font,monospace);font-style:normal;color:#fff;background:#6a7fd8;padding:2px 3px;white-space:nowrap;border-radius:2px}
       .pet-xp em{font-style:normal;font-size:11px;color:var(--muted,#888);min-width:52px;text-align:right}
+      #petMini.xp{z-index:45}
       #petMini{position:fixed;right:11px;bottom:calc(var(--nav-h,70px) + 14px + env(safe-area-inset-bottom));z-index:15;background:none;border:0;padding:4px;cursor:pointer;animation:petBob 2.4s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
       @media (prefers-reduced-motion:reduce){.pet-spud,.pet-zzz,#petBox,#petBox .pet-card{animation:none!important}}</style>`);
   }
