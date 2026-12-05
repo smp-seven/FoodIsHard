@@ -42,7 +42,7 @@
     const s = seen();
     const ask = list().find((b) => b.status === "open" && b.to === me() && dateOf(b) >= today());
     if (ask) return FIHPet.notify(() => openAnswer(ask.id));
-    const done = list().find((b) => (b.from === me() || b.to === me()) && ["done", "declined"].includes(b.status) && !s.includes(seenKey(b)) && dateOf(b) >= addDaysIso(-2));
+    const done = list().find((b) => !b.encoreOf && (b.from === me() || b.to === me()) && ["done", "declined"].includes(b.status) && !s.includes(seenKey(b)) && dateOf(b) >= addDaysIso(-2));
     if (done) FIHPet.notify(() => done.status === "declined" ? openDeclined(done.id) : watch(done.id));
   }
   const addDaysIso = (n) => iso(addDays(new Date(), n));
@@ -90,8 +90,9 @@
       <p class="bt-say" data-say aria-live="polite">&nbsp;</p><div data-end></div>
       <button class="pet-link bt-skip" data-act="battleSkip">Skip</button>`;
   }
-  async function watch(id, { fresh = false } = {}) {
-    const b = list().find((x) => x.id === id); if (!b || b.status !== "done") return;
+  async function watch(id) {
+    let b = list().find((x) => x.id === id); if (b && b.encoreOf) b = list().find((x) => x.id === b.encoreOf); // an encore replays the fight it came from
+    if (!b || b.status !== "done" || !b.rounds) return;
     closeMenus && closeMenus();
     markSeen(b);
     const run = ++playing;
@@ -201,7 +202,16 @@
       }
       await wait(380);
     }
-    if (live()) finish(b, b.winner === b.from ? 0 : 1, false);
+    if (!live()) return;
+    if (b.encore) { // the bard takes a bow and plays again
+      const w = b.winner === b.from ? 0 : 1;
+      say(`Encore! ${b.pets[w].name} plays another!`);
+      const notes = [0, 1, 2, 3, 4].map((k) => wait(k * 120).then(() => { const n = fx(art(k % 2 ? "note2" : "note", 4), w, { x: (k - 2) * 14, y: -30 });
+        return anim(n, [{ transform: "translate(-50%,-50%)", opacity: 1 }, { transform: `translate(calc(-50% + ${(k - 2) * 10}px), -140%)`, opacity: 0 }], 900).then(() => n.remove()); }));
+      await Promise.all([anim(petEl(w), [{ transform: "rotate(0)" }, { transform: "rotate(-10deg)" }, { transform: "rotate(10deg)" }, { transform: "rotate(-10deg)" }, { transform: "rotate(0)" }], 900), ...notes]);
+      if (!live()) return;
+    }
+    finish(b, b.winner === b.from ? 0 : 1, false);
   }
   function finish(b, w, fast) {
     const box = $("#sheetBody"); if (!box.querySelector("[data-arena]")) return;
@@ -218,11 +228,13 @@
     q("[data-say]").textContent = `${winner.name} wins!`;
     q(".bt-skip")?.remove();
     const day = dayName(b), future = dateOf(b) >= today();
-    const line = b.kind === "choose" ? `${who2} ${b.winner === me() ? "choose" : "chooses"} ${day}'s dinner.` : `${who2} ${b.winner === me() ? "make" : "makes"} ${day}'s dinner.`;
+    const you = b.winner === me();
+    const line = b.encore ? `${who2} ${you ? "choose and make" : "chooses and makes"} ${day}'s dinner.`
+      : b.kind === "choose" ? `${who2} ${you ? "choose" : "chooses"} ${day}'s dinner.` : `${who2} ${you ? "make" : "makes"} ${day}'s dinner.`;
     const mine = cards()[me()] || {};
     const canRedo = future && b.winner !== me() && (b.from === me() || b.to === me()) && !b.redone && mine.cls === "wizard" && mine.redid !== thisWeek();
     const btns = [];
-    if (b.kind === "choose" && b.winner === me() && future) btns.push(`<button class="btn primary" data-act="battleChoose" data-id="${b.id}">Choose the dinner</button>`, `<button class="btn" data-act="battleTakeaway" data-id="${b.id}">Takeaway</button>`);
+    if ((b.kind === "choose" || b.encore) && b.winner === me() && future) btns.push(`<button class="btn primary" data-act="battleChoose" data-id="${b.id}">Choose the dinner</button>`, `<button class="btn" data-act="battleTakeaway" data-id="${b.id}">Takeaway</button>`);
     if (canRedo) btns.push(`<button class="btn" data-act="battleRedo" data-id="${b.id}">✨ Turn back time</button>`);
     btns.push(`<button class="btn ${btns.length ? "ghost" : "primary"}" data-close>Done</button>`);
     q("[data-end]").innerHTML = `<p style="text-align:center;margin:0 0 12px"><b>${esc(line)}</b></p><div class="row wrap" style="gap:8px;justify-content:center">${btns.join("")}</div>`;
@@ -266,7 +278,7 @@
     const bs = list().filter((b) => b.week === week && b.i === i);
     if (!bs.length) return "";
     return `<div class="bt-tags">${bs.map((b) => {
-      if (b.status === "done") return `<button class="pill accent bt-tag" data-act="battleWatch" data-id="${b.id}">${KINDS[b.kind].icon} ${esc(who(b.winner))} ${b.winner === me() ? KINDS[b.kind].tag.replace(/s$/, "") : KINDS[b.kind].tag}</button>`;
+      if (b.status === "done") return `<button class="pill accent bt-tag" data-act="battleWatch" data-id="${b.encoreOf || b.id}">${KINDS[b.kind].icon} ${esc(who(b.winner))} ${b.winner === me() ? KINDS[b.kind].tag.replace(/s$/, "") : KINDS[b.kind].tag}</button>`;
       if (b.status !== "open" || dateOf(b) < today()) return "";
       if (b.to === me()) return `<button class="pill warn bt-tag" data-act="battleOpen" data-id="${b.id}">⚔️ Challenge from ${esc(b.from)}</button>`;
       if (b.from === me()) return `<button class="pill bt-tag" data-act="battleCancel" data-id="${b.id}">⚔️ Waiting for ${esc(b.to)}</button>`;

@@ -893,6 +893,16 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
   r = await c("sam@example.com", { act: "challenge", week, i: 5, kind: "cook", to: "Alex", ambush: true });
   assert.equal(r.status, 200); assert.equal(r.body.state.battles.find((x) => x.i === 5).status, "done");
   assert.equal((await c("sam@example.com", { act: "challenge", week, i: 6, kind: "cook", to: "Alex", ambush: true })).status, 409); // once a week
+  for (let n = 0; n < 20; n++) { // a bard's win settles both questions for the day
+    const s3 = { pets: { A: { kind: "potato", name: "A", level: 5, cls: "bard" }, B: { kind: "pear", name: "B", level: 5, cls: "" } }, battles: [] };
+    battle.battleAct(s3, "challenge", { week, i: 1, kind: "cook", to: "B" }, "A", "2029-12-31", ["A", "B"]);
+    battle.battleAct(s3, "challenge", { week, i: 1, kind: "choose", to: "A" }, "B", "2029-12-31", ["A", "B"]);
+    battle.battleAct(s3, "answer", { id: s3.battles[0].id, accept: true }, "B", "2029-12-31", ["A", "B"]);
+    const won = s3.battles[0].winner === "A", other = s3.battles.filter((x) => x.kind === "choose");
+    assert.equal(!!s3.battles[0].encore, won);
+    if (won) { assert.equal(other.find((x) => x.encoreOf).winner, "A"); assert.equal(other.find((x) => !x.encoreOf).status, "off"); }
+    else assert.equal(other.length, 1);
+  }
   const cards = { A: { kind: "potato", name: "A", level: 5, cls: "knight" }, B: { kind: "pear", name: "B", level: 5, cls: "" } };
   for (let n = 0; n < 20; n++) {
     const s2 = { pets: structuredClone(cards), battles: [] };

@@ -45,7 +45,7 @@ export function rollFight(a, b, rand = Math.random) {
 function weekOf(today) { const d = new Date(today + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); }
 
 /** Two pets fight over a challenge: the result goes on it, and a knight who loses swears to do better. */
-function fightOver(b, cards, rand, now) {
+function fightOver(b, cards, rand, now, list = []) {
   const a = cards[b.from], c = cards[b.to];
   if (!a || !c) { b.status = "off"; b.at = now; return; }
   const pets = [a, c].map((x) => ({ kind: x.kind, name: x.name, level: x.level, cls: x.cls, ...(x.vow ? { vow: true } : {}) }));
@@ -54,6 +54,16 @@ function fightOver(b, cards, rand, now) {
   const loser = fight.winner ? a : c;
   if (loser.cls === "knight") loser.vow = true;
   Object.assign(b, { status: "done", at: now, pets, rounds: fight.rounds, winner: fight.winner ? b.to : b.from });
+  // a bard's encore: a win settles the other question for that day too, unless it's already been fought
+  if ((fight.winner ? c : a).cls === "bard") {
+    const other = b.kind === "choose" ? "cook" : "choose";
+    const same = list.filter((x) => x !== b && x.week === b.week && x.i === b.i && x.kind === other);
+    if (!same.some((x) => x.status === "done")) {
+      same.filter((x) => x.status === "open").forEach((x) => { x.status = "off"; x.at = now; });
+      b.encore = true;
+      list.push({ id: `${b.id}e`, week: b.week, i: b.i, kind: other, from: b.from, to: b.to, status: "done", at: now, winner: b.winner, encoreOf: b.id });
+    }
+  }
 }
 
 /** One change to a household's challenges. state is the household's data; user is the sender's name;
@@ -80,21 +90,21 @@ export function battleAct(state, act, body, user, today, members, rand = Math.ra
     if (body.ambush) { // a ranger can jump out without asking, once a week
       if (mine.cls !== "ranger" || mine.ambushed === weekOf(today)) throw new Error("Not this week");
       mine.ambushed = weekOf(today); b.ambush = true;
-      fightOver(b, cards, rand, now);
-    }
-    list.push(b);
+      list.push(b); fightOver(b, cards, rand, now, list);
+    } else list.push(b);
   } else if (act === "answer") {
     const b = find();
     if (b.to !== user || b.status !== "open") throw new Error("That challenge has gone");
     if (!body.accept) { b.status = "declined"; b.at = now; }
-    else fightOver(b, cards, rand, now);
+    else fightOver(b, cards, rand, now, list);
   } else if (act === "redo") { // a wizard who lost can turn back time, once a week, before the day's gone
     const b = find(), mine = cards[user];
-    if (b.status !== "done" || b.winner === user || (b.from !== user && b.to !== user) || b.redone) throw new Error("That can't be redone");
+    if (b.status !== "done" || b.encoreOf || b.winner === user || (b.from !== user && b.to !== user) || b.redone) throw new Error("That can't be redone");
     if (!mine || mine.cls !== "wizard" || mine.redid === weekOf(today) || dayDate(b.week, b.i) < today) throw new Error("Not this week");
     mine.redid = weekOf(today);
     const first = { winner: b.winner, rounds: b.rounds };
-    fightOver(b, cards, rand, now);
+    const was = list.find((x) => x.encoreOf === b.id); if (was) list.splice(list.indexOf(was), 1); delete b.encore; // a redo undoes an encore too
+    fightOver(b, cards, rand, now, list);
     if (b.status === "done") { b.redone = user; b.first = first; }
   } else if (act === "cancel") {
     const b = find();
@@ -105,6 +115,38 @@ export function battleAct(state, act, body, user, today, members, rand = Math.ra
   const cut = new Date(today + "T12:00:00Z"); cut.setUTCDate(cut.getUTCDate() - KEEP_DAYS); const old = cut.toISOString().slice(0, 10);
   state.battles = list.filter((b) => dayDate(b.week, b.i) >= old).slice(-60);
   state.rev = (state.rev || 0) + 1;
+}
+
+/** The test version only: a pretend household member ("Rival") for an admin to battle on one phone. */
+export const RIVAL = "Rival";
+export function battleTest(state, act, body, user, today, members) {
+  const cards = state.pets || (state.pets = {}), all = [...members, RIVAL];
+  if (act === "rival") { cards[RIVAL] = { ...cleanCard(body.pet), at: Math.floor(Date.now() / 1000) }; state.rev = (state.rev || 0) + 1; return; }
+  if (act === "clear") {
+    state.battles = [];
+    for (const n of [user, RIVAL]) if (cards[n]) { delete cards[n].vow; delete cards[n].ambushed; delete cards[n].redid; }
+    state.rev = (state.rev || 0) + 1; return;
+  }
+  if (!cards[RIVAL]) throw new Error("Set up the rival first");
+  if (act === "challenge") { // the rival challenges (or ambushes) you on the first day it can
+    const kind = BATTLE_KINDS.includes(body.kind) ? body.kind : "choose", list = state.battles || [];
+    if (body.ambush) { cards[RIVAL].cls = "ranger"; delete cards[RIVAL].ambushed; }
+    for (let n = 0; n < 14; n++) {
+      const d = new Date(today + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
+      const i = ((d.getUTCDay() + 6) % 7 - (+(state.settings && state.settings.weekStartDay) || 0) + 7) % 7; // the household's own week
+      const w = new Date(d); w.setUTCDate(w.getUTCDate() - i); const week = w.toISOString().slice(0, 10);
+      if (list.some((b) => b.week === week && b.i === i && b.kind === kind && ["open", "done"].includes(b.status))) continue;
+      return battleAct(state, "challenge", { week, i, kind, to: user, ambush: !!body.ambush }, RIVAL, today, all);
+    }
+    throw new Error("No free days in the next two weeks");
+  }
+  if (act === "answer") { // the rival answers everything you've sent it
+    const open = (state.battles || []).filter((b) => b.to === RIVAL && b.status === "open");
+    if (!open.length) throw new Error("Nothing waiting for the rival");
+    for (const b of open) battleAct(state, "answer", { id: b.id, accept: !!body.accept }, RIVAL, today, all);
+    return;
+  }
+  throw new Error("Unknown");
 }
 
 /** Someone left or was removed: their card goes (their past results stay, under their name). */
