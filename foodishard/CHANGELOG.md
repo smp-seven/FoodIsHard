@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.35.4
+- Test version: fix for an admin tool losing its settings.
+
 ## 0.35.3
 - Updates to a small extra.
 - Test version: admin tools tidied.

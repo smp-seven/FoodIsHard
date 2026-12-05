@@ -28,7 +28,7 @@ import {
 /** The phone says what level its pet is: believed, up to here (no faking your way to level 9999). */
 const LEVEL_MAX = 100;
 import { Directory, POT_MOMENTS, SEEDS } from "./directory.js";
-import { battleAct, battleForget, battleTest } from "./battle.js";
+import { battleAct, battleForget, battleTest, rivalOf } from "./battle.js";
 
 export { Directory };
 
@@ -466,7 +466,7 @@ export class Household extends DurableObject {
   }
   async battle(act, body, user, members, today, testing = false) {
     const state = await this.load();
-    if (testing && state.testRival) members = [...members, state.testRival]; // the test version's pretend opponent stays
+    if (testing) members = [...members, rivalOf(state)]; // the test version's pretend opponent stays
     const before = structuredClone(state);
     try { battleAct(state, act, body, user, today, members); await this.save(); }
     catch (err) { this.state = before; throw err; }

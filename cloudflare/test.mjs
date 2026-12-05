@@ -926,4 +926,26 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
   assert.ok(low > 400 && low < 800, String(low)); // the underdog still wins about a quarter of the time
 });
 
+await test("test version: an admin's pretend opponent keeps its pet while the admin's phone checks in, and can be challenged", async () => {
+  const e = makeEnv({ STAGING: "1", HOUSEHOLDS: JSON.stringify({ h: { "admin@example.com": "Ann" } }) });
+  const c = (path, body) => call(path, { e, email: "admin@example.com", body });
+  const week = "2030-01-07";
+  // an opponent set up before it had a name of its own (older test data) still counts
+  await c("/api/battle", { act: "card", pet: { kind: "potato", name: "Pip", level: 12, cls: "ranger" } });
+  let r = await c("/api/admin/battle-test", { act: "rival", name: "Rival", pet: { kind: "pear", name: "x", level: 9, cls: "" } });
+  assert.equal(r.status, 200);
+  for (let n = 0; n < 3; n++) r = await c("/api/battle", { act: "card", pet: { kind: "potato", name: "Pip", level: 13 + n, cls: "ranger" } });
+  assert.ok(r.body.state.pets.Rival, "kept");
+  r = await c("/api/battle", { act: "challenge", week, i: 2, kind: "cook", to: "Rival", ambush: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.state.battles[0].status, "done");
+  r = await c("/api/admin/battle-test", { act: "rival", name: "Bob", pet: { kind: "carrot", name: "x", level: 9, cls: "bard" } });
+  assert.ok(r.body.state.pets.Bob && !r.body.state.pets.Rival);
+  r = await c("/api/battle", { act: "card", pet: { kind: "potato", name: "Pip", level: 20, cls: "ranger" } });
+  assert.ok(r.body.state.pets.Bob, "a named one is kept too");
+  assert.equal((await c("/api/admin/battle-test", { act: "rival", name: "Ann", pet: { kind: "carrot", name: "x", level: 9 } })).status, 409); // a real member
+  // and never on the live version
+  const live = makeEnv({ HOUSEHOLDS: JSON.stringify({ h: { "admin@example.com": "Ann" } }) });
+  assert.equal((await call("/api/admin/battle-test", { e: live, email: "admin@example.com", body: { act: "clear" } })).status, 404);
+});
+
 console.log(`\n${passed} tests passed`);
