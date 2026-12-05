@@ -310,6 +310,7 @@
     const q = (s) => box.querySelector(s), l = 1 - w;
     const set = (n, mood) => { const f = q(`[data-side="${n}"] .bt-flip`); if (f) f.innerHTML = sprite(b.pets[n], mood); };
     set(w, "happy"); set(l, "sad");
+    const xp = (b.from === me() || b.to === me()) && globalThis.FIHPet && typeof FIHPet.xp === "function" ? FIHPet.xp("battle") : null; // taking part: once a week, win or lose
     const wp = q(`[data-side="${w}"] [data-pet]`); if (wp) { wp.classList.add("bt-win"); }
     q(`[data-side="${l}"] [data-pet]`)?.classList.add("bt-lose");
     if (!fast) for (let k = 0; k < 10; k++) { // a little confetti
@@ -333,7 +334,7 @@
     btns.push(`<button class="btn ${btns.length ? "ghost" : "primary"}" data-close>Done</button>`);
     const people = [...new Set([me(), ...household().adults.map((p) => p.name).filter(Boolean)])];
     const pick = cookRec && you && future ? `<p class="small muted" style="text-align:center;margin:0 0 6px">Who's on dinner?</p><div class="chips wrap" style="justify-content:center;margin-bottom:12px">${people.map((n) => `<button class="chip ${cookRec.cook === n ? "on" : ""}" data-act="battleAssign" data-id="${cookRec.id}" data-n="${esc(n)}">${n === me() ? "Me" : esc(n)}</button>`).join("")}</div>` : "";
-    q("[data-end]").innerHTML = `<p style="text-align:center;margin:0 0 12px"><b>${esc(line)}</b></p>${pick}<div class="row wrap" style="gap:8px;justify-content:center">${btns.join("")}</div>`;
+    q("[data-end]").innerHTML = `<p style="text-align:center;margin:0 0 12px"><b>${esc(line)}</b></p>${xp ? `<p class="small muted" style="text-align:center;margin:-6px 0 12px">${esc(xp.name)} got ${xp.amount} XP for the fight${xp.up ? `. Level up! Now level ${xp.level}` : ""}.</p>` : ""}${pick}<div class="row wrap" style="gap:8px;justify-content:center">${btns.join("")}</div>`;
   }
 
   // ---- sheets ----

@@ -108,6 +108,7 @@ async function plotDo(act, seed) {
     app.pot = await potCall("api/pot/plot", { act, seed }); plotPicking = false; tinPick = null; potUpdateEntry();
     potSay = act === "plant" ? "Planted." : act === "water" ? "Watered. It'll grow a bit by tomorrow." : "";
     drawPot();
+    if ((act === "plant" || act === "water") && petCan("xp")) FIHPet.xp(act);
   } catch (e) { toast(e.message); drawPot(); }
 }
 /** Pull it up: a tug or two, then out it pops, dirt flying. Nothing's sent yet: that's when it lands in the pot. */
@@ -142,6 +143,7 @@ async function plotDrop() {
     const word = sp.word && app.pot.adj === sp.word, fx = sp.effect && app.pot.effect === sp.effect;
     potSay = fx ? `${EFFECT_SAY[sp.effect] || "Something's happened to the pot!"} Everyone will see it until Monday.` : word ? `The soup's now "${soupName(app.pot)}"!` : `In ${held.key.startsWith("crop:") ? "goes" : "go"} ${potName(held.key)}, fresh from your plot. Plop.`;
     drawPot(); if (panel) panel.scrollTop = 0;
+    if (petCan("xp")) FIHPet.xp("harvest");
     const svg = $(".pot-svg"), scene = $(".pot-scene") || $(".pot-stage");
     if (svg) svg.classList.add("plop");
     if (scene && !calm()) {

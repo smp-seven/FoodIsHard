@@ -1,6 +1,6 @@
 // A small extra. Everything for it lives in this one file.
 // To take it out: delete this file, its <script> line in index.html and "pet.js" in sw.js.
-globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
+globalThis.FIH_PET_BUILD = "0.36.0"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
 (() => {
   const KEY = "fihPet", HOUR = 3600000;
   const load = () => {
@@ -319,7 +319,7 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
       if (typeof app === "undefined" || !app.staging) return; // test version only
       const p = load(); if (!p || p.stage !== "pet") return; tick(p); const now = Date.now();
       // one state at a time: start from a healthy, wide-awake young pet (for ten minutes, so testing at night isn't all naps), then add the one asked for
-      if (what === "level10") { p.n = { ...(p.n || {}), meals: 9 }; delete p.cls; return save(p); } // ready to choose a class
+      if (what === "level10") { p.xp = xpFor(10); delete p.cls; return save(p); } // ready to choose a class
       const set = { sleepy: { napUntil: now + 10 * 60000 }, hungry: { food: 15 }, stuffed: { food: 100, stuffedAt: now }, mucky: { clean: 20 }, old: { born: now - 16 * 24 * HOUR }, reset: {} }[what];
       if (set) save(Object.assign(p, { food: 80, fun: 80, clean: 90, stuffedAt: 0, born: now, napUntil: 0, wakeUntil: now + 10 * 60000 }, set));
     },
@@ -360,7 +360,7 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
       const p = load() || {}; tick(p);
       const kind = VEG[o.kind] ? o.kind : p.kind || "potato";
       Object.assign(p, { stage: "pet", kind, name: VEG[kind].name, at: now, food: p.stage === "pet" ? p.food : 80, fun: p.stage === "pet" ? p.fun : 80, clean: p.stage === "pet" ? p.clean : 90,
-        born: now - Math.max(0, +o.days || 0) * 24 * HOUR, n: { ...(p.n || {}), meals: Math.max(0, (+o.level || 1) - 1) }, cookDay: "", wakeUntil: now + 10 * 60000, napUntil: 0 });
+        born: now - Math.max(0, +o.days || 0) * 24 * HOUR, xp: xpFor(Math.max(1, Math.min(LEVEL_TOP, +o.level || 1))), xpDay: "", cookDay: "", wakeUntil: now + 10 * 60000, napUntil: 0 });
       if (CLASSES[o.cls]) p.cls = o.cls; else delete p.cls;
       save(p); const m = document.querySelector("#petMini"); if (m) setMini(true);
     },
@@ -370,18 +370,45 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
       const day = new Date().toDateString(); if (p.cookDay === day) return; // one level a day, whoever cooked
       if (p.away) { if (!p.missed || p.missed.day !== day) { p.missed = { day, recipe: recipe || "" }; save(p); } return; } // out on a quest: the level waits until it's home
       p.cookDay = day; count(p, "meals");
-      const what = recipe ? ` ${recipe.toLowerCase()}` : "";
-      p.news = byHousehold ? `${p.name} smelled${what || " dinner"} cooking at home. Level up! Now level ${level(p)}.` : `${p.name} watched you cook${what}. Level up! Now level ${level(p)}.`;
-      save(p); const m = document.querySelector("#petMini"); if (m) { m.classList.remove("hop"); void m.offsetWidth; m.classList.add("hop"); }
+      const what = recipe ? ` ${recipe.toLowerCase()}` : "", g = gain(p, "cook");
+      if (g && g.up) p.news = byHousehold ? `${p.name} smelled${what || " dinner"} cooking at home. Level up! Now level ${g.after.level}.` : `${p.name} watched you cook${what}. Level up! Now level ${g.after.level}.`;
+      save(p); showXp(g);
     },
-    feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); p.food = clamp(p.food + (p.cls === "ranger" ? n / 2 : n)); /* a ranger nibbles */ count(p, "snacks"); save(p); return p.food; }, // a handful from the pot
+    /** Something done in the app (the pot, the plot, the shopping, a quest): a little experience, once a day for each. */
+    xp: (what) => { const p = load(); if (!p || p.stage !== "pet") return null; tick(p); const g = gain(p, what); if (!g) return null; if (g.up) p.news = `${p.name} grew. Level up! Now level ${g.after.level}.`; save(p); showXp(g); return { amount: g.amount, up: g.up, level: g.after.level, name: p.name }; },
+    feed: (n) => { const p = load(); if (!p || p.stage !== "pet") return 0; tick(p); const was = p.food; p.food = clamp(p.food + (p.cls === "ranger" ? n / 2 : n)); /* a ranger nibbles */ count(p, "snacks"); const g = topUp(p, "food", p.food - was); save(p); showXp(g); return p.food; }, // a handful from the pot
     lose: (how) => { const p = load(); if (p && p.stage === "pet") { remember(p, how || "plain"); save({ stage: "egg", cracks: 0, mini: false, at: Date.now() }); } const m = document.querySelector("#petMini"); if (m) m.remove(); },
   };
 
   // ---- stats: what it's done, its level, and the pets that came before (all on this phone) ----
   const PAST_KEY = "fihPets";
   const count = (p, k) => { p.n = p.n || {}; p.n[k] = (p.n[k] || 0) + 1; };
-  const level = (p) => 1 + ((p.n && p.n.meals) || 0); // a level for every meal cooked while it was out (one a day)
+  // ---- experience: doing things in the app. Each kind of thing counts once a day, so adding and taking away can't farm it ----
+  const XP = { cook: 50, pot: 15, plant: 5, water: 5, harvest: 20, shop: 20, quest: 10, food: 10, fun: 10, clean: 10, battle: 40 };
+  const WEEKLY = new Set(["battle"]); // these count once a week, not once a day
+  const weekNow = () => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toDateString(); };
+  const LEVEL_TOP = 100; // the server believes up to here
+  const toNext = (L) => 100 + 5 * (L - 1); // each level takes a little longer than the last
+  const xpFor = (L) => { let t = 0; for (let l = 1; l < L; l++) t += toNext(l); return t; }; // all the experience it takes to reach level L
+  const xpOf = (p) => (typeof p.xp === "number" ? p.xp : xpFor(1 + ((p.n && p.n.meals) || 0))); // a pet from before: a level per meal, as it was
+  const progress = (p) => { let L = 1, x = xpOf(p); while (L < LEVEL_TOP && x >= toNext(L)) { x -= toNext(L); L++; } return { level: L, into: x, need: toNext(L) }; };
+  const level = (p) => progress(p).level;
+  /** Today's tally on this phone: what's counted already, and how much each bar's been topped up. */
+  const today = (p) => { const d = new Date().toDateString(); if (p.xpDay !== d) { p.xpDay = d; p.xpGot = {}; p.topped = {}; } return p; };
+  /** Add experience for something done (once a day for each kind). Returns what changed, for the little bar, or null. */
+  function gain(p, what, amount) {
+    today(p);
+    if (amount == null) {
+      if (!XP[what]) return null;
+      if (WEEKLY.has(what)) { const w = weekNow(); if (p.xpWeek !== w) { p.xpWeek = w; p.xpWeekGot = {}; } if (p.xpWeekGot[what]) return null; p.xpWeekGot[what] = 1; }
+      else { if (p.xpGot[what]) return null; p.xpGot[what] = 1; }
+      amount = XP[what];
+    }
+    const before = progress(p); p.xp = xpOf(p) + amount; const after = progress(p);
+    return { before, after, amount, up: after.level > before.level };
+  }
+  /** A bar went up: once a bar's been topped up by a full 100 in a day (in as many goes as it takes), that's worth a little. */
+  function topUp(p, k, by) { if (!(by > 0)) return null; today(p); p.topped[k] = (p.topped[k] || 0) + by; return p.topped[k] >= 100 ? gain(p, k) : null; }
   const pastPets = () => { try { return JSON.parse(localStorage.getItem(PAST_KEY)) || []; } catch { return []; } };
   /** Keep a pet in the family history when it goes: into the pot (and how), replanted, or off to its nan's. */
   function remember(p, how) {
@@ -399,7 +426,8 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
   function catchUp(p) {
     const m = p.missed; if (!m) return; delete p.missed;
     if (p.cookDay === m.day) return;
-    p.cookDay = m.day; count(p, "meals"); p.news = `While ${p.name} was away, someone cooked${m.recipe ? ` ${m.recipe.toLowerCase()}` : " dinner"}. Level up! Now level ${level(p)}.`;
+    p.cookDay = m.day; count(p, "meals"); const g = gain(p, "cook", XP.cook);
+    p.news = `While ${p.name} was away, someone cooked${m.recipe ? ` ${m.recipe.toLowerCase()}` : " dinner"}.${g.up ? ` Level up! Now level ${g.after.level}.` : ""}`;
   }
   const titled = (p) => (p.cls && CLASSES[p.cls] ? `${p.name} the ${CLASSES[p.cls]}` : p.name);
   const WAYS = [["plain", "pushed"], ["sleepy", "tired"], ["hungry", "hungry"], ["stuffed", "stuffed"], ["old", "old"], ["mucky", "dirty"]];
@@ -418,13 +446,14 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
       <div class="pet-btns"><button class="btn sm" data-pet="back">Back</button></div></div>`;
   }
   const esc2 = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const xpBar = (p) => { const g = progress(p); return `<div class="pet-bar pet-xp"><span>XP</span><i><b style="width:${g.level >= LEVEL_TOP ? 100 : Math.round((g.into / g.need) * 100)}%;background:#6a7fd8"></b></i><em>${g.level >= LEVEL_TOP ? "Max" : `${g.into}/${g.need}`}</em></div>`; };
   const bar = (label, v) => `<div class="pet-bar"><span>${label}</span><i><b style="width:${Math.round(v)}%;background:${v > 55 ? "#5b9a6b" : v > 20 ? "#e0a93b" : "#d4573b"}"></b></i></div>`;
   const ageText = (p) => { const d = Math.floor((Date.now() - p.born) / (24 * HOUR)); return d < 1 ? "Brand new" : `${d} day${d === 1 ? "" : "s"} old`; };
   function tonight() {
     try { const days = planFor(app.weekStart), i = (new Date().getDay() + 6) % 7, r = days[i] && app.byId[days[i].recipe]; return r ? r.name.toLowerCase() : ""; } catch { return ""; }
   }
 
-  let say = "", anim = "", replant = false, stats = false, choosing = "", questBusy = false;
+  let say = "", anim = "", replant = false, stats = false, choosing = "", questBusy = false, xpNow = null; // xpNow: experience just gained (the bar fills from where it was)
   function draw() {
     const box = document.querySelector("#petBox"); if (!box) return;
     const p = tick(load() || { stage: "egg", cracks: 0, at: Date.now() }); save(p);
@@ -449,13 +478,16 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
         ${level(p) >= 10 && !p.cls ? (choosing ? `<div class="pet-choose"><p>${p.name} the ${CLASSES[choosing]}? This is for good.</p><div class="pet-btns"><button class="btn sm" data-pet="cls-back">Not yet</button><button class="btn sm primary" data-pet="cls-yes">Yes</button></div></div>`
           : `<div class="pet-choose"><p><b>Level 10!</b> What will ${p.name} become?</p><div class="pet-btns">${Object.entries(CLASSES).map(([k, v]) => `<button class="btn sm" data-pet="cls-${k}">${v}</button>`).join("")}</div></div>`) : ""}
         ${pendHtml}<p class="pet-say">${esc2(say || (sleeping ? "Zzz… (it's bedtime)" : mood(p) === "happy" ? "Living its best life." : mood(p) === "ok" ? "Doing alright." : "Looking a bit sorry for itself."))}</p>
-        ${bar("Fed", p.food)}${bar("Fun", p.fun)}${bar("Clean", p.clean)}
+        ${bar("Fed", p.food)}${bar("Fun", p.fun)}${bar("Clean", p.clean)}${xpBar(p)}
         ${replant ? `<div class="pet-btns"><button class="btn sm" data-pet="keep">No, keep him</button><button class="btn sm primary" data-pet="restart">Yes, replant</button></div>`
           : `<div class="pet-btns"><button class="btn sm" data-pet="feed">Feed</button><button class="btn sm" data-pet="play">Play</button><button class="btn sm" data-pet="wash">Wash</button></div>
             ${level(p) >= 10 && !sleeping ? `<div class="pet-btns"><button class="btn sm" data-pet="quest">Send on a quest</button></div>` : ""}
             <button class="pet-link" data-pet="stats">Stats</button>`}`;
     }
     box.querySelector(".pet-body").innerHTML = body; anim = ""; say = "";
+    const xb = box.querySelector(".pet-xp b"); // fill up from where it was
+    if (xb && xpNow) { const now = xb.style.width; xb.style.transition = "none"; xb.style.width = `${xpNow.up ? 0 : Math.round((xpNow.before.into / xpNow.before.need) * 100)}%`; void xb.offsetWidth; xb.style.transition = ""; xb.style.width = now; }
+    xpNow = null;
     if (p.news) { delete p.news; save(p); }
   }
   function act(what) {
@@ -479,7 +511,7 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
       (what === "quest" ? Q.start(level(p), p.cls || "") : Q.collect()).then((r) => {
         const q = tick(load());
         if (what === "quest") { q.away = r.until; say = `Off ${q.name} goes. Back in about eight hours.`; const m = document.querySelector("#petMini"); if (m) m.remove(); }
-        else { q.away = 0; catchUp(q); say = r.say + (q.news ? ` ${q.news}` : ""); delete q.news; anim = "pop"; count(q, "quests"); }
+        else { q.away = 0; catchUp(q); xpNow = gain(q, "quest"); if (xpNow && xpNow.up && !q.news) q.news = `Level up! Now level ${xpNow.after.level}.`; say = r.say + (q.news ? ` ${q.news}` : ""); delete q.news; anim = "pop"; count(q, "quests"); }
         save(q); draw();
       }).catch((err) => {
         if (/Not out on a quest/.test(err.message)) { const q = tick(load()); q.away = 0; catchUp(q); save(q); say = `${q.name}'s home.`; } // collected on another phone, or the answer got lost: home anyway
@@ -503,9 +535,10 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
         p.over = (p.over || 0) + 1;
         if (p.over >= 3) { p.over = 0; p.stuffedAt = Date.now(); say = `${p.name} ate it anyway. Ooof.`; anim = "chomp"; }
         else say = p.over === 1 ? `${p.name}'s stuffed. No more, thanks.` : "Really, no more.";
-      } else { p.over = 0; count(p, "fed"); const t = tonight(); p.food = clamp(p.food + 30); say = t ? `${p.name} had a little bit of ${t}. Nom.` : "Nom nom."; anim = "chomp"; }
-    } else if (what === "play") { count(p, "played"); p.fun = clamp(p.fun + 25); p.food = clamp(p.food - 5); p.clean = clamp(p.clean - 5); say = "Wheee!"; anim = "bounce"; }
-    else if (what === "wash") { count(p, "washed"); p.clean = 100; say = `Squeaky clean (for ${veg(p).what}).`; anim = "wash"; }
+      } else { p.over = 0; count(p, "fed"); const t = tonight(), was = p.food; p.food = clamp(p.food + 30); xpNow = topUp(p, "food", p.food - was); say = t ? `${p.name} had a little bit of ${t}. Nom.` : "Nom nom."; anim = "chomp"; }
+    } else if (what === "play") { count(p, "played"); const was = p.fun; p.fun = clamp(p.fun + 25); p.food = clamp(p.food - 5); p.clean = clamp(p.clean - 5); xpNow = topUp(p, "fun", p.fun - was); say = "Wheee!"; anim = "bounce"; }
+    else if (what === "wash") { count(p, "washed"); const was = p.clean; p.clean = 100; xpNow = topUp(p, "clean", p.clean - was); say = `Squeaky clean (for ${veg(p).what}).`; anim = "wash"; }
+    if (xpNow && xpNow.up) say = `${say} Level up! Now level ${xpNow.after.level}.`;
     save(p); draw();
   }
   // Shrunk: a tiny pixel veg sits in the bottom-right corner (remembered on this phone); tap it to open the pet again
@@ -560,8 +593,36 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
     }
     return out;
   }
-  function setMini(on, { news = false, onTap = null } = {}) {
-    const p = load(); if (p && !news) { p.mini = on; save(p); } // a "back home" notice doesn't change where you keep it
+  /** Experience gained: a little bar pops up over the pet's head and fills a bit. On the pet's screen its own bar fills; at the pot, over the pet
+   *  looking over the rim; anywhere else over the corner pet (which peeks out for it if it isn't sitting there). */
+  let peekT = 0;
+  function showXp(g) {
+    if (!g) return;
+    const p = load(); if (!p || p.stage !== "pet" || (p.away && !backFromQuest())) return;
+    css();
+    if (document.querySelector("#petBox")) { if (!xpNow) xpNow = g; draw(); return; }
+    const pc = (x) => `${Math.round((x.into / x.need) * 100)}%`;
+    const bar = `<i class="pet-xpbar"><b style="width:${pc(g.before)}"></b>${g.up ? `<em>Lv ${g.after.level}!</em>` : ""}</i>`;
+    let host = null, peek = false;
+    const potPet = document.querySelector(".pot-pet"), scene = potPet && potPet.closest(".pot-scene");
+    if (scene && potPet.getClientRects().length) { // at the pot: above the pet's head (its clip would hide anything on the pet itself)
+      const r = potPet.getBoundingClientRect(), sr = scene.getBoundingClientRect();
+      scene.querySelectorAll(".pet-xpbar").forEach((e) => e.remove());
+      scene.insertAdjacentHTML("beforeend", bar); host = scene;
+      Object.assign(scene.lastElementChild.style, { left: `${r.left - sr.left + r.width / 2}px`, top: `${Math.max(-4, r.top - sr.top + 6)}px`, zIndex: 4 });
+    } else {
+      host = document.querySelector("#petMini");
+      if (!host) { setMini(true, { peek: true }); host = document.querySelector("#petMini"); peek = true; } if (!host) return;
+      host.querySelectorAll(".pet-xpbar").forEach((e) => e.remove()); host.insertAdjacentHTML("afterbegin", bar);
+    }
+    const el = host.querySelector(".pet-xpbar"), b = el.querySelector("b"); void b.offsetWidth;
+    b.style.width = g.up ? "100%" : pc(g.after);
+    if (g.up) setTimeout(() => { b.style.transition = "none"; b.style.width = "0%"; void b.offsetWidth; b.style.transition = ""; b.style.width = pc(g.after); }, 700);
+    clearTimeout(peekT);
+    peekT = setTimeout(() => { el.remove(); const m = document.querySelector("#petMini"); if (peek && m && !(load() || {}).mini) m.remove(); }, g.up ? 3200 : 2400);
+  }
+  function setMini(on, { news = false, onTap = null, peek = false } = {}) {
+    const p = load(); if (p && !news && !peek) { p.mini = on; save(p); } // a "back home" notice (or a peek for experience) doesn't change where you keep it
     const old = document.querySelector("#petMini"); if (old) old.remove();
     if (!on || (p && p.away && !backFromQuest() && !onTap)) return; // nobody in the corner while it's out on a quest
     css();
@@ -609,6 +670,11 @@ globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app
       body.has-bubble #petMini{bottom:calc(var(--nav-h,70px) + 54px + env(safe-area-inset-bottom))}
       body.has-bubble.has-dock #petMini{bottom:calc(var(--nav-h,70px) + 124px + env(safe-area-inset-bottom))}
       #petBox .pet-close{position:absolute;z-index:1;top:10px;left:12px;background:none;border:0;font:inherit;font-size:14px;color:var(--muted,#888);cursor:pointer;padding:4px}
+      .pet-xpbar{position:absolute;left:50%;top:-5px;transform:translateX(-50%);width:30px;height:5px;background:#2b1d12;border:1px solid #fff;box-sizing:content-box;animation:petFade .2s;pointer-events:none}
+      .pot-scene .pet-xpbar{width:44px;height:6px}
+      .pet-xpbar b{display:block;height:100%;background:#8fa2ff;transition:width .6s ease-out}
+      .pet-xpbar em{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);font:700 10px/1 var(--pixel-font,monospace);font-style:normal;color:#fff;background:#6a7fd8;padding:2px 3px;white-space:nowrap;border-radius:2px}
+      .pet-xp em{font-style:normal;font-size:11px;color:var(--muted,#888);min-width:52px;text-align:right}
       #petMini{position:fixed;right:11px;bottom:calc(var(--nav-h,70px) + 14px + env(safe-area-inset-bottom));z-index:15;background:none;border:0;padding:4px;cursor:pointer;animation:petBob 2.4s ease-in-out infinite;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
       @media (prefers-reduced-motion:reduce){.pet-spud,.pet-zzz,#petBox,#petBox .pet-card{animation:none!important}}</style>`);
   }
