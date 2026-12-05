@@ -1,6 +1,6 @@
 // A small extra. Everything for it lives in this one file.
 // To take it out: delete this file, its <script> line in index.html and "pet.js" in sw.js.
-globalThis.FIH_PET_BUILD = "0.35.10"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
+globalThis.FIH_PET_BUILD = "0.35.11"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
 (() => {
   const KEY = "fihPet", HOUR = 3600000;
   const load = () => {
@@ -662,10 +662,5 @@ globalThis.FIH_PET_BUILD = "0.35.10"; // this file's version: must match the app
   };
   document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fih-ver")) click(900); }, true);
   document.addEventListener("pointerup", (e) => { if (e.target.closest(".fih-ver")) click(1300); }, true);
-  let taps = [];
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".fih-ver")) return;
-    const now = Date.now(); taps = taps.filter((t) => now - t < 3000); taps.push(now);
-    if (taps.length >= 7) { taps = []; open(); }
-  }, true);
+  document.addEventListener("click", (e) => { if (e.target.closest(".fih-ver")) open(); }, true); // one press of the version tile
 })();

@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.35.11
+- Updates to a small extra.
+
 ## 0.35.10
 - Updates to a small extra.
 
