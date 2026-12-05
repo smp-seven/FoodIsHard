@@ -1,6 +1,6 @@
 // A small extra. Everything for it lives in this one file.
 // To take it out: delete this file, its <script> line in index.html and "pet.js" in sw.js.
-globalThis.FIH_PET_BUILD = "0.34.1"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
+globalThis.FIH_PET_BUILD = "0.35.12"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
 (() => {
   const KEY = "fihPet", HOUR = 3600000;
   const load = () => {
@@ -349,6 +349,8 @@ globalThis.FIH_PET_BUILD = "0.34.1"; // this file's version: must match the app'
       else if (p.mini) setMini(true);
     },
     kinds: () => Object.keys(VEG), classes: () => ({ ...CLASSES }),
+    /** Hop into the corner with a "!" that does something else when tapped (unless something's already showing). */
+    notify: (onTap) => { const p = load(); if (!p || p.stage !== "pet" || document.querySelector("#petBox") || document.querySelector("#petMini.news")) return false; setMini(true, { news: true, onTap }); return true; },
     /** The admin sandbox: set the pet up exactly (kind, class, level, age), or start again from an egg / hatch one now. */
     sandbox: (o) => {
       const now = Date.now();
@@ -556,16 +558,20 @@ globalThis.FIH_PET_BUILD = "0.34.1"; // this file's version: must match the app'
     }
     return out;
   }
-  function setMini(on, { news = false } = {}) {
+  function setMini(on, { news = false, onTap = null } = {}) {
     const p = load(); if (p && !news) { p.mini = on; save(p); } // a "back home" notice doesn't change where you keep it
     const old = document.querySelector("#petMini"); if (old) old.remove();
-    if (!on || (p && p.away && !backFromQuest())) return; // nobody in the corner while it's out on a quest
+    if (!on || (p && p.away && !backFromQuest() && !onTap)) return; // nobody in the corner while it's out on a quest
     css();
     const sleeping = !!p && p.stage === "pet" && asleep(p);
     mini.sleeping = sleeping;
     const g = miniGrid(p), px = g.flatMap((row, y) => row.map((c, x) => c ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>` : "")).join("");
     document.body.insertAdjacentHTML("beforeend", `<button id="petMini"${news ? ' class="news"' : ""} aria-label="${p ? esc2(p.name) : "Pet"}${news ? " is back" : ""}"><svg viewBox="0 0 16 15" width="32" height="30" shape-rendering="crispEdges">${px}</svg>${news ? `<b class="pet-bang">!</b>` : ""}</button>`);
-    document.querySelector("#petMini").addEventListener("click", (e) => { e.stopPropagation(); e.currentTarget.remove(); open(); });
+    document.querySelector("#petMini").addEventListener("click", (e) => {
+      e.stopPropagation(); e.currentTarget.remove();
+      if (!onTap) return open();
+      onTap(); const q = load(); if (q && q.mini) setMini(true); // something else to see (not the pet's screen): the pet goes back to the corner if it lives there
+    });
   }
   function css() {
     if (document.querySelector("#petCss")) return;
@@ -656,10 +662,5 @@ globalThis.FIH_PET_BUILD = "0.34.1"; // this file's version: must match the app'
   };
   document.addEventListener("pointerdown", (e) => { if (e.target.closest(".fih-ver")) click(900); }, true);
   document.addEventListener("pointerup", (e) => { if (e.target.closest(".fih-ver")) click(1300); }, true);
-  let taps = [];
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".fih-ver")) return;
-    const now = Date.now(); taps = taps.filter((t) => now - t < 3000); taps.push(now);
-    if (taps.length >= 7) { taps = []; open(); }
-  }, true);
+  document.addEventListener("click", (e) => { if (e.target.closest(".fih-ver")) open(); }, true); // one press of the version tile
 })();

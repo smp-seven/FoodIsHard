@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.34.1"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.35.12"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -169,6 +169,7 @@ function render() {
   if (app.tab === "shop") dock.innerHTML = dockShop();
   const left = buildList(iso(addDays(parseISO(currentWeek()), 7 * shopDefaultAhead()))).filter((i) => i.active && !i.done && !i.bought).length;
   const c = $("#shopCount"); c.hidden = !left || app.tab === "shop"; c.textContent = left;
+  if (globalThis.FIHBattle) FIHBattle.tick();
 }
 function currentWeek() { return iso(weekStartFor(new Date(), settings().weekStartDay || 0)); }
 /** The week the shopping list is showing: this week, or up to 12 weeks ahead (handy for Christmas). */
@@ -424,6 +425,7 @@ function viewTonight() {
 }
 
 // ----- Week -----
+const battleTags = (week, i) => (globalThis.FIHBattle ? FIHBattle.tags(week, i) : "");
 function viewWeek() {
   const week = app.weekStart, start = parseISO(week), end = addDays(start, 6);
   const days = planFor(week), todayISO = iso(new Date());
@@ -435,11 +437,11 @@ function viewWeek() {
     const date = addDays(start, i), isToday = iso(date) === todayISO;
     const r = d.recipe && app.byId[d.recipe], theme = themeFor(week, i);
     const dateCol = `<div><div class="dow">${DOW[mondayIndex(date)].toUpperCase()}</div><div class="dom">${date.getDate()}</div></div>`;
-    if (d.status === "skip") return `<article class="day off ${swapCls(i)}" data-day="${i}">${dateCol}<div class="row between"><span><b>Skipped${d.note ? ` · ${esc(d.note)}` : ""}</b></span><button class="btn sm" data-act="status" data-i="${i}" data-s="cook">Undo</button></div></article>`;
+    if (d.status === "skip") return `<article class="day off ${swapCls(i)}" data-day="${i}">${dateCol}<div><div class="row between"><span><b>Skipped${d.note ? ` · ${esc(d.note)}` : ""}</b></span><button class="btn sm" data-act="status" data-i="${i}" data-s="cook">Undo</button></div>${battleTags(week, i)}</div></article>`;
     if (d.status === "leftovers") return `<article class="day off ${swapCls(i)}" data-day="${i}">${dateCol}<div class="row between"><span><b>Leftovers</b><br><span class="small muted">${leftoversFrom(days, d)}</span></span><button class="btn sm" data-act="status" data-i="${i}" data-s="cook">Cook instead</button></div></article>`;
     if (!r) return `<article class="day ${isToday ? "today" : ""} ${swapCls(i)}" data-day="${i}">${dateCol}<div>${theme ? `<div class="fam">${esc(theme.name)}</div>` : ""}
-      <button class="btn add-slot" data-act="pick" data-i="${i}">${icon("plus", 16)}Choose a dinner</button>
-      <div class="actions"><button class="btn sm soft" data-act="swapDay" data-i="${i}">Choose for me</button><button class="btn sm soft" data-act="skip" data-i="${i}">Skip</button></div></div></article>`;
+      <button class="btn add-slot" data-act="pick" data-i="${i}">${icon("plus", 16)}Choose a dinner</button>${battleTags(week, i)}
+      <div class="actions"><button class="btn sm soft" data-act="swapDay" data-i="${i}">Choose for me</button><button class="btn sm soft" data-act="skip" data-i="${i}">Skip</button>${globalThis.FIHBattle && FIHBattle.can(week, i) ? `<button class="btn sm ghost bt-go" data-act="battleStart" data-i="${i}" aria-label="Challenge">⚔️</button>` : ""}</div></div></article>`;
     const c = recipeCost(r) * dayFactor(d); cost += c;
     const famText = r.emergency ? `<span class="fam quick">${theme && themeMatch(theme, r) ? esc(theme.name) : "Quick"} · ${r.time} min${isToday ? " · tonight" : ""}</span>`
       : r.own ? `<span class="fam own-fam"><span class="own-stamp" aria-label="A meal you created">User created</span>${isToday ? " Tonight" : ""}</span>`
@@ -452,7 +454,7 @@ function viewWeek() {
       <button class="name" data-act="recipe" data-id="${r.id}" data-week="${week}" data-i="${i}">${esc(r.name)}${headlineSwaps(r).length ? ` <span class="pill warn" style="vertical-align:3px">with ${esc(headlineSwaps(r).join(", "))}</span>` : ""}</button>
       <div class="small muted" style="margin-top:2px">${r.time} min (${r.hands || r.time} hands-on) · ${money(c)} · ${kcalShort(r)}</div>
       ${d.lunch ? lunchLine(d, i, week) : ""}
-      ${dayAdjustText(d) ? `<button class="pill accent" style="border:0;margin-top:6px" data-act="eating" data-i="${i}" data-week="${week}">${icon("people", 13)} ${esc(dayAdjustText(d))}</button>` : ""}
+      ${dayAdjustText(d) ? `<button class="pill accent" style="border:0;margin-top:6px" data-act="eating" data-i="${i}" data-week="${week}">${icon("people", 13)} ${esc(dayAdjustText(d))}</button>` : ""}${battleTags(week, i)}
       <div class="actions${d.locked ? " locked" : ""}">
         <button class="btn sm soft" data-act="another" data-i="${i}">${esc(family(r.family).another || "Another")}</button>
         <button class="btn sm soft" data-act="swapDay" data-i="${i}">Swap</button>
@@ -1749,7 +1751,7 @@ const ACTIONS = {
     dayUpdate(i, patch, week);
   },
   dayMenu: (d, el) => openMenu(el, [["eating", "Who's eating / cook double…", "people", `data-i="${d.i}" data-week="${app.weekStart}"`], ["pickFromMenu", "Choose a recipe…", "book", `data-i="${d.i}"`], ["emergency", "Emergency meal (about 15 min)", "bolt", `data-i="${d.i}" data-week="${app.weekStart}"`],
-    ["status", "Leftovers night", "pot", `data-i="${d.i}" data-s="leftovers"`], ["swapStart", "Swap with another day…", "swap", `data-i="${d.i}"`], ["status", "Clear this day", "x", `data-i="${d.i}" data-s="clear"`]]),
+    ["status", "Leftovers night", "pot", `data-i="${d.i}" data-s="leftovers"`], ["swapStart", "Swap with another day…", "swap", `data-i="${d.i}"`], ["status", "Clear this day", "x", `data-i="${d.i}" data-s="clear"`], ...(globalThis.FIHBattle ? FIHBattle.menu(+d.i) : [])]),
   swapStart: (d) => { closeMenus(); startSwap(+d.i); },
   swapDays: (d) => {
     const a = +d.a, b = +d.b, week = app.weekStart, name = (i) => DOW_LONG[mondayIndex(addDays(parseISO(week), i))];

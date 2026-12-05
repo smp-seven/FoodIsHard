@@ -23,11 +23,12 @@ import defaults from "../../foodishard/app/data/defaults.json";
 import lunches from "../../foodishard/app/data/lunches.json";
 import {
   verifyAccessToken, withDefaults, prune, validateImport, MAX_STATE_BYTES, ONS_URL, parseOns,
-  parseAdmins, syncAccessPolicy, nightIn, validZone, SPECIAL_SEEDS, rollFind,
+  parseAdmins, syncAccessPolicy, nightIn, validZone, SPECIAL_SEEDS, rollFind, ukDate,
 } from "./logic.js";
 /** The phone says what level its pet is: believed, up to here (no faking your way to level 9999). */
 const LEVEL_MAX = 100;
 import { Directory, POT_MOMENTS, SEEDS } from "./directory.js";
+import { battleAct, battleForget } from "./battle.js";
 
 export { Directory };
 
@@ -192,6 +193,16 @@ async function api(request, env, who, url) {
     if (!POT_MOMENTS.includes(why) || !["", "knight", "wizard", "bard", "ranger"].includes(cls) || !Number.isInteger(level) || level < 1 || level > 9999) return json({ error: "Unknown" }, 400);
     const zone = typeof tz === "string" && validZone(tz) ? tz : request.cf && request.cf.timezone; // the phone's own clock, so it matches what the pet shows (a VPN won't confuse it)
     return json(await dir.potPet(who.email, kind, { free: await potFree(), why, night: nightIn(zone), cls, level: Math.min(level, LEVEL_MAX) }));
+  }
+
+  // ---- a small extra between household members (kept in the household's own data) ----
+  if (path === "/api/battle" && post) {
+    const blocked = await termsBlock(); if (blocked) return blocked;
+    const body = await readBody(request);
+    if (!body || !["card", "challenge", "answer", "cancel", "redo", "assign"].includes(body.act)) return json({ error: "Unknown" }, 400);
+    const members = (await dir.householdMembers(who.household)).map((m) => m.name);
+    try { return json({ ...(await household(env, who.household).battle(body.act, body, who.name, members, ukDate(Date.now()))), user: who.name }); }
+    catch (err) { return json({ error: String(err.message || err).slice(0, 100) }, 409); }
   }
 
   // ---- a message from the admin, shown once ----
@@ -445,6 +456,13 @@ export class Household extends DurableObject {
     }
     return { state };
   }
+  async battle(act, body, user, members, today) {
+    const state = await this.load();
+    const before = structuredClone(state);
+    try { battleAct(state, act, body, user, today, members); await this.save(); }
+    catch (err) { this.state = before; throw err; }
+    return { state };
+  }
   async importState(doc) {
     const incoming = validateImport(doc);
     const current = await this.load();
@@ -487,6 +505,7 @@ export class Household extends DurableObject {
       Object.values(o).forEach(walk);
     };
     walk(state);
+    battleForget(state, name);
     state.rev = (state.rev || 0) + 1;
     await this.save();
     return { ok: true };

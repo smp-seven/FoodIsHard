@@ -3,6 +3,14 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.35.12",
+   "notes": [
+    "Saag paneer is reworked for more flavour: sizzled cumin seeds, a little tomato, cream and butter, and the spinach cooked down so it's thick rather than soupy.",
+    "Granulated sugar is a cupboard item, so a pinch in a recipe no longer puts a bag of sugar on the shopping list.",
+    "Updates to a small extra."
+   ]
+  },
+  {
    "version": "0.34.1",
    "notes": [
     "The microwave jacket potato now puts frozen jacket potatoes on the shopping list."

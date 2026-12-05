@@ -711,4 +711,39 @@ html.retro .fih-ver:active { box-shadow: inset 0 2px 0 rgba(0, 0, 0, .1); }
 .tin-pending { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn-ink); font-size: 14px; }
 /* This file's version. The app checks it matches its own when it opens (and the offline copy checks it when a new
    version downloads), so a phone never runs new code with an old stylesheet. Set by tools/bump_version.py. */
-:root { --fih-build: "0.34.1"; }
+/* ---- a small extra between household members ---- */
+.bt-arena{position:relative;display:flex;align-items:flex-end;justify-content:space-between;height:210px;padding:0 6px 22px;margin:0 -4px;border-radius:18px;overflow:hidden;
+  background:linear-gradient(#cfe8ff 0 55%,#e8f5d8 55%);border:2px solid var(--line)}
+@media (prefers-color-scheme: dark){.bt-arena{background:linear-gradient(#1c2a44 0 55%,#1f3324 55%)}}
+.bt-cloud{position:absolute;line-height:0;opacity:.9;animation:btDrift 18s linear infinite alternate}
+@keyframes btDrift{to{transform:translateX(40px)}}
+.bt-ground{position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-linear-gradient(90deg,#5aa845 0 8px,#4c9139 8px 16px);border-top:3px solid #3d7a2c;image-rendering:pixelated}
+.bt-side{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:42%;gap:2px}
+.bt-side .bt-name{font-size:13px;line-height:1.1}.bt-side .small{font-size:11px}
+.bt-pet{width:84px;height:84px;will-change:transform}.bt-r .bt-flip,.bt-pair .bt-flip{transform:scaleX(-1)}
+.bt-pet svg{display:block}
+.bt-hp{display:flex;gap:2px;height:15px}.bt-hp i{display:block;line-height:0}
+.bt-vs{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:1;font:900 22px/1 system-ui;color:#e23b3b;text-shadow:2px 2px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff;letter-spacing:1px}
+.bt-fx{position:absolute;inset:0;pointer-events:none;z-index:2}
+.bt-fxi{position:absolute;transform:translate(-50%,-50%);line-height:0;image-rendering:pixelated}
+.bt-say{min-height:2.6em;text-align:center;font-weight:700;margin:10px 0 6px}
+.bt-skip{display:block;margin:4px auto 0}
+.bt-win{animation:btHop .5s ease-in-out 4}.bt-lose{opacity:.75;filter:grayscale(.4);transform:translateY(6px) rotate(6deg)}
+.bt-r .bt-lose{transform:translateY(6px) rotate(-6deg)}
+@keyframes btHop{50%{transform:translateY(-16px)}}
+.bt-vow{filter:drop-shadow(0 0 3px #ffd23f) drop-shadow(0 0 6px #ffb000);animation:btGlow 1s ease-in-out infinite alternate}
+@keyframes btGlow{to{filter:drop-shadow(0 0 1px #ffd23f) drop-shadow(0 0 3px #ffb000)}}
+.bt-conf{position:absolute;top:-8px;width:6px;height:6px;animation:btConf 1.4s ease-in forwards}
+@keyframes btConf{to{transform:translateY(200px) rotate(540deg);opacity:0}}
+.bt-pair{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 10px}.bt-pair svg{width:72px;height:72px}
+.bt-vs-s{font:900 18px/1 system-ui;color:#e23b3b}
+.bt-amb{justify-content:center;gap:8px;margin:0 0 10px;font-weight:700}
+.bt-sound{position:absolute;top:6px;right:6px;z-index:3;border:0;border-radius:8px;padding:5px 6px;line-height:0;background:rgba(255,255,255,.75);cursor:pointer}
+.bt-mana{display:block;width:44px;height:6px;margin:2px 0 1px;border-radius:3px;background:rgba(127,127,127,.3);border:1px solid #3b82f6;overflow:hidden}
+.bt-mana i{display:block;width:18%;height:100%;background:#3b82f6;animation:btMana 1s ease-in-out infinite alternate}
+@keyframes btMana{to{opacity:.35}}
+.bt-go{margin-left:auto;padding-inline:10px;font-size:16px}
+.bt-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bt-tag{border:0;cursor:pointer}
+@media (prefers-reduced-motion: reduce){.bt-win,.bt-vow{animation:none}}
+
+:root { --fih-build: "0.35.12"; }
