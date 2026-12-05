@@ -727,6 +727,10 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.35.14 (release)
+- Updates to a small extra.
+- Admin testing tools: the live app no longer downloads their screen code, and every one of their tools is refused on the live app (now checked by a test).
+
 ## 0.35.12 (release)
 - Updates to a small extra.
 

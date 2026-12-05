@@ -28,7 +28,7 @@ import {
 /** The phone says what level its pet is: believed, up to here (no faking your way to level 9999). */
 const LEVEL_MAX = 100;
 import { Directory, POT_MOMENTS, SEEDS } from "./directory.js";
-import { battleAct, battleForget } from "./battle.js";
+import { battleAct, battleForget, battleTest, rivalOf } from "./battle.js";
 
 export { Directory };
 
@@ -201,7 +201,15 @@ async function api(request, env, who, url) {
     const body = await readBody(request);
     if (!body || !["card", "challenge", "answer", "cancel", "redo", "assign"].includes(body.act)) return json({ error: "Unknown" }, 400);
     const members = (await dir.householdMembers(who.household)).map((m) => m.name);
-    try { return json({ ...(await household(env, who.household).battle(body.act, body, who.name, members, ukDate(Date.now()))), user: who.name }); }
+    try { return json({ ...(await household(env, who.household).battle(body.act, body, who.name, members, ukDate(Date.now()), !!env.STAGING && who.admin)), user: who.name }); }
+    catch (err) { return json({ error: String(err.message || err).slice(0, 100) }, 409); }
+  }
+
+  if (path === "/api/admin/battle-test" && post) { // the test version only: battle a pretend rival on one phone
+    if (!env.STAGING || !who.admin) return json({ error: "Not here" }, 404);
+    const body = await readBody(request);
+    const members = (await dir.householdMembers(who.household)).map((m) => m.name);
+    try { return json({ ...(await household(env, who.household).battleTest(body.act, body, who.name, members, ukDate(Date.now()))), user: who.name }); }
     catch (err) { return json({ error: String(err.message || err).slice(0, 100) }, 409); }
   }
 
@@ -399,6 +407,8 @@ export default {
       }
     }
 
+    // The admin sandbox's screen code is for the test version only: the live app gets an empty file (its tools are refused there too).
+    if (path === "/sandbox.js" && !env.STAGING) return withSecurityHeaders(new Response("/* test version only */\n", { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-cache" } }));
     // Static files (the app itself). Unknown paths fall back to the app shell.
     let asset = await env.ASSETS.fetch(request);
     if (asset.status === 404) asset = await env.ASSETS.fetch(new Request(new URL("/index.html", url), request));
@@ -456,10 +466,18 @@ export class Household extends DurableObject {
     }
     return { state };
   }
-  async battle(act, body, user, members, today) {
+  async battle(act, body, user, members, today, testing = false) {
     const state = await this.load();
+    if (testing) members = [...members, rivalOf(state)]; // the test version's pretend opponent stays
     const before = structuredClone(state);
     try { battleAct(state, act, body, user, today, members); await this.save(); }
+    catch (err) { this.state = before; throw err; }
+    return { state };
+  }
+  async battleTest(act, body, user, members, today) {
+    const state = await this.load();
+    const before = structuredClone(state);
+    try { battleTest(state, act, body, user, today, members); await this.save(); }
     catch (err) { this.state = before; throw err; }
     return { state };
   }

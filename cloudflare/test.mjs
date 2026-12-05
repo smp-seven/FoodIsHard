@@ -883,6 +883,24 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
     battle.battleAct(s5, "assign", { id: bt.id, name: "Gran" }, win, "2029-12-31", ["A", "B"]); assert.equal(bt.cook, "Gran");
     battle.battleAct(s5, "assign", { id: bt.id, name: lose }, win, "2029-12-31", ["A", "B"]); assert.equal(bt.cook, lose);
   }
+  { // a wizard who turns back time and wins clears the dinner the first winner picked; losing the redo leaves it
+    const run = (rand) => {
+      const s = { pets: { A: { kind: "potato", name: "A", level: 12, cls: "ranger" }, W: { kind: "pear", name: "W", level: 12, cls: "wizard" } }, battles: [],
+        plans: { [week]: { days: [null, null, null, { recipe: "saag-paneer", status: "cook", locked: false }, null, null, null] } } };
+      battle.battleAct(s, "challenge", { week, i: 3, kind: "choose", to: "W", ambush: true }, "A", "2029-12-31", ["A", "W"]);
+      const bt = s.battles[0]; if (bt.winner !== "A") return null; // only the case where the ranger won first
+      battle.battleAct(s, "redo", { id: bt.id }, "W", "2029-12-31", ["A", "W"], rand);
+      return { s, bt };
+    };
+    let cleared = 0, kept = 0;
+    for (let n = 0; n < 200 && !(cleared && kept); n++) {
+      const r = run(Math.random); if (!r) continue;
+      const day = r.s.plans[week].days[3];
+      if (r.bt.winner === "W") { assert.equal(day.recipe, null); assert.equal(day.status, "cook"); cleared++; }
+      else { assert.equal(day.recipe, "saag-paneer"); kept++; }
+    }
+    assert.ok(cleared && kept, `cleared ${cleared}, kept ${kept}`);
+  }
   r = await c("alex@example.com", { act: "challenge", week, i: 2, kind: "cook", to: "Sam" });
   const id2 = r.body.state.battles.find((x) => x.kind === "cook").id;
   r = await c("sam@example.com", { act: "answer", id: id2, accept: false });
@@ -956,6 +974,43 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
   }
   let low = 0; for (let n = 0; n < 2000; n++) if (battle.rollFight({ level: 1, cls: "" }, { level: 100, cls: "bard" }).winner === 0) low++;
   assert.ok(low > 400 && low < 800, String(low)); // the underdog still wins about a quarter of the time
+});
+
+await test("test version: an admin's pretend opponent keeps its pet while the admin's phone checks in, and can be challenged", async () => {
+  const e = makeEnv({ STAGING: "1", HOUSEHOLDS: JSON.stringify({ h: { "admin@example.com": "Ann" } }) });
+  const c = (path, body) => call(path, { e, email: "admin@example.com", body });
+  const week = "2030-01-07";
+  // an opponent set up before it had a name of its own (older test data) still counts
+  await c("/api/battle", { act: "card", pet: { kind: "potato", name: "Pip", level: 12, cls: "ranger" } });
+  let r = await c("/api/admin/battle-test", { act: "rival", name: "Rival", pet: { kind: "pear", name: "x", level: 9, cls: "" } });
+  assert.equal(r.status, 200);
+  for (let n = 0; n < 3; n++) r = await c("/api/battle", { act: "card", pet: { kind: "potato", name: "Pip", level: 13 + n, cls: "ranger" } });
+  assert.ok(r.body.state.pets.Rival, "kept");
+  r = await c("/api/battle", { act: "challenge", week, i: 2, kind: "cook", to: "Rival", ambush: true });
+  assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.state.battles[0].status, "done");
+  r = await c("/api/admin/battle-test", { act: "rival", name: "Bob", pet: { kind: "carrot", name: "x", level: 9, cls: "bard" } });
+  assert.ok(r.body.state.pets.Bob && !r.body.state.pets.Rival);
+  r = await c("/api/battle", { act: "card", pet: { kind: "potato", name: "Pip", level: 20, cls: "ranger" } });
+  assert.ok(r.body.state.pets.Bob, "a named one is kept too");
+  assert.equal((await c("/api/admin/battle-test", { act: "rival", name: "Ann", pet: { kind: "carrot", name: "x", level: 9 } })).status, 409); // yourself
+  // and never on the live version
+  const live = makeEnv({ HOUSEHOLDS: JSON.stringify({ h: { "admin@example.com": "Ann" } }) });
+  assert.equal((await call("/api/admin/battle-test", { e: live, email: "admin@example.com", body: { act: "clear" } })).status, 404);
+});
+
+await test("sandbox: on the live app the screen code isn't sent and every sandbox tool is refused, even for an admin", async () => {
+  const H = JSON.stringify({ h: { "admin@example.com": "Ann" } }), live = makeEnv({ HOUSEHOLDS: H }), st = makeEnv({ STAGING: "1", HOUSEHOLDS: H });
+  const file = async (e) => (await call("/sandbox.js", { e, email: "admin@example.com" })).body;
+  assert.equal(await file(live), "/* test version only */\n");
+  assert.notEqual(await file(st), "/* test version only */\n");
+  for (const [path, body] of [["/api/admin/pot-sandbox", { act: "emptyPot" }], ["/api/admin/pot-odds", { level: 20 }], ["/api/admin/pot-test", { on: true }], ["/api/admin/battle-test", { act: "clear" }]]) {
+    const st2 = (await call(path, { e: live, email: "admin@example.com", body })).status;
+    assert.ok(st2 === 403 || st2 === 404, `${path} gave ${st2}`);
+  }
+  // the pretend opponent isn't kept on the live app: a card for someone not in the household is dropped
+  await call("/api/battle", { e: live, email: "admin@example.com", body: { act: "card", pet: { kind: "potato", name: "Pip", level: 12, cls: "" } } });
+  const r = await call("/api/battle", { e: live, email: "admin@example.com", body: { act: "challenge", week: "2030-01-07", i: 2, kind: "cook", to: "Rival" } });
+  assert.equal(r.status, 409);
 });
 
 console.log(`\n${passed} tests passed`);

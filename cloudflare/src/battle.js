@@ -128,12 +128,13 @@ export function battleAct(state, act, body, user, today, members, rand = Math.ra
     if (b.status !== "done" || b.encoreOf || b.winner === user || (b.from !== user && b.to !== user) || b.redone) throw new Error("That can't be redone");
     if (!mine || mine.cls !== "wizard" || mine.redid === weekOf(today) || dayDate(b.week, b.i) < today) throw new Error("Not this week");
     mine.redid = weekOf(today);
-    const first = { winner: b.winner, rounds: b.rounds };
+    const first = { winner: b.winner, rounds: b.rounds }, chose = b.kind === "choose" || !!b.encore; // did the first winner get to pick the dinner?
     const was = list.find((x) => x.encoreOf === b.id); if (was) list.splice(list.indexOf(was), 1); // a redo undoes an encore too
     delete b.cook; list.forEach((x) => { if (x.encoreOf === b.id) delete x.cook; });
     if (b.encore) { const bd = cards[b.winner]; if (bd && bd.encored === today) delete bd.encored; delete b.encore; } // and gives the bard it back
     fightOver(b, cards, rand, now, list, today, b.from === user ? 0 : 1);
     if (b.status === "done") { b.redone = user; b.first = first; }
+    if (b.winner === user && chose) openDay(state, b.week, b.i); // the wizard won it back: whatever was picked for that day goes, and the wizard chooses
   } else if (act === "assign") { // whoever won "who makes/buys dinner" says who's on it: themselves or anyone in the household
     const b = find(), name = String(body.name || "");
     const people = [...members, ...((state.settings && state.settings.people) || []).map((p) => p && p.name).filter(Boolean)];
@@ -149,6 +150,55 @@ export function battleAct(state, act, body, user, today, members, rand = Math.ra
   const cut = new Date(today + "T12:00:00Z"); cut.setUTCDate(cut.getUTCDate() - KEEP_DAYS); const old = cut.toISOString().slice(0, 10);
   state.battles = list.filter((b) => dayDate(b.week, b.i) >= old).slice(-60);
   state.rev = (state.rev || 0) + 1;
+}
+
+/** The test version only: a pretend household member for an admin to battle on one phone. It goes by the name of
+    one of the household's grown-ups (so it reads like the real thing), or "Rival". */
+export const RIVAL = "Rival";
+export const rivalOf = (state) => state.testRival || RIVAL;
+export function battleTest(state, act, body, user, today, members) {
+  const cards = state.pets || (state.pets = {});
+  if (act === "rival") {
+    const name = String(body.name || RIVAL).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || RIVAL;
+    if (name === user || (cards[name] && name !== rivalOf(state))) throw new Error("They've got a real pet: pick someone else"); // a real member is fine on the test version, unless their own phone has a pet here
+    const was = rivalOf(state);
+    if (was !== name) { delete cards[was]; state.battles = (state.battles || []).filter((b) => b.from !== was && b.to !== was); }
+    state.testRival = name;
+    cards[name] = { ...cleanCard(body.pet), at: Math.floor(Date.now() / 1000) }; state.rev = (state.rev || 0) + 1; return;
+  }
+  const RIVAL_NOW = rivalOf(state), all = [...members, RIVAL_NOW];
+  if (act === "clear") {
+    state.battles = [];
+    for (const n of [user, RIVAL_NOW]) if (cards[n]) { delete cards[n].vow; delete cards[n].ambushed; delete cards[n].redid; delete cards[n].encored; }
+    state.rev = (state.rev || 0) + 1; return;
+  }
+  if (!cards[RIVAL_NOW]) throw new Error("Set up the rival first");
+  if (act === "challenge") { // the rival challenges (or ambushes) you on the first day it can
+    const kind = BATTLE_KINDS.includes(body.kind) ? body.kind : "choose", list = state.battles || [];
+    if (body.ambush) { cards[RIVAL_NOW].cls = "ranger"; delete cards[RIVAL_NOW].ambushed; }
+    for (let n = 0; n < 14; n++) {
+      const d = new Date(today + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
+      const i = ((d.getUTCDay() + 6) % 7 - (+(state.settings && state.settings.weekStartDay) || 0) + 7) % 7; // the household's own week
+      const w = new Date(d); w.setUTCDate(w.getUTCDate() - i); const week = w.toISOString().slice(0, 10);
+      if (list.some((b) => b.week === week && b.i === i && b.kind === kind && ["open", "done"].includes(b.status))) continue;
+      return battleAct(state, "challenge", { week, i, kind, to: user, ambush: !!body.ambush }, RIVAL_NOW, today, all);
+    }
+    throw new Error("No free days in the next two weeks");
+  }
+  if (act === "answer") { // the rival answers everything you've sent it
+    const open = (state.battles || []).filter((b) => b.to === RIVAL_NOW && b.status === "open");
+    if (!open.length) throw new Error("Nothing waiting for the rival");
+    for (const b of open) battleAct(state, "answer", { id: b.id, accept: !!body.accept }, RIVAL_NOW, today, all);
+    return;
+  }
+  throw new Error("Unknown");
+}
+
+/** Put a day back to empty (no recipe, not a night off), as if nothing had been picked. */
+function openDay(state, week, i) {
+  const p = state.plans && state.plans[week];
+  if (!p || !Array.isArray(p.days) || !p.days[i]) return;
+  p.days[i] = { recipe: null, status: "cook", locked: false };
 }
 
 /** Someone left or was removed: their card goes (their past results stay, under their name). */

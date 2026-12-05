@@ -1,6 +1,6 @@
 // A small extra. Everything for it lives in this one file.
 // To take it out: delete this file, its <script> line in index.html and "pet.js" in sw.js.
-globalThis.FIH_PET_BUILD = "0.35.12"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
+globalThis.FIH_PET_BUILD = "0.35.14"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
 (() => {
   const KEY = "fihPet", HOUR = 3600000;
   const load = () => {
@@ -316,6 +316,7 @@ globalThis.FIH_PET_BUILD = "0.35.12"; // this file's version: must match the app
     },
     // for an admin testing the pot: put the pet straight into a state
     test: (what) => {
+      if (typeof app === "undefined" || !app.staging) return; // test version only
       const p = load(); if (!p || p.stage !== "pet") return; tick(p); const now = Date.now();
       // one state at a time: start from a healthy, wide-awake young pet (for ten minutes, so testing at night isn't all naps), then add the one asked for
       if (what === "level10") { p.n = { ...(p.n || {}), meals: 9 }; delete p.cls; return save(p); } // ready to choose a class
@@ -353,6 +354,7 @@ globalThis.FIH_PET_BUILD = "0.35.12"; // this file's version: must match the app
     notify: (onTap) => { const p = load(); if (!p || p.stage !== "pet" || document.querySelector("#petBox") || document.querySelector("#petMini.news")) return false; setMini(true, { news: true, onTap }); return true; },
     /** The admin sandbox: set the pet up exactly (kind, class, level, age), or start again from an egg / hatch one now. */
     sandbox: (o) => {
+      if (typeof app === "undefined" || !app.staging) return; // test version only
       const now = Date.now();
       if (o.egg) { save({ stage: "egg", cracks: 0, at: now }); return; }
       const p = load() || {}; tick(p);

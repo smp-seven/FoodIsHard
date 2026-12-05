@@ -24,15 +24,55 @@ function sandboxHtml(v) {
     ${app.staging ? `<p class="section-label">Seed tin (test version only)</p>
     <div class="row wrap" style="gap:8px"><select class="input" id="sbSeed" style="width:auto">${Object.keys(SPECIAL_COLOUR).map((k) => `<option value="${k}">${seedName(k)}</option>`).join("")}</select>
       <button class="btn sm" data-act="sbGive">Put in my tin</button><button class="btn sm" data-act="sbServer" data-a="emptyTin">Empty my tin</button></div>` : ""}
+    ${app.staging ? battleSandbox(opt) : ""}
     <p class="section-label">Quest odds</p>
     <div class="row wrap" style="gap:8px;align-items:center"><label>Level <input class="input" id="sbOddsLevel" type="number" min="1" max="999" value="${p ? Math.max(10, p.level) : 20}" style="width:80px"></label>
       <select class="input" id="sbOddsCls" style="width:auto">${opt("", "", "no class")}${Object.entries(FIHPet.classes()).map(([k, v]) => opt(k, p && p.cls, v)).join("")}</select>
       <button class="btn sm" data-act="sbOdds">Roll 1,000 quests</button></div>
     <p class="small" id="sbOddsOut" style="margin-top:8px"></p></div>`;
 }
+/** Pet battles on one phone (test version only): a pretend household member, "Rival". */
+function battleSandbox(opt) {
+  const rn = app.state.testRival || "Rival", r = ((app.state && app.state.pets) || {})[rn];
+  const pets = (app.state && app.state.pets) || {}; // anyone whose own phone has a pet here battles from that phone
+  const names = [...new Set([...household().adults.map((p) => p.name).filter((n) => n && n !== app.user && (!pets[n] || n === rn)), "Rival"])];
+  return `<p class="section-label">Pet battles (test version only)</p>
+    <div class="card" style="padding:12px 14px;display:grid;gap:8px">
+      <label class="row between">Who <select class="input" id="sbRName" style="width:auto">${names.map((n) => opt(n, app.state.testRival || names[0], esc(n))).join("")}</select></label>
+      <label class="row between">Pet <select class="input" id="sbRKind" style="width:auto">${FIHPet.kinds().map((k) => opt(k, r ? r.kind : "carrot", k)).join("")}</select></label>
+      <label class="row between">Class <select class="input" id="sbRCls" style="width:auto">${opt("", r ? r.cls : "", "none")}${Object.entries(FIHPet.classes()).map(([k, v]) => opt(k, r && r.cls, v)).join("")}</select></label>
+      <label class="row between">Level <input class="input" id="sbRLevel" type="number" min="1" max="100" value="${r ? r.level : 10}" style="width:90px"></label>
+      <button class="btn sm primary" data-act="sbRival">${r ? "Update the rival" : "Add a rival"}</button>
+      ${r ? `<p class="small muted" style="margin:0">Challenge ${esc(rn)} from any day in the week, or:</p>
+      <div class="chips wrap"><button class="chip" data-act="sbBattle" data-a="challenge" data-k="choose">They challenge me: chooses</button><button class="chip" data-act="sbBattle" data-a="challenge" data-k="cook">They challenge me: on dinner</button>
+        <button class="chip" data-act="sbBattle" data-a="ambush">They ambush me</button><button class="chip" data-act="sbBattle" data-a="answer" data-y="1">They accept mine</button><button class="chip" data-act="sbBattle" data-a="decline">They turn mine down</button>
+        <button class="chip" data-act="sbBattle" data-a="clear">Clear all battles</button></div>` : ""}
+    </div>`;
+}
 /** Redraw the pot after a sandbox change, staying where you'd scrolled to. */
 function sbRedraw() { if (app.panel && app.panel.type === "pot") drawPot(); }
+async function sbBattleCall(body) {
+  const r = await appFetch("api/admin/battle-test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }), res = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(res.error || "Didn't work");
+  app.state = res.state; store(CACHE_KEY, app.state); return res.state;
+}
 Object.assign(ACTIONS, {
+  sbRival: async () => {
+    try { await sbBattleCall({ act: "rival", name: $("#sbRName").value, pet: { kind: $("#sbRKind").value, name: "Rival", level: Math.max(1, Math.min(100, +$("#sbRLevel").value || 1)), cls: $("#sbRCls").value } }); toast(`${$("#sbRName").value} is ready`); sbRedraw(); }
+    catch (e) { toast(e.message); }
+  },
+  sbBattle: async (d) => {
+    try {
+      const st = await sbBattleCall(d.a === "challenge" ? { act: "challenge", kind: d.k } : d.a === "ambush" ? { act: "challenge", kind: "cook", ambush: true }
+        : d.a === "answer" ? { act: "answer", accept: true } : d.a === "decline" ? { act: "answer", accept: false } : { act: "clear" });
+      sbRedraw();
+      if (d.a === "clear") return toast("Battles cleared, and once-a-week abilities reset");
+      if (d.a === "decline") return toast("Turned down");
+      const b = d.a === "answer" ? st.battles.filter((x) => x.from === app.user && x.status === "done").pop() : st.battles[st.battles.length - 1];
+      if (d.a === "challenge") return toast("Challenge sent: watch for the corner, or close this"); // the usual way in, like a real challenge
+      if (b) ACTIONS.battleWatch({ id: b.id });
+    } catch (e) { toast(e.message); }
+  },
   sbApply: () => { FIHPet.sandbox({ kind: $("#sbKind").value, cls: $("#sbCls").value, level: $("#sbLevel").value, days: $("#sbDays").value }); toast("Pet set"); sbRedraw(); },
   sbEgg: () => { FIHPet.sandbox({ egg: true }); toast("Back to an egg"); sbRedraw(); },
   sbMood: (d) => { FIHPet.test(d.w); potSnackStop(); potSnackDone = false; potSay = ""; sbRedraw(); },
