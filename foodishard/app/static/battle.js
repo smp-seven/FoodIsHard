@@ -151,7 +151,7 @@
     const hearts = (n) => `<span class="bt-hp" data-hp>${Array.from({ length: hpOf(b.pets[n]) }, () => `<i class="on">${art("heart", 3)}</i>`).join("")}</span>`;
     const side = (n) => { const p = b.pets[n], owner = n ? b.to : b.from;
       return `<div class="bt-side ${n === L ? "bt-l" : "bt-r"}" data-side="${n}"><div class="bt-pet" data-pet><div class="bt-flip">${sprite(p, "happy")}</div></div>
-        ${hearts(n)}<b class="bt-name">${esc(called(p, owner))}</b><span class="small muted">Level ${p.level}${p.cls ? ` · ${esc(cap(p.cls))}` : ""}</span></div>`; };
+        ${hearts(n)}${b.lowMana === n ? `<span class="bt-mana" title="Low on mana"><i></i></span>` : ""}<b class="bt-name">${esc(called(p, owner))}</b><span class="small muted">Level ${p.level}${p.cls ? ` · ${esc(cap(p.cls))}` : ""}</span></div>`; };
     return `<p class="eyebrow">Pet battle · ${esc(dayName(b))}</p><h1 class="title" style="font-size:22px;margin-bottom:10px">${KINDS[b.kind].q}</h1>
       <div class="bt-arena" data-arena><span class="bt-cloud" style="left:8%;top:6px">${art("cloud", 3)}</span><span class="bt-cloud" style="left:58%;top:14px;animation-delay:-6s">${art("cloud", 2)}</span>${side(L)}<div class="bt-vs" data-vs>VS</div>${side(1 - L)}<div class="bt-fx" data-fx></div><div class="bt-ground"></div>${speaker()}</div>
       <p class="bt-say" data-say aria-live="polite">&nbsp;</p><div data-end></div>
@@ -217,6 +217,11 @@
       await anim(q("[data-arena]"), [{ filter: "hue-rotate(0) saturate(1)" }, { filter: "hue-rotate(200deg) saturate(2)", offset: 0.5 }, { filter: "hue-rotate(360deg) saturate(1)" }], 1100);
       for (let k = 0; k < 6 && live(); k++) { const t = fx(art("twinkle", 4), k % 2, { x: (k * 17) % 40 - 20, y: -30 + (k * 11) % 30 }); anim(t, [{ opacity: 1 }, { opacity: 0, transform: "translate(-50%,-80%)" }], 500).then(() => t.remove()); await wait(90); }
       if (!live()) return; await wait(300);
+      if (b.lowMana != null) { // it cost the wizard most of its magic
+        const m = side(b.lowMana).querySelector(".bt-mana"); say(`…but ${name(b.lowMana)} is low on mana!`); face(b.lowMana, "ok");
+        if (m) await anim(m, [{ transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }, { transform: "scale(1.3)" }, { transform: "scale(1)" }], 700);
+        sfx("lose"); await wait(500); face(b.lowMana, "happy");
+      }
     }
     if (b.ambush) {
       say(`Ambush! ${name(0)} leaps out of the bushes!`); sfx("ambush");

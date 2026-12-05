@@ -739,8 +739,11 @@ html.retro .fih-ver:active { box-shadow: inset 0 2px 0 rgba(0, 0, 0, .1); }
 .bt-vs-s{font:900 18px/1 system-ui;color:#e23b3b}
 .bt-amb{justify-content:center;gap:8px;margin:0 0 10px;font-weight:700}
 .bt-sound{position:absolute;top:6px;right:6px;z-index:3;border:0;border-radius:8px;padding:5px 6px;line-height:0;background:rgba(255,255,255,.75);cursor:pointer}
+.bt-mana{display:block;width:44px;height:6px;margin:2px 0 1px;border-radius:3px;background:rgba(127,127,127,.3);border:1px solid #3b82f6;overflow:hidden}
+.bt-mana i{display:block;width:18%;height:100%;background:#3b82f6;animation:btMana 1s ease-in-out infinite alternate}
+@keyframes btMana{to{opacity:.35}}
 .bt-go{margin-left:auto;padding-inline:10px;font-size:16px}
 .bt-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bt-tag{border:0;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.bt-win,.bt-vow{animation:none}}
 
-:root { --fih-build: "0.35.9"; }
+:root { --fih-build: "0.35.10"; }

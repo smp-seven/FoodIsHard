@@ -903,6 +903,13 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
     if (won) { assert.equal(other.find((x) => x.encoreOf).winner, "A"); assert.equal(other.find((x) => !x.encoreOf).status, "off"); }
     else assert.equal(other.length, 1);
   }
+  { // a bard's encore comes round once a fortnight
+    const s4 = { pets: { A: { kind: "potato", name: "A", level: 100, cls: "bard" }, B: { kind: "pear", name: "B", level: 1, cls: "" } }, battles: [] };
+    const fight = (i, today) => { battle.battleAct(s4, "challenge", { week, i, kind: "cook", to: "B" }, "A", today, ["A", "B"]); const b = s4.battles[s4.battles.length - 1]; battle.battleAct(s4, "answer", { id: b.id, accept: true }, "B", today, ["A", "B"]); return b; };
+    const enc = []; for (const [i, d] of [[0, "2030-01-01"], [1, "2030-01-02"], [2, "2030-01-03"]]) { const b = fight(i, d); if (b.winner === "A") enc.push([d, !!b.encore]); }
+    assert.ok(enc.filter((x) => x[1]).length <= 1, JSON.stringify(enc));
+    if (enc.length) assert.equal(enc[0][1], true);
+  }
   const cards = { A: { kind: "potato", name: "A", level: 5, cls: "knight" }, B: { kind: "pear", name: "B", level: 5, cls: "" } };
   for (let n = 0; n < 20; n++) {
     const s2 = { pets: structuredClone(cards), battles: [] };
@@ -922,15 +929,20 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
     r.forEach((x, j) => { if (x.move === "sleep") { assert.equal(p[x.by].cls, "bard"); assert.equal(r[j + 1].by, x.by); } if (x.move === "block") assert.equal(p[1 - x.by].cls, "wizard"); });
     assert.ok(r.length <= 14, String(r.length));
   }
-  { // classes stay close to even overall (a knight's comeback carried from fight to fight included), with a small edge one way round
+  { // before abilities, classes are even overall, with a small rock-paper-scissors edge one way round each link
     const CLS = ["knight", "wizard", "bard", "ranger"], rate = {};
     for (const x of CLS) for (const y of CLS) if (x !== y) {
-      const A = { level: 20, cls: x }, B = { level: 20, cls: y }; let w = 0;
-      for (let n = 0; n < 4000; n++) { const f = battle.rollFight({ ...A }, { ...B }); const lo = f.winner ? A : B; delete A.vow; delete B.vow; if (lo.cls === "knight") lo.vow = true; if (!f.winner) w++; }
+      let w = 0; for (let n = 0; n < 4000; n++) if (!battle.rollFight({ level: 20, cls: x }, { level: 20, cls: y }).winner) w++;
       rate[x + ">" + y] = w / 4000;
     }
-    for (const x of CLS) { const o = CLS.filter((y) => y !== x).reduce((t, y) => t + rate[x + ">" + y], 0) / 3; assert.ok(o > 0.47 && o < 0.54, `${x} ${o}`); }
-    assert.ok(rate["knight>ranger"] > 0.52 && rate["ranger>wizard"] > 0.52 && rate["wizard>bard"] > 0.52 && rate["bard>knight"] > 0.5);
+    for (const x of CLS) { const o = CLS.filter((y) => y !== x).reduce((t, y) => t + rate[x + ">" + y], 0) / 3; assert.ok(o > 0.47 && o < 0.53, `${x} ${o}`); }
+    for (const k of ["knight>ranger", "ranger>wizard", "wizard>bard", "bard>knight"]) assert.ok(rate[k] > 0.51, k);
+    // abilities: an ambusher gets a small edge; a wizard on low mana a big handicap; a knight's comeback a boost
+    const share = (a, b, o, n = 6000) => { let w = 0; for (let k = 0; k < n; k++) if (!battle.rollFight(a, b, Math.random, o).winner) w++; return w / n; };
+    assert.ok(Math.abs(share({ level: 20, cls: "" }, { level: 20, cls: "" }, { ambush: true }) - 0.55) < 0.03);
+    assert.ok(Math.abs(share({ level: 20, cls: "wizard" }, { level: 20, cls: "wizard" }, { lowMana: 0 }) - 0.25) < 0.03);
+    assert.ok(Math.abs(share({ level: 20, cls: "knight", vow: true }, { level: 20, cls: "knight" }) - 0.62) < 0.03);
+    for (let k = 0; k < 300; k++) { const f = battle.rollFight({ level: 9, cls: "wizard" }, { level: 9, cls: "bard" }, Math.random, { lowMana: 0 }); assert.ok(!f.rounds.some((r) => (r.by === 0 && r.move === "special") || (r.by === 1 && r.move === "block"))); } // no magic on low mana
   }
   let low = 0; for (let n = 0; n < 2000; n++) if (battle.rollFight({ level: 1, cls: "" }, { level: 100, cls: "bard" }).winner === 0) low++;
   assert.ok(low > 400 && low < 800, String(low)); // the underdog still wins about a quarter of the time
