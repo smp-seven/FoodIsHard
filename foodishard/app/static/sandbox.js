@@ -41,7 +41,7 @@ function battleSandbox(opt) {
       <label class="row between">Level <input class="input" id="sbRLevel" type="number" min="1" max="100" value="${r ? r.level : 10}" style="width:90px"></label>
       <button class="btn sm primary" data-act="sbRival">${r ? "Update the rival" : "Add a rival"}</button>
       ${r ? `<p class="small muted" style="margin:0">Challenge "Rival" from any day in the week, or:</p>
-      <div class="chips wrap"><button class="chip" data-act="sbBattle" data-a="challenge" data-k="choose">Rival challenges me: chooses</button><button class="chip" data-act="sbBattle" data-a="challenge" data-k="cook">Rival challenges me: cooks</button>
+      <div class="chips wrap"><button class="chip" data-act="sbBattle" data-a="challenge" data-k="choose">Rival challenges me: chooses</button><button class="chip" data-act="sbBattle" data-a="challenge" data-k="cook">Rival challenges me: on dinner</button>
         <button class="chip" data-act="sbBattle" data-a="ambush">Rival ambushes me</button><button class="chip" data-act="sbBattle" data-a="answer" data-y="1">Rival accepts mine</button><button class="chip" data-act="sbBattle" data-a="decline">Rival turns mine down</button>
         <button class="chip" data-act="sbBattle" data-a="clear">Clear all battles</button></div>` : ""}
     </div>`;

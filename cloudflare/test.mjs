@@ -868,9 +868,9 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
   r = await c("sam@example.com", { act: "answer", id, accept: true });
   const b = r.body.state.battles.find((x) => x.id === id);
   assert.equal(b.status, "done"); assert.ok(["Alex", "Sam"].includes(b.winner));
-  const last = b.rounds[b.rounds.length - 1], winIdx = b.winner === "Alex" ? 0 : 1;
-  assert.equal(last.by, winIdx); assert.equal(b.rounds.filter((x) => x.move !== "miss" && x.by === winIdx).length, 3);
-  assert.ok(b.rounds.filter((x) => x.move !== "miss" && x.by !== winIdx).length < 3);
+  const last = b.rounds[b.rounds.length - 1], winIdx = b.winner === "Alex" ? 0 : 1, lands = (r, n) => r.filter((x) => ["hit", "special", "opener"].includes(x.move) && x.by === n).length;
+  assert.equal(last.by, winIdx); assert.equal(lands(b.rounds, winIdx), battle.hpOf(b.pets[1 - winIdx]));
+  assert.ok(lands(b.rounds, 1 - winIdx) < battle.hpOf(b.pets[winIdx]));
   assert.equal((await c("sam@example.com", { act: "answer", id, accept: true })).status, 409); // settled
   assert.equal((await c("alex@example.com", { act: "challenge", week, i: 2, kind: "choose", to: "Sam" })).status, 409); // settled for that day
   r = await c("alex@example.com", { act: "challenge", week, i: 2, kind: "cook", to: "Sam" });
@@ -911,10 +911,16 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
     assert.equal(!!s2.pets.A.vow, s2.battles[0].winner === "B"); // swore to do better only after losing
   }
   // the fight itself: always three winning hits with the last one winning, whatever the luck
-  for (let n = 0; n < 200; n++) {
-    const f = battle.rollFight({ level: 1, cls: "" }, { level: 100, cls: "bard" });
-    assert.equal(f.rounds[f.rounds.length - 1].by, f.winner);
-    assert.equal(f.rounds.filter((x) => x.move !== "miss" && x.by === f.winner).length, 3);
+  const CL = ["", "knight", "wizard", "bard", "ranger"];
+  for (let n = 0; n < 2000; n++) { // every pairing of classes: right number of hits, the winner lands the last, class moves where they should be
+    const p = [{ level: 1 + (n % 50), cls: CL[n % 5] }, { level: 100 - (n % 70), cls: CL[Math.floor(n / 5) % 5] }];
+    const f = battle.rollFight(p[0], p[1]), r = f.rounds, lands = (k) => r.filter((x) => ["hit", "special", "opener"].includes(x.move) && x.by === k).length;
+    const lastHit = [...r].reverse().find((x) => x.move !== "block");
+    assert.equal(lastHit.by, f.winner); assert.ok(["hit", "special", "opener"].includes(lastHit.move));
+    assert.equal(lands(f.winner), battle.hpOf(p[1 - f.winner])); assert.ok(lands(1 - f.winner) < battle.hpOf(p[f.winner]));
+    if (p.some((x) => x.cls === "ranger")) assert.equal(r[0].move, "opener"); else assert.ok(!r.some((x) => x.move === "opener"));
+    r.forEach((x, j) => { if (x.move === "sleep") { assert.equal(p[x.by].cls, "bard"); assert.equal(r[j + 1].by, x.by); } if (x.move === "block") assert.equal(p[1 - x.by].cls, "wizard"); });
+    assert.ok(r.length <= 14, String(r.length));
   }
   let low = 0; for (let n = 0; n < 2000; n++) if (battle.rollFight({ level: 1, cls: "" }, { level: 100, cls: "bard" }).winner === 0) low++;
   assert.ok(low > 400 && low < 800, String(low)); // the underdog still wins about a quarter of the time

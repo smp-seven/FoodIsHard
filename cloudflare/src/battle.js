@@ -23,21 +23,37 @@ export function dayDate(week, i) {
   const d = new Date(week + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + i); return d.toISOString().slice(0, 10);
 }
 
-/** Who wins and how it goes: a few rounds, the winner landing the last of three hits. Level and having a class
-    tilt the odds a little; it's mostly luck, so anyone can win. rand is Math.random (tests pass their own). */
+/** Hearts a pet starts a fight with: a knight has one more. */
+export const hpOf = (p) => (p.cls === "knight" ? 4 : 3);
+
+/** Who wins and how it goes. Level and having a class tilt the odds a little; it's mostly luck, so anyone can win.
+    The rounds are a script for the phones to draw: the winner lands exactly enough hits (its last one wins), the loser
+    a few. Classes add colour without changing who wins: a ranger strikes first, a wizard can block an attack with a
+    barrier, a bard can sing the other pet to sleep for a turn, and a knight has an extra heart. rand: Math.random. */
 export function rollFight(a, b, rand = Math.random) {
   const tilt = Math.max(-0.2, Math.min(0.2, (a.level - b.level) * 0.015)) + (a.cls ? 0.03 : 0) - (b.cls ? 0.03 : 0)
     + (a.vow ? 0.12 : 0) - (b.vow ? 0.12 : 0); // a knight who lost last time comes back stronger
-  const winner = rand() < 0.5 + tilt ? 0 : 1, loser = 1 - winner;
-  const hits = [winner, winner];
-  const back = Math.floor(rand() * 3); for (let n = 0; n < back; n++) hits.push(loser);
+  const winner = rand() < 0.5 + tilt ? 0 : 1, loser = 1 - winner, pets = [a, b], hp = pets.map(hpOf);
+  const rangers = [0, 1].filter((n) => pets[n].cls === "ranger"), opener = rangers.length ? rangers[0] : -1;
+  let back = Math.floor(rand() * 3); // the loser's hits: 0 to 2, never enough to win
+  if (opener === loser && !back) back = 1;
+  const hits = [...Array(hp[loser] - 1).fill(winner), ...Array(back).fill(loser)];
   for (let n = hits.length - 1; n > 0; n--) { const j = Math.floor(rand() * (n + 1)); [hits[n], hits[j]] = [hits[j], hits[n]]; }
+  if (opener >= 0) { const j = hits.indexOf(opener); hits.splice(j, 1); hits.unshift(opener); } // the ranger goes first
   hits.push(winner); // the winning blow is always last
-  const pets = [a, b], rounds = [];
+  const rounds = [];
   hits.forEach((by, n) => {
-    if (n < hits.length - 1 && rand() < 0.35) rounds.push({ by: rand() < 0.5 ? 0 : 1, move: "miss" }); // a swing and a dodge
+    if (n === 0 && opener >= 0) return rounds.push({ by, move: "opener" });
+    if (n < hits.length - 1 && rand() < 0.25) rounds.push({ by: rand() < 0.5 ? 0 : 1, move: "miss" }); // a swing and a dodge
     rounds.push({ by, move: pets[by].cls && rand() < 0.35 ? "special" : "hit" });
   });
+  for (const n of [0, 1]) if (pets[n].cls === "wizard" && rand() < 0.7) { // a barrier: the other pet's attack bounces off (not before the ranger's first shot)
+    const at = 1 + Math.floor(rand() * (rounds.length - 1)); rounds.splice(at, 0, { by: 1 - n, move: "block" });
+  }
+  for (const n of [0, 1]) if (pets[n].cls === "bard" && rand() < 0.7) { // a lullaby: the other pet dozes through a turn while the bard hits it
+    const spots = rounds.map((r, j) => (j > 0 && r.by === n && (r.move === "hit" || r.move === "special") ? j : -1)).filter((j) => j > 0);
+    if (spots.length) { const j = spots[Math.floor(rand() * spots.length)]; rounds.splice(j, 0, { by: n, move: "sleep" }); }
+  }
   return { winner, rounds };
 }
 
