@@ -942,7 +942,7 @@ await test("test version: an admin's pretend opponent keeps its pet while the ad
   assert.ok(r.body.state.pets.Bob && !r.body.state.pets.Rival);
   r = await c("/api/battle", { act: "card", pet: { kind: "potato", name: "Pip", level: 20, cls: "ranger" } });
   assert.ok(r.body.state.pets.Bob, "a named one is kept too");
-  assert.equal((await c("/api/admin/battle-test", { act: "rival", name: "Ann", pet: { kind: "carrot", name: "x", level: 9 } })).status, 409); // a real member
+  assert.equal((await c("/api/admin/battle-test", { act: "rival", name: "Ann", pet: { kind: "carrot", name: "x", level: 9 } })).status, 409); // yourself
   // and never on the live version
   const live = makeEnv({ HOUSEHOLDS: JSON.stringify({ h: { "admin@example.com": "Ann" } }) });
   assert.equal((await call("/api/admin/battle-test", { e: live, email: "admin@example.com", body: { act: "clear" } })).status, 404);

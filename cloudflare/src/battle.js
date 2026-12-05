@@ -141,7 +141,7 @@ export function battleTest(state, act, body, user, today, members) {
   const cards = state.pets || (state.pets = {});
   if (act === "rival") {
     const name = String(body.name || RIVAL).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || RIVAL;
-    if (members.includes(name)) throw new Error("That's a real member: pick someone else");
+    if (name === user || (cards[name] && name !== rivalOf(state))) throw new Error("They've got a real pet: pick someone else"); // a real member is fine on the test version, unless their own phone has a pet here
     const was = rivalOf(state);
     if (was !== name) { delete cards[was]; state.battles = (state.battles || []).filter((b) => b.from !== was && b.to !== was); }
     state.testRival = name;

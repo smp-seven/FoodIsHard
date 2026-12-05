@@ -34,11 +34,11 @@ function sandboxHtml(v) {
 /** Pet battles on one phone (test version only): a pretend household member, "Rival". */
 function battleSandbox(opt) {
   const rn = app.state.testRival || "Rival", r = ((app.state && app.state.pets) || {})[rn];
-  const real = new Set(((app.account && app.account.household && app.account.household.members) || []).map((m) => m.name)); // real members battle from their own phones
-  const names = [...new Set([...household().adults.map((p) => p.name).filter((n) => n && n !== app.user && !real.has(n)), "Rival"])];
+  const pets = (app.state && app.state.pets) || {}; // anyone whose own phone has a pet here battles from that phone
+  const names = [...new Set([...household().adults.map((p) => p.name).filter((n) => n && n !== app.user && (!pets[n] || n === rn)), "Rival"])];
   return `<p class="section-label">Pet battles (test version only)</p>
     <div class="card" style="padding:12px 14px;display:grid;gap:8px">
-      <label class="row between">Who <select class="input" id="sbRName" style="width:auto">${names.map((n) => opt(n, rn, esc(n))).join("")}</select></label>
+      <label class="row between">Who <select class="input" id="sbRName" style="width:auto">${names.map((n) => opt(n, app.state.testRival || names[0], esc(n))).join("")}</select></label>
       <label class="row between">Pet <select class="input" id="sbRKind" style="width:auto">${FIHPet.kinds().map((k) => opt(k, r ? r.kind : "carrot", k)).join("")}</select></label>
       <label class="row between">Class <select class="input" id="sbRCls" style="width:auto">${opt("", r ? r.cls : "", "none")}${Object.entries(FIHPet.classes()).map(([k, v]) => opt(k, r && r.cls, v)).join("")}</select></label>
       <label class="row between">Level <input class="input" id="sbRLevel" type="number" min="1" max="100" value="${r ? r.level : 10}" style="width:90px"></label>
