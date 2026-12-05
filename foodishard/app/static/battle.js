@@ -68,13 +68,74 @@
     heartOff: [".E.E.", "EEEEE", "EEEEE", ".EEE.", "..E.."],
     whoosh: ["W.W.W", ".....", "W.W.W"],
     cloud: ["...WWW....", ".WWWWWWW..", "WWWWWWWWWW", ".WWWWWWWW."],
+    spk: ["....K.....K.", "...KK..K..K.", "KKKWK...K.K.", "KWWWK.K.K.K.", "KWWWK.K.K.K.", "KKKWK...K.K.", "...KK..K..K.", "....K.....K."],
+    spkOff: ["....K.......", "...KK.......", "KKKWK.K...K.", "KWWWK..K.K..", "KWWWK...K...", "KKKWK..K.K..", "...KK.K...K.", "....K......."],
   };
+  const OUTLINED = new Set(["note", "note2", "zz"]); // dark shapes get a white edge, so they show up at night too
   const art = (name, s = 4, cls = "") => {
-    const g = ART[name], w = g[0].length, h = g.length;
+    let g = ART[name];
+    if (OUTLINED.has(name)) {
+      const W0 = g[0].length + 2, H0 = g.length + 2, at = (x, y) => (g[y - 1] && g[y - 1][x - 1]) || ".";
+      g = Array.from({ length: H0 }, (_, y) => Array.from({ length: W0 }, (_, x) => {
+        if (at(x, y) !== ".") return at(x, y);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (at(x + dx, y + dy) !== ".") return "W";
+        return ".";
+      }).join(""));
+    }
+    const w = g[0].length, h = g.length;
     const rects = g.flatMap((row, y) => [...row].map((c, x) => (PAL[c] ? `<rect x="${x}" y="${y}" width="1" height="1" fill="${PAL[c]}"/>` : ""))).join("");
     return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" width="${w * s}" height="${h * s}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
   };
   const sprite = (p, mood) => FIHPet.svg(p.kind, mood, 84, false, p.cls);
+
+  // ---- little chiptune sounds, made on the phone (off unless turned on with the speaker) ----
+  const SOUND = "fihBattleSound";
+  let ac = null;
+  const soundOn = () => { try { return localStorage.getItem(SOUND) === "1"; } catch { return false; } };
+  function tone(freq, ms, { type = "square", vol = 0.05, to = null, at = 0 } = {}) {
+    if (!soundOn()) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume();
+      const t = ac.currentTime + at / 1000, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + ms / 1000);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + ms / 1000 + 0.02);
+    } catch { /* no sound here */ }
+  }
+  function noise(ms, { vol = 0.04, at = 0, from = 3000, to = 300 } = {}) {
+    if (!soundOn()) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume();
+      const t = ac.currentTime + at / 1000, len = Math.ceil(ac.sampleRate * ms / 1000), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+      for (let k = 0; k < len; k++) d[k] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = buf; f.type = "bandpass"; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + ms / 1000);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+      src.connect(f).connect(g).connect(ac.destination); src.start(t);
+    } catch { /* no sound here */ }
+  }
+  const notes = (list, gap, o = {}) => list.forEach((f, k) => tone(f, gap * 1.4, { ...o, at: k * gap }));
+  const SFX = {
+    vs: () => { noise(120, { vol: 0.06, from: 900, to: 120 }); tone(110, 160, { type: "triangle", vol: 0.08 }); },
+    hit: () => { noise(90, { vol: 0.06, from: 2000, to: 400 }); tone(180, 120, { to: 70 }); },
+    big: () => { noise(160, { vol: 0.07, from: 2500, to: 200 }); tone(140, 200, { to: 50, vol: 0.06 }); },
+    heart: () => tone(660, 140, { to: 330, vol: 0.035 }),
+    miss: () => noise(220, { vol: 0.035, from: 600, to: 3000 }),
+    wizard: () => notes([880, 1175, 1568, 2093], 55, { vol: 0.03 }),
+    ranger: () => { tone(320, 120, { type: "triangle", to: 900, vol: 0.05 }); noise(160, { vol: 0.03, from: 4000, to: 1500, at: 60 }); },
+    knight: () => noise(220, { vol: 0.05, from: 5000, to: 800 }),
+    bard: () => { [262, 330, 392].forEach((f) => tone(f, 380, { vol: 0.025 })); },
+    block: () => { tone(1320, 300, { type: "triangle", vol: 0.05 }); tone(1980, 250, { type: "sine", vol: 0.03, at: 40 }); },
+    sleep: () => notes([784, 659, 523, 392], 200, { type: "triangle", vol: 0.04 }),
+    win: () => notes([523, 659, 784, 1047], 110, { vol: 0.04 }),
+    lose: () => notes([392, 330, 262], 160, { type: "triangle", vol: 0.04 }),
+    encore: () => notes([523, 784, 659, 1047, 784, 1319], 90, { vol: 0.035 }),
+    ambush: () => { noise(400, { vol: 0.04, from: 1500, to: 700 }); tone(220, 160, { to: 440, at: 380 }); },
+    rewind: () => tone(1200, 900, { type: "sawtooth", to: 150, vol: 0.025 }),
+    on: () => notes([660, 990], 70, { vol: 0.03 }),
+  };
+  const sfx = (k) => SFX[k] && SFX[k]();
+  const speaker = () => `<button class="bt-sound" data-act="battleSound" aria-label="${soundOn() ? "Sound on" : "Sound off"}" aria-pressed="${soundOn()}">${art(soundOn() ? "spk" : "spkOff", 2)}</button>`;
   const MOVES = {
     knight: (a) => `${a} charges in with a sword swipe!`,
     wizard: (a) => `${a} casts a sparkle bolt!`,
@@ -92,7 +153,7 @@
       return `<div class="bt-side ${n === L ? "bt-l" : "bt-r"}" data-side="${n}"><div class="bt-pet" data-pet><div class="bt-flip">${sprite(p, "happy")}</div></div>
         ${hearts(n)}<b class="bt-name">${esc(called(p, owner))}</b><span class="small muted">Level ${p.level}${p.cls ? ` · ${esc(cap(p.cls))}` : ""}</span></div>`; };
     return `<p class="eyebrow">Pet battle · ${esc(dayName(b))}</p><h1 class="title" style="font-size:22px;margin-bottom:10px">${KINDS[b.kind].q}</h1>
-      <div class="bt-arena" data-arena><span class="bt-cloud" style="left:8%;top:6px">${art("cloud", 3)}</span><span class="bt-cloud" style="left:58%;top:14px;animation-delay:-6s">${art("cloud", 2)}</span>${side(L)}<div class="bt-vs" data-vs>VS</div>${side(1 - L)}<div class="bt-fx" data-fx></div><div class="bt-ground"></div></div>
+      <div class="bt-arena" data-arena><span class="bt-cloud" style="left:8%;top:6px">${art("cloud", 3)}</span><span class="bt-cloud" style="left:58%;top:14px;animation-delay:-6s">${art("cloud", 2)}</span>${side(L)}<div class="bt-vs" data-vs>VS</div>${side(1 - L)}<div class="bt-fx" data-fx></div><div class="bt-ground"></div>${speaker()}</div>
       <p class="bt-say" data-say aria-live="polite">&nbsp;</p><div data-end></div>
       <button class="pet-link bt-skip" data-act="battleSkip">Skip</button>`;
   }
@@ -126,7 +187,7 @@
       el.remove();
     };
     const boom = async (n, big) => {
-      const el = fx(art(big ? "pow" : "star", big ? 6 : 5), n, { y: -6 });
+      const el = fx(art(big ? "pow" : "star", big ? 6 : 5), n, { y: -6 }); sfx(big ? "big" : "hit");
       face(n, "shocked");
       await Promise.all([
         anim(el, [{ transform: "translate(-50%,-50%) scale(.3)", opacity: 1 }, { transform: "translate(-50%,-50%) scale(1.2)", opacity: 1, offset: 0.4 }, { transform: "translate(-50%,-50%) scale(1.4)", opacity: 0 }], 420),
@@ -135,7 +196,7 @@
       el.remove();
       hp[n] = Math.max(0, hp[n] - 1);
       const h = side(n).querySelectorAll("[data-hp] i")[hp[n]];
-      if (h) { await anim(h, [{ transform: "scale(1)" }, { transform: "scale(1.5) translateY(-6px)", opacity: 0.4 }, { transform: "scale(1)", opacity: 1 }], 260); h.classList.remove("on"); h.innerHTML = art("heartOff", 3); }
+      if (h) { sfx("heart"); await anim(h, [{ transform: "scale(1)" }, { transform: "scale(1.5) translateY(-6px)", opacity: 0.4 }, { transform: "scale(1)", opacity: 1 }], 260); h.classList.remove("on"); h.innerHTML = art("heartOff", 3); }
       face(n, hp[n] ? "happy" : "sad");
     };
     const lunge = (n, far = 34) => anim(petEl(n), [{ transform: "translateX(0)" }, { transform: `translateX(${dir(n) * far}px) translateY(-6px)`, offset: 0.45 }, { transform: "translateX(0)" }], 360);
@@ -152,12 +213,13 @@
     if (b.redone) {
       const wz = b.redone === b.from ? 0 : 1;
       say(`${name(wz)} turns back time!`);
+      sfx("rewind");
       await anim(q("[data-arena]"), [{ filter: "hue-rotate(0) saturate(1)" }, { filter: "hue-rotate(200deg) saturate(2)", offset: 0.5 }, { filter: "hue-rotate(360deg) saturate(1)" }], 1100);
       for (let k = 0; k < 6 && live(); k++) { const t = fx(art("twinkle", 4), k % 2, { x: (k * 17) % 40 - 20, y: -30 + (k * 11) % 30 }); anim(t, [{ opacity: 1 }, { opacity: 0, transform: "translate(-50%,-80%)" }], 500).then(() => t.remove()); await wait(90); }
       if (!live()) return; await wait(300);
     }
     if (b.ambush) {
-      say(`Ambush! ${name(0)} leaps out of the bushes!`);
+      say(`Ambush! ${name(0)} leaps out of the bushes!`); sfx("ambush");
       for (let k = 0; k < 5; k++) { const l = fx(art("leaf", 4), 0, { x: k * 9 - 18, y: -40 }); anim(l, [{ transform: "translate(-50%,-50%) rotate(0)" }, { transform: `translate(calc(-50% + ${k * 6 - 12}px), 30px) rotate(${180 + k * 40}deg)`, opacity: 0 }], 900).then(() => l.remove()); }
       await anim(petEl(0), [{ transform: "translateY(-90px)" }, { transform: "translateY(0)", offset: 0.6 }, { transform: "translateY(-10px)", offset: 0.8 }, { transform: "translateY(0)" }], 700, { easing: "ease-in" });
       face(1, "shocked"); await wait(500); face(1, "happy");
@@ -167,6 +229,7 @@
         anim(petEl(L), [{ transform: "translateX(-80px)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 }], 500),
         anim(petEl(1 - L), [{ transform: "translateX(80px)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 }], 500),
       ]);
+      sfx("vs");
       await anim(q("[data-vs]"), [{ transform: "scale(0)" }, { transform: "scale(1.5)", offset: 0.6 }, { transform: "scale(1)" }], 400);
     }
     for (const n of [0, 1]) if (b.pets[n].vow && live()) {
@@ -197,11 +260,11 @@
       if (!live()) return;
       const at = r.by, df = 1 - at, A = b.pets[at];
       if (r.move === "miss") {
-        say(`${name(at)} swings… ${name(df)} dodges!`);
+        say(`${name(at)} swings… ${name(df)} dodges!`); sfx("miss");
         await Promise.all([lunge(at, 26), anim(petEl(df), [{ transform: "translateY(0)" }, { transform: "translateY(-34px)", offset: 0.4 }, { transform: "translateY(0)" }], 420, { easing: "ease-in-out" })]);
         const w = fx(art("whoosh", 4), df, { x: -dir(df) * 30 }); await anim(w, [{ opacity: 1 }, { opacity: 0 }], 300); w.remove();
       } else if (r.move === "block") { // a wizard's barrier: the attack bounces off
-        say(`${name(df)} conjures a barrier!`);
+        say(`${name(df)} conjures a barrier!`); sfx("block");
         const bub = fx(art("bubble", 7), df, { y: -4 });
         anim(bub, [{ transform: "translate(-50%,-50%) scale(.2)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1)", opacity: 0.9 }], 250);
         await lunge(at, 30);
@@ -209,7 +272,7 @@
         say(`${name(at)}'s attack bounces off!`);
         await anim(bub, [{ opacity: 0.9 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.2)" }], 350); bub.remove();
       } else if (r.move === "sleep") { // a bard's lullaby
-        say(`${name(at)} sings a lullaby…`);
+        say(`${name(at)} sings a lullaby…`); sfx("sleep");
         const sway = anim(petEl(at), [{ transform: "rotate(0)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(6deg)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(0)" }], 1000);
         await Promise.all([sway, ...[0, 1, 2].map((t) => wait(t * 220).then(() => fly(art(t % 2 ? "note2" : "note", 3), at, 800, { arc: 24 + t * 8, y: -10 })))]);
         dozing = df; face(df, "happy"); say(`${name(df)} nods off!`);
@@ -218,7 +281,7 @@
         await wait(700);
       } else {
         say(r.move === "opener" ? `${name(at)} strikes first!` : r.move === "special" ? MOVES[A.cls](name(at)) : HITS[(k + at) % HITS.length](name(at), name(df)));
-        if (r.move === "hit") await lunge(at); else { await special(at, df); shake(); }
+        if (r.move === "hit") await lunge(at); else { sfx(A.cls); await special(at, df); shake(); }
         if (df === dozing) { dozing = -1; q("[data-zz]")?.remove(); } // a hit wakes it up
         await boom(df, r.move !== "hit");
       }
@@ -227,7 +290,7 @@
     if (!live()) return;
     if (b.encore) { // the bard takes a bow and plays again
       const w = b.winner === b.from ? 0 : 1;
-      say(`Encore! ${name(w)} plays another!`);
+      say(`Encore! ${name(w)} plays another!`); sfx("encore");
       const notes = [0, 1, 2, 3, 4].map((k) => wait(k * 120).then(() => { const n = fx(art(k % 2 ? "note2" : "note", 4), w, { x: (k - 2) * 14, y: -30 });
         return anim(n, [{ transform: "translate(-50%,-50%)", opacity: 1 }, { transform: `translate(calc(-50% + ${(k - 2) * 10}px), -140%)`, opacity: 0 }], 900).then(() => n.remove()); }));
       await Promise.all([anim(petEl(w), [{ transform: "rotate(0)" }, { transform: "rotate(-10deg)" }, { transform: "rotate(10deg)" }, { transform: "rotate(-10deg)" }, { transform: "rotate(0)" }], 900), ...notes]);
@@ -248,6 +311,7 @@
     }
     const who2 = b.winner === me() ? "You" : b.winner;
     q("[data-say]").textContent = `${called(b.pets[w], w ? b.to : b.from)} wins!`;
+    if (!fast) sfx(b.winner === me() || (b.from !== me() && b.to !== me()) ? "win" : "lose");
     q(".bt-skip")?.remove();
     const day = dayName(b), future = dateOf(b) >= today();
     const you = b.winner === me();
@@ -347,6 +411,11 @@
     },
     battleWatch: (d) => watch(d.id),
     battleSkip: () => app.battleSkip && app.battleSkip(),
+    battleSound: (d, el) => {
+      const on = !soundOn(); try { localStorage.setItem(SOUND, on ? "1" : "0"); } catch { /* fine */ }
+      if (on) sfx("on");
+      el.outerHTML = speaker();
+    },
     battleRedo: async (d) => {
       try { await call({ act: "redo", id: d.id }); watch(d.id); render(); } catch (e) { toast(e.message); }
     },
