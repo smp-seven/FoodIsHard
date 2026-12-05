@@ -28,7 +28,7 @@ import {
 /** The phone says what level its pet is: believed, up to here (no faking your way to level 9999). */
 const LEVEL_MAX = 100;
 import { Directory, POT_MOMENTS, SEEDS } from "./directory.js";
-import { battleAct, battleForget, battleTest, RIVAL } from "./battle.js";
+import { battleAct, battleForget, battleTest } from "./battle.js";
 
 export { Directory };
 
@@ -201,8 +201,7 @@ async function api(request, env, who, url) {
     const body = await readBody(request);
     if (!body || !["card", "challenge", "answer", "cancel", "redo"].includes(body.act)) return json({ error: "Unknown" }, 400);
     const members = (await dir.householdMembers(who.household)).map((m) => m.name);
-    if (env.STAGING && who.admin) members.push(RIVAL); // the test version's pretend opponent stays
-    try { return json({ ...(await household(env, who.household).battle(body.act, body, who.name, members, ukDate(Date.now()))), user: who.name }); }
+    try { return json({ ...(await household(env, who.household).battle(body.act, body, who.name, members, ukDate(Date.now()), !!env.STAGING && who.admin)), user: who.name }); }
     catch (err) { return json({ error: String(err.message || err).slice(0, 100) }, 409); }
   }
 
@@ -465,8 +464,9 @@ export class Household extends DurableObject {
     }
     return { state };
   }
-  async battle(act, body, user, members, today) {
+  async battle(act, body, user, members, today, testing = false) {
     const state = await this.load();
+    if (testing && state.testRival) members = [...members, state.testRival]; // the test version's pretend opponent stays
     const before = structuredClone(state);
     try { battleAct(state, act, body, user, today, members); await this.save(); }
     catch (err) { this.state = before; throw err; }

@@ -133,33 +133,43 @@ export function battleAct(state, act, body, user, today, members, rand = Math.ra
   state.rev = (state.rev || 0) + 1;
 }
 
-/** The test version only: a pretend household member ("Rival") for an admin to battle on one phone. */
+/** The test version only: a pretend household member for an admin to battle on one phone. It goes by the name of
+    one of the household's grown-ups (so it reads like the real thing), or "Rival". */
 export const RIVAL = "Rival";
+export const rivalOf = (state) => state.testRival || RIVAL;
 export function battleTest(state, act, body, user, today, members) {
-  const cards = state.pets || (state.pets = {}), all = [...members, RIVAL];
-  if (act === "rival") { cards[RIVAL] = { ...cleanCard(body.pet), at: Math.floor(Date.now() / 1000) }; state.rev = (state.rev || 0) + 1; return; }
+  const cards = state.pets || (state.pets = {});
+  if (act === "rival") {
+    const name = String(body.name || RIVAL).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40) || RIVAL;
+    if (members.includes(name)) throw new Error("That's a real member: pick someone else");
+    const was = rivalOf(state);
+    if (was !== name) { delete cards[was]; state.battles = (state.battles || []).filter((b) => b.from !== was && b.to !== was); }
+    state.testRival = name;
+    cards[name] = { ...cleanCard(body.pet), at: Math.floor(Date.now() / 1000) }; state.rev = (state.rev || 0) + 1; return;
+  }
+  const RIVAL_NOW = rivalOf(state), all = [...members, RIVAL_NOW];
   if (act === "clear") {
     state.battles = [];
-    for (const n of [user, RIVAL]) if (cards[n]) { delete cards[n].vow; delete cards[n].ambushed; delete cards[n].redid; }
+    for (const n of [user, RIVAL_NOW]) if (cards[n]) { delete cards[n].vow; delete cards[n].ambushed; delete cards[n].redid; }
     state.rev = (state.rev || 0) + 1; return;
   }
-  if (!cards[RIVAL]) throw new Error("Set up the rival first");
+  if (!cards[RIVAL_NOW]) throw new Error("Set up the rival first");
   if (act === "challenge") { // the rival challenges (or ambushes) you on the first day it can
     const kind = BATTLE_KINDS.includes(body.kind) ? body.kind : "choose", list = state.battles || [];
-    if (body.ambush) { cards[RIVAL].cls = "ranger"; delete cards[RIVAL].ambushed; }
+    if (body.ambush) { cards[RIVAL_NOW].cls = "ranger"; delete cards[RIVAL_NOW].ambushed; }
     for (let n = 0; n < 14; n++) {
       const d = new Date(today + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n);
       const i = ((d.getUTCDay() + 6) % 7 - (+(state.settings && state.settings.weekStartDay) || 0) + 7) % 7; // the household's own week
       const w = new Date(d); w.setUTCDate(w.getUTCDate() - i); const week = w.toISOString().slice(0, 10);
       if (list.some((b) => b.week === week && b.i === i && b.kind === kind && ["open", "done"].includes(b.status))) continue;
-      return battleAct(state, "challenge", { week, i, kind, to: user, ambush: !!body.ambush }, RIVAL, today, all);
+      return battleAct(state, "challenge", { week, i, kind, to: user, ambush: !!body.ambush }, RIVAL_NOW, today, all);
     }
     throw new Error("No free days in the next two weeks");
   }
   if (act === "answer") { // the rival answers everything you've sent it
-    const open = (state.battles || []).filter((b) => b.to === RIVAL && b.status === "open");
+    const open = (state.battles || []).filter((b) => b.to === RIVAL_NOW && b.status === "open");
     if (!open.length) throw new Error("Nothing waiting for the rival");
-    for (const b of open) battleAct(state, "answer", { id: b.id, accept: !!body.accept }, RIVAL, today, all);
+    for (const b of open) battleAct(state, "answer", { id: b.id, accept: !!body.accept }, RIVAL_NOW, today, all);
     return;
   }
   throw new Error("Unknown");

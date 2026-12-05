@@ -33,16 +33,19 @@ function sandboxHtml(v) {
 }
 /** Pet battles on one phone (test version only): a pretend household member, "Rival". */
 function battleSandbox(opt) {
-  const r = ((app.state && app.state.pets) || {}).Rival;
+  const rn = app.state.testRival || "Rival", r = ((app.state && app.state.pets) || {})[rn];
+  const real = new Set(((app.account && app.account.household && app.account.household.members) || []).map((m) => m.name)); // real members battle from their own phones
+  const names = [...new Set([...household().adults.map((p) => p.name).filter((n) => n && n !== app.user && !real.has(n)), "Rival"])];
   return `<p class="section-label">Pet battles (test version only)</p>
     <div class="card" style="padding:12px 14px;display:grid;gap:8px">
-      <label class="row between">Rival <select class="input" id="sbRKind" style="width:auto">${FIHPet.kinds().map((k) => opt(k, r ? r.kind : "carrot", k)).join("")}</select></label>
+      <label class="row between">Who <select class="input" id="sbRName" style="width:auto">${names.map((n) => opt(n, rn, esc(n))).join("")}</select></label>
+      <label class="row between">Pet <select class="input" id="sbRKind" style="width:auto">${FIHPet.kinds().map((k) => opt(k, r ? r.kind : "carrot", k)).join("")}</select></label>
       <label class="row between">Class <select class="input" id="sbRCls" style="width:auto">${opt("", r ? r.cls : "", "none")}${Object.entries(FIHPet.classes()).map(([k, v]) => opt(k, r && r.cls, v)).join("")}</select></label>
       <label class="row between">Level <input class="input" id="sbRLevel" type="number" min="1" max="100" value="${r ? r.level : 10}" style="width:90px"></label>
       <button class="btn sm primary" data-act="sbRival">${r ? "Update the rival" : "Add a rival"}</button>
-      ${r ? `<p class="small muted" style="margin:0">Challenge "Rival" from any day in the week, or:</p>
-      <div class="chips wrap"><button class="chip" data-act="sbBattle" data-a="challenge" data-k="choose">Rival challenges me: chooses</button><button class="chip" data-act="sbBattle" data-a="challenge" data-k="cook">Rival challenges me: on dinner</button>
-        <button class="chip" data-act="sbBattle" data-a="ambush">Rival ambushes me</button><button class="chip" data-act="sbBattle" data-a="answer" data-y="1">Rival accepts mine</button><button class="chip" data-act="sbBattle" data-a="decline">Rival turns mine down</button>
+      ${r ? `<p class="small muted" style="margin:0">Challenge ${esc(rn)} from any day in the week, or:</p>
+      <div class="chips wrap"><button class="chip" data-act="sbBattle" data-a="challenge" data-k="choose">They challenge me: chooses</button><button class="chip" data-act="sbBattle" data-a="challenge" data-k="cook">They challenge me: on dinner</button>
+        <button class="chip" data-act="sbBattle" data-a="ambush">They ambush me</button><button class="chip" data-act="sbBattle" data-a="answer" data-y="1">They accept mine</button><button class="chip" data-act="sbBattle" data-a="decline">They turn mine down</button>
         <button class="chip" data-act="sbBattle" data-a="clear">Clear all battles</button></div>` : ""}
     </div>`;
 }
@@ -55,7 +58,7 @@ async function sbBattleCall(body) {
 }
 Object.assign(ACTIONS, {
   sbRival: async () => {
-    try { await sbBattleCall({ act: "rival", pet: { kind: $("#sbRKind").value, name: "Rival", level: Math.max(1, Math.min(100, +$("#sbRLevel").value || 1)), cls: $("#sbRCls").value } }); toast("Rival ready"); sbRedraw(); }
+    try { await sbBattleCall({ act: "rival", name: $("#sbRName").value, pet: { kind: $("#sbRKind").value, name: "Rival", level: Math.max(1, Math.min(100, +$("#sbRLevel").value || 1)), cls: $("#sbRCls").value } }); toast(`${$("#sbRName").value} is ready`); sbRedraw(); }
     catch (e) { toast(e.message); }
   },
   sbBattle: async (d) => {
