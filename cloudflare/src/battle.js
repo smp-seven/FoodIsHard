@@ -130,9 +130,16 @@ export function battleAct(state, act, body, user, today, members, rand = Math.ra
     mine.redid = weekOf(today);
     const first = { winner: b.winner, rounds: b.rounds };
     const was = list.find((x) => x.encoreOf === b.id); if (was) list.splice(list.indexOf(was), 1); // a redo undoes an encore too
+    delete b.cook; list.forEach((x) => { if (x.encoreOf === b.id) delete x.cook; });
     if (b.encore) { const bd = cards[b.winner]; if (bd && bd.encored === today) delete bd.encored; delete b.encore; } // and gives the bard it back
     fightOver(b, cards, rand, now, list, today, b.from === user ? 0 : 1);
     if (b.status === "done") { b.redone = user; b.first = first; }
+  } else if (act === "assign") { // whoever won "who makes/buys dinner" says who's on it: themselves or anyone in the household
+    const b = find(), name = String(body.name || "");
+    const people = [...members, ...((state.settings && state.settings.people) || []).map((p) => p && p.name).filter(Boolean)];
+    if (b.kind !== "cook" || b.status !== "done" || b.winner !== user) throw new Error("That's not yours to choose");
+    if (!people.includes(name)) throw new Error("Pick someone in the household");
+    b.cook = name;
   } else if (act === "cancel") {
     const b = find();
     if (b.from !== user || b.status !== "open") throw new Error("That challenge has gone");

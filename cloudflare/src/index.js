@@ -199,7 +199,7 @@ async function api(request, env, who, url) {
   if (path === "/api/battle" && post) {
     const blocked = await termsBlock(); if (blocked) return blocked;
     const body = await readBody(request);
-    if (!body || !["card", "challenge", "answer", "cancel", "redo"].includes(body.act)) return json({ error: "Unknown" }, 400);
+    if (!body || !["card", "challenge", "answer", "cancel", "redo", "assign"].includes(body.act)) return json({ error: "Unknown" }, 400);
     const members = (await dir.householdMembers(who.household)).map((m) => m.name);
     try { return json({ ...(await household(env, who.household).battle(body.act, body, who.name, members, ukDate(Date.now()), !!env.STAGING && who.admin)), user: who.name }); }
     catch (err) { return json({ error: String(err.message || err).slice(0, 100) }, 409); }

@@ -303,6 +303,8 @@
     }
     finish(b, b.winner === b.from ? 0 : 1, false);
   }
+  /** The "who makes/buys" result for a fight: the fight itself, or the one an encore settled alongside it. */
+  const cookOf = (b) => (b.kind === "cook" ? b : b.encore ? list().find((x) => x.encoreOf === b.id) : null);
   function finish(b, w, fast) {
     const box = $("#sheetBody"); if (!box.querySelector("[data-arena]")) return;
     const q = (s) => box.querySelector(s), l = 1 - w;
@@ -319,16 +321,19 @@
     if (!fast) sfx(b.winner === me() || (b.from !== me() && b.to !== me()) ? "win" : "lose");
     q(".bt-skip")?.remove();
     const day = dayName(b), future = dateOf(b) >= today();
-    const you = b.winner === me();
-    const line = b.encore ? `${who2} ${you ? "choose" : "chooses"} ${day}'s dinner and ${you ? "make/buy" : "makes/buys"} it.`
-      : b.kind === "choose" ? `${who2} ${you ? "choose" : "chooses"} ${day}'s dinner.` : `${who2} ${you ? "make/buy" : "makes/buys"} ${day}'s dinner.`;
+    const you = b.winner === me(), cookRec = cookOf(b);
+    const onIt = cookRec && cookRec.cook ? `${cookRec.cook === me() ? "You make/buy" : `${cookRec.cook} makes/buys`} it.` : `${who2} ${you ? "pick" : "picks"} who makes/buys it.`;
+    const line = b.encore ? `${who2} ${you ? "choose" : "chooses"} ${day}'s dinner. ${onIt}`
+      : b.kind === "choose" ? `${who2} ${you ? "choose" : "chooses"} ${day}'s dinner.` : `${day}'s dinner: ${onIt}`;
     const mine = cards()[me()] || {};
     const canRedo = future && b.winner !== me() && (b.from === me() || b.to === me()) && !b.redone && mine.cls === "wizard" && mine.redid !== thisWeek();
     const btns = [];
     if ((b.kind === "choose" || b.encore) && b.winner === me() && future) btns.push(`<button class="btn primary" data-act="battleChoose" data-id="${b.id}">Choose the dinner</button>`, `<button class="btn" data-act="battleTakeaway" data-id="${b.id}">Takeaway</button>`);
     if (canRedo) btns.push(`<button class="btn" data-act="battleRedo" data-id="${b.id}">✨ Turn back time</button>`);
     btns.push(`<button class="btn ${btns.length ? "ghost" : "primary"}" data-close>Done</button>`);
-    q("[data-end]").innerHTML = `<p style="text-align:center;margin:0 0 12px"><b>${esc(line)}</b></p><div class="row wrap" style="gap:8px;justify-content:center">${btns.join("")}</div>`;
+    const people = [...new Set([me(), ...household().adults.map((p) => p.name).filter(Boolean)])];
+    const pick = cookRec && you && future ? `<p class="small muted" style="text-align:center;margin:0 0 6px">Who's on dinner?</p><div class="chips wrap" style="justify-content:center;margin-bottom:12px">${people.map((n) => `<button class="chip ${cookRec.cook === n ? "on" : ""}" data-act="battleAssign" data-id="${cookRec.id}" data-n="${esc(n)}">${n === me() ? "Me" : esc(n)}</button>`).join("")}</div>` : "";
+    q("[data-end]").innerHTML = `<p style="text-align:center;margin:0 0 12px"><b>${esc(line)}</b></p>${pick}<div class="row wrap" style="gap:8px;justify-content:center">${btns.join("")}</div>`;
   }
 
   // ---- sheets ----
@@ -372,7 +377,9 @@
       if (b.status === "done") {
         const fight = b.encoreOf ? list().find((x) => x.id === b.encoreOf) || b : b, mine = fight.from === me() || fight.to === me();
         if (mine && !seen().includes(seenKey(fight))) return b.encoreOf ? "" : `<button class="pill warn bt-tag" data-act="battleWatch" data-id="${fight.id}">⚔️ Watch the result</button>`;
-        return `<button class="pill accent bt-tag" data-act="battleWatch" data-id="${fight.id}">${KINDS[b.kind].icon} ${esc(KINDS[b.kind].tag(b.winner === me(), b.winner))}</button>`;
+        const text = b.kind !== "cook" ? KINDS.choose.tag(b.winner === me(), b.winner)
+          : b.cook ? (b.cook === me() ? "You're on dinner" : `${b.cook}'s on dinner`) : b.winner === me() ? "You pick who's on dinner" : `${b.winner} picks who's on dinner`;
+        return `<button class="pill ${b.kind === "cook" && !b.cook && b.winner === me() ? "warn" : "accent"} bt-tag" data-act="battleWatch" data-id="${fight.id}">${KINDS[b.kind].icon} ${esc(text)}</button>`;
       }
       if (b.status !== "open" || dateOf(b) < today()) return "";
       if (b.to === me()) return `<button class="pill warn bt-tag" data-act="battleOpen" data-id="${b.id}">⚔️ Challenge from ${esc(b.from)}</button>`;
@@ -416,6 +423,12 @@
     },
     battleWatch: (d) => watch(d.id),
     battleSkip: () => app.battleSkip && app.battleSkip(),
+    battleAssign: async (d) => {
+      try { await call({ act: "assign", id: d.id, name: d.n }); } catch (e) { return toast(e.message); }
+      const rec = list().find((x) => x.id === d.id), fight = rec && rec.encoreOf ? list().find((x) => x.id === rec.encoreOf) : rec;
+      if (fight) finish(fight, fight.winner === fight.from ? 0 : 1, true);
+      toast(d.n === me() ? "You're on dinner" : `${d.n}'s on dinner`); render();
+    },
     battleSound: (d, el) => {
       const on = !soundOn(); try { localStorage.setItem(SOUND, on ? "1" : "0"); } catch { /* fine */ }
       if (on) sfx("on");

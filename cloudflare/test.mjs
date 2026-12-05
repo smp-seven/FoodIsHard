@@ -873,6 +873,16 @@ await test("pet battles: cards, challenge, accept or decline, one per day and ki
   assert.ok(lands(b.rounds, 1 - winIdx) < battle.hpOf(b.pets[winIdx]));
   assert.equal((await c("sam@example.com", { act: "answer", id, accept: true })).status, 409); // settled
   assert.equal((await c("alex@example.com", { act: "challenge", week, i: 2, kind: "choose", to: "Sam" })).status, 409); // settled for that day
+  { // the winner of "who makes/buys" picks who's on dinner
+    const s5 = { pets: { A: { kind: "potato", name: "A", level: 100, cls: "" }, B: { kind: "pear", name: "B", level: 1, cls: "" } }, battles: [], settings: { people: [{ name: "Ann" }, { name: "Gran" }] } };
+    battle.battleAct(s5, "challenge", { week, i: 3, kind: "cook", to: "B" }, "A", "2029-12-31", ["A", "B"]);
+    battle.battleAct(s5, "answer", { id: s5.battles[0].id, accept: true }, "B", "2029-12-31", ["A", "B"]);
+    const bt = s5.battles[0], win = bt.winner, lose = win === "A" ? "B" : "A";
+    assert.throws(() => battle.battleAct(s5, "assign", { id: bt.id, name: "Gran" }, lose, "2029-12-31", ["A", "B"]));
+    assert.throws(() => battle.battleAct(s5, "assign", { id: bt.id, name: "Stranger" }, win, "2029-12-31", ["A", "B"]));
+    battle.battleAct(s5, "assign", { id: bt.id, name: "Gran" }, win, "2029-12-31", ["A", "B"]); assert.equal(bt.cook, "Gran");
+    battle.battleAct(s5, "assign", { id: bt.id, name: lose }, win, "2029-12-31", ["A", "B"]); assert.equal(bt.cook, lose);
+  }
   r = await c("alex@example.com", { act: "challenge", week, i: 2, kind: "cook", to: "Sam" });
   const id2 = r.body.state.battles.find((x) => x.kind === "cook").id;
   r = await c("sam@example.com", { act: "answer", id: id2, accept: false });
