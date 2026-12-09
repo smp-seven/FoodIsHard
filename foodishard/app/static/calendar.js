@@ -77,6 +77,9 @@ function dinnerOn(day) {
   } catch { return null; }
 }
 
+/** List (day by day) or Month (a full month grid). Each phone remembers its own choice. */
+function calViewMode() { if (app.calView == null) { try { app.calView = localStorage.getItem("fihCalView") === "month" ? "month" : "list"; } catch { app.calView = "list"; } } return app.calView; }
+
 /** Whether to list days with nothing planned. Each phone remembers its own choice (it's a matter of taste). */
 function calShowEmpty() { try { return localStorage.getItem("fihCalEmpty") !== "0"; } catch { return true; } }
 
@@ -98,16 +101,24 @@ function viewCalendar() {
   if (st === "none") return calSetupView();
   if (st === "locked" || st === "mismatch") return calLockedView(st === "mismatch");
   if (st === "opening") return `<div class="empty"><p class="muted">Unlocking the calendar…</p></div>`;
+  return calViewMode() === "month" ? monthView() : listView();
+}
+const calSwitch = (month) => `<div class="seg cal-seg" role="tablist" aria-label="Calendar view"><button role="tab" aria-selected="${!month}" class="${month ? "" : "on"}" data-act="calView" data-v="list">List</button><button role="tab" aria-selected="${month}" class="${month ? "on" : ""}" data-act="calView" data-v="month">Month</button></div>`;
+function dayBlock(day, today) { // one day's events, shopping and dinner, with a + to add to it
+  const evs = eventsOn(day), dinner = dinnerOn(day), shop = shopOn(day);
+  return `<div class="cal-day ${day === today ? "is-today" : ""}" id="cal-${day}"><div class="cal-day-head"><span class="grow">${dayTitle(day)}</span><button class="cal-day-add" data-act="calAddOn" data-day="${day}" aria-label="Add an event on ${esc(dayTitle(day).replace(/<[^>]+>/g, ""))}">${icon("plus", 16)}</button></div>
+      ${evs.map((e) => eventCard(e, day)).join("") || (shop ? "" : `<p class="small muted cal-free">Nothing planned</p>`)}
+      ${shop ? `<button class="cal-dinner" data-act="calShop" data-week="${shop.week}">🛒 ${esc(shop.label)}</button>` : ""}
+      ${dinner ? `<button class="cal-dinner" data-act="calDinner" data-week="${dinner.week}" data-i="${dinner.i}">🍽 ${esc(dinner.name)}</button>` : ""}</div>`;
+}
+function listView() {
   const today = isoDay(new Date()), from = app.calFrom || today, days = app.calDays || 45;
   const rows = [], showEmpty = calShowEmpty();
   for (let n = 0; n < days; n++) {
-    const day = isoDay(addDays(parseISO(from), n)), evs = eventsOn(day), dinner = dinnerOn(day), shop = shopOn(day);
+    const day = isoDay(addDays(parseISO(from), n));
     // "Empty days" off: only days with something planned (and the day picked from the month, so the jump lands somewhere)
-    if (!evs.length && !shop && !showEmpty && !(n === 0 && from !== today)) continue;
-    rows.push(`<div class="cal-day ${day === today ? "is-today" : ""}" id="cal-${day}"><div class="cal-day-head"><span class="grow">${dayTitle(day)}</span><button class="cal-day-add" data-act="calAddOn" data-day="${day}" aria-label="Add an event on ${esc(dayTitle(day).replace(/<[^>]+>/g, ""))}">${icon("plus", 16)}</button></div>
-      ${evs.map((e) => eventCard(e, day)).join("") || (shop ? "" : `<p class="small muted cal-free">Nothing planned</p>`)}
-      ${shop ? `<button class="cal-dinner" data-act="calShop" data-week="${shop.week}">🛒 ${esc(shop.label)}</button>` : ""}
-      ${dinner ? `<button class="cal-dinner" data-act="calDinner" data-week="${dinner.week}" data-i="${dinner.i}">🍽 ${esc(dinner.name)}</button>` : ""}</div>`);
+    if (!showEmpty && !eventsOn(day).length && !shopOn(day) && !(n === 0 && from !== today)) continue;
+    rows.push(dayBlock(day, today));
   }
   const d0 = parseISO(from);
   return `<div class="cal-top">
@@ -117,7 +128,7 @@ function viewCalendar() {
       <button class="btn sm primary" data-act="calAdd">${icon("plus", 16)}Add</button>
       <button class="icon-btn sm plain" data-act="calMenu" aria-label="Calendar options">${icon("dots", 20)}</button></div>
     ${app.calGridOpen ? monthGrid() : ""}
-    <div class="cal-sub"><p class="cal-pull small muted grow">${app.calGridOpen ? "Tap a day to see it, or press and hold to add to it" : `<span aria-hidden="true">Tap or pull down for the whole month</span>`}</p>
+    <div class="cal-sub">${calSwitch(false)}<span class="grow"></span>
       <button class="cal-empty" data-act="calEmpty" aria-pressed="${showEmpty}">Show empty days <span class="tog" aria-hidden="true"></span></button></div>
     <div class="cal-list">${rows.join("") || `<p class="muted cal-none">Nothing planned in these ${days} days.</p>`}</div>
     <div style="text-align:center;margin:14px 0"><button class="btn sm" data-act="calMore">Show later dates</button></div>`;
@@ -145,7 +156,38 @@ function monthGrid() {
       <b>${CAL_MONTHS[first.getMonth()]} ${first.getFullYear()}</b>
       <button class="icon-btn sm plain" data-act="calMonthMove" data-d="1" aria-label="Next month">${icon("right", 18)}</button></div>
     <div class="cal-dow">${["M", "T", "W", "T", "F", "S", "S"].map((x) => `<span>${x}</span>`).join("")}</div>
-    <div class="cal-cells">${cells.join("")}</div></div>`;
+    <div class="cal-cells">${cells.join("")}</div>
+    <p class="small muted" style="margin:6px 0 0;text-align:center">Tap a day to see it, or press and hold to add to it</p></div>`;
+}
+
+// ---- The month view: the whole month at once, with each day's events as coloured bars --------------------------
+function monthView() {
+  const today = isoDay(new Date()), sel = app.calSel || today;
+  const base = parseISO(app.calMon || sel.slice(0, 8) + "01"), first = new Date(base.getFullYear(), base.getMonth(), 1);
+  const lead = (first.getDay() + 6) % 7, inMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), weeks = Math.ceil((lead + inMonth) / 7);
+  const cells = [];
+  for (let n = 0; n < weeks * 7; n++) {
+    const d = addDays(first, n - lead), day = isoDay(d), evs = eventsOn(day), out = d.getMonth() !== first.getMonth(), shop = shopOn(day);
+    const bars = evs.slice(0, evs.length > 3 ? 2 : 3).map((e) => {
+      const l = eventLook(e), bg = l.stripes ? `linear-gradient(to right,${l.stripes.map((c, i, a) => `${c} ${(i / a.length) * 100}% ${((i + 1) / a.length) * 100}%`).join(",")})` : l.bg;
+      return `<span class="mev" style="background:${bg};color:${l.stripes ? "#fff" : l.fg}">${esc(e.title)}</span>`;
+    }).join("");
+    const label = `${DOW_LONG[(d.getDay() + 6) % 7]} ${d.getDate()} ${CAL_MONTHS[d.getMonth()]}${evs.length ? `, ${evs.length} event${evs.length === 1 ? "" : "s"}` : ""}`;
+    cells.push(`<button class="cal-cell mcell ${out ? "out" : ""} ${day === today ? "today" : ""} ${day === sel ? "picked" : ""}" data-act="calSel" data-day="${day}" aria-label="${esc(label)}" aria-pressed="${day === sel}"><span class="mnum"><b>${d.getDate()}</b>${shop ? `<i class="mshop" aria-hidden="true">🛒</i>` : ""}</span>${bars}${evs.length > 3 ? `<span class="mmore" aria-hidden="true">+${evs.length - 2}</span>` : ""}</button>`);
+  }
+  const thisMonth = isoDay(first).slice(0, 7) === today.slice(0, 7);
+  return `<div class="cal-top">
+      <h2 class="cal-month" style="margin:0">${CAL_MONTHS[first.getMonth()]}${first.getFullYear() !== new Date().getFullYear() ? ` ${first.getFullYear()}` : ""}</h2>
+      <span class="grow"></span>
+      ${!thisMonth || sel !== today ? `<button class="btn sm" data-act="calMonToday">Today</button>` : ""}
+      <button class="btn sm primary" data-act="calAddSel">${icon("plus", 16)}Add</button>
+      <button class="icon-btn sm plain" data-act="calMenu" aria-label="Calendar options">${icon("dots", 20)}</button></div>
+    <div class="cal-sub">${calSwitch(true)}<span class="grow"></span>
+      <button class="icon-btn sm plain" data-act="calMonGo" data-d="-1" aria-label="Previous month">${icon("left", 20)}</button>
+      <button class="icon-btn sm plain" data-act="calMonGo" data-d="1" aria-label="Next month">${icon("right", 20)}</button></div>
+    <div class="cal-mgrid" id="calMGrid"><div class="cal-dow">${["M", "T", "W", "T", "F", "S", "S"].map((x) => `<span>${x}</span>`).join("")}</div>
+      <div class="cal-mcells">${cells.join("")}</div></div>
+    <div class="cal-list">${dayBlock(sel, today)}</div>`;
 }
 
 // ---- Adding and changing an event -----------------------------------------------------------------------------
@@ -191,6 +233,13 @@ function saveEvent(f, val) {
 // ---- Actions ----------------------------------------------------------------------------------------------------
 Object.assign(ACTIONS, {
   lifeView: (d) => { app.lifeView = d.v; try { localStorage.setItem("fihLifeView", d.v); } catch { /* fine */ } render(); scrollTo(0, 0); },
+  calView: (d) => { app.calView = d.v === "month" ? "month" : "list"; try { localStorage.setItem("fihCalView", app.calView); } catch { /* fine */ }
+    if (app.calView === "month") { app.calSel = app.calFrom || null; app.calMon = null; } app.calGridOpen = false; render(); },
+  calSel: (d) => { app.calSel = d.day; const mon = d.day.slice(0, 8) + "01"; if (app.calMon && app.calMon !== mon) app.calMon = mon; render(); },
+  calMonGo: (d) => { const b = parseISO(app.calMon || (app.calSel || isoDay(new Date())).slice(0, 8) + "01"), m = new Date(b.getFullYear(), b.getMonth() + +d.d, 1);
+    app.calMon = isoDay(m); const today = isoDay(new Date()); app.calSel = app.calMon.slice(0, 7) === today.slice(0, 7) ? today : app.calMon; render(); },
+  calMonToday: () => { app.calMon = null; app.calSel = null; render(); },
+  calAddSel: () => openEvent(null, app.calSel || isoDay(new Date())),
   calGrid: () => { app.calGridOpen = !app.calGridOpen; app.calMonth = null; render(); },
   calMonthMove: (d) => { const b = app.calMonth ? parseISO(app.calMonth) : parseISO((app.calFrom || isoDay(new Date())).slice(0, 8) + "01"); app.calMonth = isoDay(new Date(b.getFullYear(), b.getMonth() + +d.d, 1)); render(); },
   calJump: (d) => { app.calFrom = d.day; app.calGridOpen = false; app.calMonth = null; render(); scrollTo(0, 0); },
@@ -236,8 +285,18 @@ globalThis.FORMS = Object.assign(globalThis.FORMS || {}, { event: saveEvent });
 // Pull down at the top of the calendar to see the month (not while a panel is open over it)
 (function calPull() {
   let y0 = null;
-  addEventListener("touchstart", (e) => { y0 = app.tab === "life" && app.lifeView === "calendar" && scrollY <= 0 && !app.calGridOpen && $("#sheet").hidden ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener("touchstart", (e) => { y0 = app.tab === "life" && app.lifeView === "calendar" && calViewMode() === "list" && scrollY <= 0 && !app.calGridOpen && $("#sheet").hidden ? e.touches[0].clientY : null; }, { passive: true });
   addEventListener("touchmove", (e) => { if (y0 != null && e.touches[0].clientY - y0 > 70) { y0 = null; app.calGridOpen = true; render(); } }, { passive: true });
+})();
+
+// Swipe the month view's grid left or right for the next or previous month
+(function calSwipe() {
+  let x0 = null, y0 = 0;
+  addEventListener("touchstart", (e) => { x0 = e.target.closest && e.target.closest("#calMGrid") ? e.touches[0].clientX : null; y0 = x0 == null ? 0 : e.touches[0].clientY; }, { passive: true });
+  addEventListener("touchend", (e) => {
+    if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) ACTIONS.calMonGo({ d: dx < 0 ? "1" : "-1" });
+  }, { passive: true });
 })();
 
 // Press and hold a day in the month grid to add an event on it (a quick tap still jumps to that day)
