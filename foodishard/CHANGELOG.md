@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.38.3 (release)
+- Updates to the calendar.
+
 ## 0.37.0 (release)
 - Calendar: a new Month view. Switch between List and Month at the top of the calendar, and swipe the month sideways to move between months. Tap a day to see everything on it underneath, or press and hold a day to add to it.
 
