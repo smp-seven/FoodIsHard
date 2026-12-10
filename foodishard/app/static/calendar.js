@@ -105,19 +105,21 @@ function viewCalendar() {
 }
 const calSwitch = (month) => `<div class="seg cal-seg" role="tablist" aria-label="Calendar view"><button role="tab" aria-selected="${!month}" class="${month ? "" : "on"}" data-act="calView" data-v="list">List</button><button role="tab" aria-selected="${month}" class="${month ? "on" : ""}" data-act="calView" data-v="month">Month</button></div>`;
 function dayBlock(day, today) { // one day's events, shopping and dinner, with a + to add to it
-  const evs = eventsOn(day), dinner = dinnerOn(day), shop = shopOn(day);
+  const evs = eventsOn(day), dinner = dinnerOn(day), shop = shopOn(day), mine = typeof FIHMine !== "undefined" ? FIHMine.mark(day) : null;
   return `<div class="cal-day ${day === today ? "is-today" : ""}" id="cal-${day}"><div class="cal-day-head"><span class="grow">${dayTitle(day)}</span><button class="cal-day-add" data-act="calAddOn" data-day="${day}" aria-label="Add an event on ${esc(dayTitle(day).replace(/<[^>]+>/g, ""))}">${icon("plus", 16)}</button></div>
       ${evs.map((e) => eventCard(e, day)).join("") || (shop ? "" : `<p class="small muted cal-free">Nothing planned</p>`)}
       ${shop ? `<button class="cal-dinner" data-act="calShop" data-week="${shop.week}">🛒 ${esc(shop.label)}</button>` : ""}
-      ${dinner ? `<button class="cal-dinner" data-act="calDinner" data-week="${dinner.week}" data-i="${dinner.i}">🍽 ${esc(dinner.name)}</button>` : ""}</div>`;
+      ${dinner ? `<button class="cal-dinner" data-act="calDinner" data-week="${dinner.week}" data-i="${dinner.i}">🍽 ${esc(dinner.name)}</button>` : ""}
+      ${mine ? `<button class="cal-dinner cal-mine" data-act="mineOpen"><i class="mine-dot ${mine}" aria-hidden="true"></i> ${mine === "on" ? "Period" : "Period may start"} <span class="small muted">· only you</span></button>` : ""}</div>`;
 }
+const mineDot = (day) => { const m = typeof FIHMine !== "undefined" ? FIHMine.mark(day) : null; return m ? `<i class="mine-dot ${m}" aria-hidden="true"></i>` : ""; };
 function listView() {
   const today = isoDay(new Date()), from = app.calFrom || today, days = app.calDays || 45;
   const rows = [], showEmpty = calShowEmpty();
   for (let n = 0; n < days; n++) {
     const day = isoDay(addDays(parseISO(from), n));
     // "Empty days" off: only days with something planned (and the day picked from the month, so the jump lands somewhere)
-    if (!showEmpty && !eventsOn(day).length && !shopOn(day) && !(n === 0 && from !== today)) continue;
+    if (!showEmpty && !eventsOn(day).length && !shopOn(day) && !(typeof FIHMine !== "undefined" && FIHMine.mark(day)) && !(n === 0 && from !== today)) continue;
     rows.push(dayBlock(day, today));
   }
   const d0 = parseISO(from);
@@ -173,7 +175,7 @@ function monthView() {
       return `<span class="mev" style="background:${bg};color:${l.stripes ? "#fff" : l.fg}">${esc(e.title)}</span>`;
     }).join("");
     const label = `${DOW_LONG[(d.getDay() + 6) % 7]} ${d.getDate()} ${CAL_MONTHS[d.getMonth()]}${evs.length ? `, ${evs.length} event${evs.length === 1 ? "" : "s"}` : ""}`;
-    cells.push(`<button class="cal-cell mcell ${out ? "out" : ""} ${day === today ? "today" : ""} ${day === sel ? "picked" : ""}" data-act="calSel" data-day="${day}" aria-label="${esc(label)}" aria-pressed="${day === sel}"><span class="mnum"><b>${d.getDate()}</b>${shop ? `<i class="mshop" aria-hidden="true">🛒</i>` : ""}</span>${bars}${evs.length > 3 ? `<span class="mmore" aria-hidden="true">+${evs.length - 2}</span>` : ""}</button>`);
+    cells.push(`<button class="cal-cell mcell ${out ? "out" : ""} ${day === today ? "today" : ""} ${day === sel ? "picked" : ""}" data-act="calSel" data-day="${day}" aria-label="${esc(label)}" aria-pressed="${day === sel}"><span class="mnum"><b>${d.getDate()}</b>${mineDot(day)}${shop ? `<i class="mshop" aria-hidden="true">🛒</i>` : ""}</span>${bars}${evs.length > 3 ? `<span class="mmore" aria-hidden="true">+${evs.length - 2}</span>` : ""}</button>`);
   }
   const thisMonth = isoDay(first).slice(0, 7) === today.slice(0, 7);
   return `<div class="cal-top">
@@ -494,6 +496,7 @@ function showCalMenu() {
       <button class="rrow" data-act="calAddPhone"><span class="grow"><b>Add a phone</b><br><span class="small muted">A QR code for someone else in your household</span></span><span class="muted">›</span></button>
       <button class="rrow" data-act="calShowCode"><span class="grow"><b>Show the calendar code</b><br><span class="small muted">To save in a password manager</span></span><span class="muted">›</span></button>
       <button class="rrow" data-act="calColours"><span class="grow"><b>Everyone's colours</b></span><span class="muted">›</span></button>
+      ${typeof FIHMine !== "undefined" ? `<button class="rrow" data-act="mineOpen"><span class="grow"><b>Private for me</b><br><span class="small muted">Only on this phone</span></span><span class="muted">›</span></button>` : ""}
       <button class="rrow" data-act="calForget"><span class="grow"><b>Lock this phone</b><br><span class="small muted">Removes the code from this phone. Make sure it's saved, or another phone has it.</span></span></button></div>
     <p class="small muted" style="margin-top:12px">🔒 Your calendar is locked on your phones before it's sent. FoodIsHard can see that events exist and when they change, but not what they say.</p>
     <button class="btn" data-close style="margin-top:6px">Done</button>`);

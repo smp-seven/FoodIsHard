@@ -136,7 +136,7 @@ function fromHash() {
   render(); window.scrollTo(0, 0);
 }
 
-const APP_VERSION = "0.37.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
+const APP_VERSION = "0.38.0"; // bump with config.yaml, sw.js VERSION, whatsnew.json and the changelog
 // The last error on this device, sent with "Report a problem" (online version).
 window.addEventListener("error", (e) => { app.lastError = String(e.message || "").slice(0, 160); });
 window.addEventListener("unhandledrejection", (e) => { app.lastError = String((e.reason && (e.reason.message || e.reason)) || "").slice(0, 160); });
@@ -414,6 +414,7 @@ function viewTonight() {
   return `${header(eyebrow, "Tonight", settingsButton(), { logo: true })}
     ${growing.length ? `<button class="card row" style="width:100%;margin-bottom:12px;padding:12px 16px;text-align:left;gap:10px" data-act="babyReview"><span class="grow"><b>${esc(growNames)} ${growing.length && new Set(growing.map((x) => x.kid)).size > 1 ? "are" : "is"} growing</b><br><span class="small muted">${growing.length === 1 ? "A suggestion" : `${growing.length} suggestions`} for their meals</span></span><span class="muted">›</span></button>` : ""}
     ${hero}
+    ${typeof FIHMine !== "undefined" ? FIHMine.todayCard() : ""}
     ${todayLunchCard()}
     <div class="row between" style="margin:22px 4px 10px"><h2 class="h2">Coming up</h2><button class="btn sm ghost" data-act="go" data-to="week">See the week</button></div>
     <div class="list week-mini">${upcoming.join("")}</div>
@@ -2609,7 +2610,10 @@ async function signOut({ ask = true } = {}) {
   // Signing out also locks the calendar on this phone (its code goes with everything else)
   let calKeys = []; try { calKeys = Object.keys(localStorage).filter((k) => k.startsWith("fihCal:")); } catch { /* fine */ }
   if (ask && calKeys.length && !(await askConfirm("Signing out also locks your household's calendar on this phone. To unlock it after signing back in, you'll need the calendar code or another phone that has it.", { ok: "Sign out" }))) return;
-  [CACHE_KEY, QUEUE_KEY, HOST_KEY, ...calKeys].forEach((k) => { try { localStorage.removeItem(k); } catch { /* fine */ } });
+  // ...and deletes anything kept as "Private for me" (it's only on this phone, so the next person to sign in here can't see it)
+  let mine = false; try { mine = !!localStorage.getItem("fihMine"); } catch { /* fine */ }
+  if (ask && mine && !(await askConfirm("Signing out also deletes your private dates from this phone. If you want to keep them, download a backup first (Calendar → ⋯ → Private for me).", { ok: "Sign out", danger: true }))) return;
+  [CACHE_KEY, QUEUE_KEY, HOST_KEY, "fihMine", ...calKeys].forEach((k) => { try { localStorage.removeItem(k); } catch { /* fine */ } });
   location.href = "/cdn-cgi/access/logout";
 }
 function openDeleteAccount() {

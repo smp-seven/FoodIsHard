@@ -1,6 +1,6 @@
 // A small extra. Everything for it lives in this one file.
 // To take it out: delete this file, its <script> line in index.html and "pet.js" in sw.js.
-globalThis.FIH_PET_BUILD = "0.37.0"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
+globalThis.FIH_PET_BUILD = "0.38.0"; // this file's version: must match the app's (checked when it opens); set by tools/bump_version.py
 (() => {
   const KEY = "fihPet", HOUR = 3600000;
   const load = () => {

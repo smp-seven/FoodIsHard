@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.38.0
+- Calendar: "Private for me", in the calendar's ⋯ menu. Anything kept there stays on your own phone and is never sent to FoodIsHard, with a locked backup file for moving to a new phone. It's a period tracker: it predicts the next period from the person's own dates (no fertility guesses), can show small dots on their own calendar and a heads-up on their Today screen, and points to NHS advice when a pattern calls for it. Signing out deletes it from the phone (with a warning). Privacy policy updated ("Kept only on your phone").
+
 ## 0.37.0
 - Calendar: a new Month view. Switch between List and Month at the top of the calendar, and swipe the month sideways to move between months. Tap a day to see everything on it underneath, or press and hold a day to add to it. Each phone remembers which view it was on.
 
