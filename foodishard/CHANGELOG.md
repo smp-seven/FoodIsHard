@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.38.3
+- Calendar: in Private for me you can also log symptoms, mood, flow and a note for any day, if you want to. It's off unless you turn it on. With it on, tapping a day opens it (Period, flow, symptoms, mood, note); with it off, a tap marks a period day as before. Turning it off keeps what's logged. All of it stays on the phone and goes into backups.
+
 ## 0.38.2
 - Calendar: Private for me can also show estimated fertile days, if you turn it on. It's worked out from your dates only, so it's a rough guide. Ovulation is taken as about 14 days before the next period; fertile days are the 5 before it and the day after, widened by how much the cycle varies. Off by default; goes into backups.
 

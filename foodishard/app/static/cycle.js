@@ -22,6 +22,19 @@
 const FIHMine = (() => {
   const SLOT = "fihMine", AAD = new TextEncoder().encode("FoodIsHard private v1");
   const NHS = "https://www.nhs.uk/conditions/irregular-periods/";
+  // optional day details (only if she turns "Log symptoms, mood and notes" on)
+  const FLOW = ["Light", "Medium", "Heavy"];
+  const SYM = ["Cramps", "Headache", "Tired", "Bloated", "Tender breasts", "Back pain", "Spots", "Nausea", "Cravings", "Spotting"];
+  const MOOD = ["Happy", "Calm", "Low", "Irritable", "Anxious", "Emotional"];
+  const cleanLog = (log) => {
+    const out = {};
+    for (const [d, e] of Object.entries(log && typeof log === "object" ? log : {})) {
+      if (!realDate(d) || !e || typeof e !== "object") continue;
+      const v = { flow: FLOW.includes(e.flow) ? e.flow : "", sym: (Array.isArray(e.sym) ? e.sym : []).filter((x) => SYM.includes(x)), mood: (Array.isArray(e.mood) ? e.mood : []).filter((x) => MOOD.includes(x)), note: typeof e.note === "string" ? e.note.slice(0, 400) : "" };
+      if (v.flow || v.sym.length || v.mood.length || v.note.trim()) out[d] = v;
+    }
+    return out;
+  };
   const day = (d) => iso(d), today = () => iso(new Date());
   const gap = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 864e5);
   const median = (xs) => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2); };
@@ -30,7 +43,7 @@ const FIHMine = (() => {
 
   function load() { try { const x = JSON.parse(localStorage.getItem(SLOT) || "null"); return x && Array.isArray(x.days) ? x : null; } catch { return null; } }
   function save(x) { try { localStorage.setItem(SLOT, JSON.stringify(x)); return true; } catch { toast("This phone couldn't save that."); return false; } }
-  const clean = (x) => ({ days: [...new Set((x.days || []).filter(realDate))].sort().slice(-2000), show: x.show !== false, nudge: !!x.nudge, fert: !!x.fert,
+  const clean = (x) => ({ days: [...new Set((x.days || []).filter(realDate))].sort().slice(-2000), show: x.show !== false, nudge: !!x.nudge, fert: !!x.fert, details: !!x.details, log: cleanLog(x.log),
     code: typeof x.code === "string" && bytesFromCode(x.code) ? x.code : codeFromBytes(crypto.getRandomValues(new Uint8Array(32))), backedUp: +x.backedUp || 0, born: +x.born || Date.now(), cycle: Number.isInteger(x.cycle) && x.cycle >= 15 && x.cycle <= 60 ? x.cycle : 0, len: Number.isInteger(x.len) && x.len >= 1 && x.len <= 10 ? x.len : 0 });
 
   /** Everything worked out from the logged days. */
@@ -84,9 +97,9 @@ const FIHMine = (() => {
   }
 
   // ---- the sheet ------------------------------------------------------------------------------------------------
-  let month = null, busy = false;
+  let month = null, busy = false, picked = null; // picked: the day whose details are open (when details are on)
   function statusHtml(x, a) {
-    if (!x.days.length) return `<p class="h2" style="margin:0 0 4px">Tap the first day of your last period</p><p class="small muted" style="margin:0">Tap each day you had it, on the calendar below. The more you log, the better the guesses get.</p>`;
+    if (!x.days.length) return `<p class="h2" style="margin:0 0 4px">Mark the first day of your last period</p><p class="small muted" style="margin:0">${x.details ? "Tap a day on the calendar below, then tap Period. Do the same for each day you had it." : "Tap each day you had it, on the calendar below."} The more you log, the better the guesses get.</p>`;
     const head = a.now ? `Period: day ${a.now}` : a.late ? `${a.late} day${a.late === 1 ? "" : "s"} later than usual` : a.dueNow ? "Due any day now" : `Next period: around ${nice(a.next.day)}`;
     const inDays = a.next && !a.now && !a.late ? gap(today(), a.next.day) : null;
     const sub = a.now ? `Tap today on the calendar each day it carries on.` : a.late ? `Cycles vary, so this is often nothing. Log it when it starts.`
@@ -101,7 +114,7 @@ const FIHMine = (() => {
     const cells = [];
     for (let i = 0; i < Math.ceil((lead + n) / 7) * 7; i++) {
       const d = addDays(first, i - lead), s = day(d), out = d.getMonth() !== first.getMonth(), on = x.days.includes(s), due = !on && dueRaw(a, s), fert = !on && !due && x.fert && fertRaw(a, s);
-      cells.push(`<button class="cal-cell mine-cell ${out ? "out" : ""} ${s === t ? "today" : ""} ${on ? "on" : ""} ${due ? "due" : ""} ${fert ? "fert" : ""}" data-act="mineDay" data-day="${s}" ${s > t ? "disabled" : ""} aria-pressed="${on}" aria-label="${esc(nice(s))}${on ? ", period" : due ? ", predicted" : fert ? ", estimated fertile day" : ""}"><span>${d.getDate()}</span></button>`);
+      cells.push(`<button class="cal-cell mine-cell ${out ? "out" : ""} ${s === t ? "today" : ""} ${on ? "on" : ""} ${due ? "due" : ""} ${fert ? "fert" : ""} ${x.details && x.log && x.log[s] ? "has" : ""} ${x.details && picked === s ? "picked" : ""}" data-act="mineDay" data-day="${s}" ${s > t ? "disabled" : ""} aria-pressed="${on}" aria-label="${esc(nice(s))}${on ? ", period" : due ? ", predicted" : fert ? ", estimated fertile day" : ""}"><span>${d.getDate()}</span></button>`);
     }
     return `<div class="cal-grid mine-grid"><div class="row between" style="margin-bottom:6px"><button class="icon-btn sm plain" data-act="mineMonth" data-d="-1" aria-label="Previous month">${icon("left", 18)}</button>
       <b class="grow" style="text-align:center">${CAL_MONTHS[first.getMonth()]} ${first.getFullYear()}</b>
@@ -114,6 +127,17 @@ const FIHMine = (() => {
     for (let k = 0; k < 3; k++) { let st = iso(addDays(parseISO(a.next.day), k * a.typ)); if (k === 0 && st < today()) st = today(); if (gap(st, s) >= 0 && gap(st, s) < a.plen) return true; }
     return false;
   };
+  function dayCard(x) {
+    if (!x.details || !picked) return "";
+    const e = (x.log && x.log[picked]) || {}, on = x.days.includes(picked);
+    const chips = (k, list, multi) => `<div class="mine-chips">${list.map((v) => { const sel = multi ? (e[k] || []).includes(v) : e[k] === v; return `<button class="chip sm ${sel ? "on" : ""}" data-act="mineTag" data-k="${k}" data-v="${esc(v)}" aria-pressed="${sel}">${esc(v)}</button>`; }).join("")}</div>`;
+    return `<div class="card mine-daycard"><div class="row between"><b>${nice(picked)}</b><button class="icon-btn sm plain" data-act="minePick" data-day="" aria-label="Close this day">${icon("x", 16)}</button></div>
+      <button class="chip ${on ? "on" : ""} mine-period" data-act="mineMark" data-day="${picked}" aria-pressed="${on}"><i class="mine-dot on" aria-hidden="true"></i> Period</button>
+      ${on ? `<p class="small muted mine-lab">Flow</p>${chips("flow", FLOW, false)}` : ""}
+      <p class="small muted mine-lab">Symptoms</p>${chips("sym", SYM, true)}
+      <p class="small muted mine-lab">Mood</p>${chips("mood", MOOD, true)}
+      <p class="small muted mine-lab">Note</p><textarea class="input" data-mine-note="${picked}" rows="2" maxlength="400" placeholder="Anything else (optional)">${esc(e.note || "")}</textarea></div>`;
+  }
   const fertRaw = (a, s) => s >= today() && a.fertile.some((f) => s >= f.from && s <= f.to);
   const ago = (ms) => { const d = Math.floor((Date.now() - ms) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
 
@@ -135,6 +159,7 @@ const FIHMine = (() => {
     openSheet(`<p class="eyebrow">Calendar · only on this phone</p><h1 class="title" style="font-size:26px">Private for me</h1>
       <div class="card" style="padding:14px 16px;margin-bottom:12px">${statusHtml(x, a)}</div>
       ${gridHtml(x, a)}
+      ${dayCard(x)}
       ${facts ? `<p class="small">${facts}</p>` : ""}
       ${a.notes.map((n) => `<p class="small mine-note">${esc(n)} <a href="${NHS}" target="_blank" rel="noopener">NHS: irregular periods</a></p>`).join("")}
       ${stale && x.days.length ? `<p class="small mine-note">${x.backedUp ? `Last backup ${ago(x.backedUp)}.` : "Not backed up yet."} If this phone is lost or reset, a backup is the only way to get your dates back.</p>` : ""}
@@ -142,6 +167,7 @@ const FIHMine = (() => {
         ${pick("cycle", "My usual cycle", 20, 45, a.worked)}
         ${pick("len", "My usual period", 1, 10, a.workedLen)}
         <button class="rrow" data-act="mineToggle" data-k="show" aria-pressed="${x.show !== false}"><span class="grow"><b>Show on my calendar</b><br><span class="small muted">Small dots on your days, on this phone only</span></span><span class="tog" aria-hidden="true"></span></button>
+        <button class="rrow" data-act="mineToggle" data-k="details" aria-pressed="${!!x.details}"><span class="grow"><b>Log symptoms, mood and notes</b><br><span class="small muted">Optional. Tap a day to add them. Turning it off keeps what you've logged.</span></span><span class="tog" aria-hidden="true"></span></button>
         <button class="rrow" data-act="mineToggle" data-k="fert" aria-pressed="${!!x.fert}"><span class="grow"><b>Estimated fertile days</b><br><span class="small muted">From your dates only. Ovulation varies a lot, so treat it as a rough guide.</span></span><span class="tog" aria-hidden="true"></span></button>
         <button class="rrow" data-act="mineToggle" data-k="nudge" aria-pressed="${!!x.nudge}"><span class="grow"><b>A heads-up on my Today screen</b><br><span class="small muted">A couple of days before, on this phone only</span></span><span class="tog" aria-hidden="true"></span></button>
         <button class="rrow" data-act="mineBackup"><span class="grow"><b>Download a backup</b><br><span class="small muted">A locked file, for a new phone. ${x.backedUp ? `Last one ${ago(x.backedUp)}.` : "None yet."}</span></span><span class="muted">›</span></button>
@@ -156,7 +182,7 @@ const FIHMine = (() => {
   async function backup() {
     const x = load(); if (!x || busy) return; busy = true;
     try {
-      const key = await importKey(bytesFromCode(x.code)), box = await seal(key, { v: 1, days: x.days, show: x.show, nudge: x.nudge, fert: !!x.fert, cycle: x.cycle || 0, len: x.len || 0 }, AAD);
+      const key = await importKey(bytesFromCode(x.code)), box = await seal(key, { v: 1, days: x.days, show: x.show, nudge: x.nudge, fert: !!x.fert, details: !!x.details, log: cleanLog(x.log), cycle: x.cycle || 0, len: x.len || 0 }, AAD);
       const text = JSON.stringify({ app: "FoodIsHard", kind: "private", v: 1, made: today(), ...box }), name = `foodishard-private-${today()}.json`;
       const file = new File([text], name, { type: "application/json" });
       let done = false;
@@ -188,6 +214,13 @@ const FIHMine = (() => {
     app.panel = { type: "mineCode" };
   }
 
+  // a day's note: saved when she leaves the box
+  document.addEventListener("change", (e) => {
+    const el = e.target; if (!el.matches || !el.matches("[data-mine-note]")) return;
+    const x = load(), d = el.dataset.mineNote; if (!x || !realDate(d)) return;
+    const log = x.log || {}; log[d] = { ...(log[d] || { flow: "", sym: [], mood: [] }), note: el.value.slice(0, 400) };
+    x.log = cleanLog(log); save(x);
+  });
   // her usual lengths (0: work it out from her dates)
   document.addEventListener("change", (e) => {
     const el = e.target; if (!el.matches || !el.matches("[data-mine-set]")) return;
@@ -202,11 +235,26 @@ const FIHMine = (() => {
     mineStart: () => { const x = clean({}); if (save(x)) { keepStorage(); draw(); } },
     mineDay: (d) => {
       const x = load(); if (!x || !realDate(d.day) || d.day > today()) return;
+      if (x.details) { picked = picked === d.day ? null : d.day; return draw(); } // details on: a tap opens the day
       x.days = x.days.includes(d.day) ? x.days.filter((s) => s !== d.day) : [...x.days, d.day].sort();
       if (save(x)) { draw(); if (app.tab === "life" || app.tab === "tonight") render(); }
     },
+    minePick: (d) => { picked = d.day || null; draw(); },
+    mineMark: (d) => {
+      const x = load(); if (!x || !realDate(d.day) || d.day > today()) return;
+      x.days = x.days.includes(d.day) ? x.days.filter((s) => s !== d.day) : [...x.days, d.day].sort();
+      if (!x.days.includes(d.day) && x.log && x.log[d.day]) x.log[d.day].flow = ""; // no period, no flow
+      x.log = cleanLog(x.log); if (save(x)) { draw(); render(); }
+    },
+    mineTag: (d) => {
+      const x = load(); if (!x || !picked || !["flow", "sym", "mood"].includes(d.k)) return;
+      const log = x.log || {}, e = log[picked] || { flow: "", sym: [], mood: [], note: "" };
+      if (d.k === "flow") e.flow = e.flow === d.v ? "" : d.v;
+      else e[d.k] = (e[d.k] || []).includes(d.v) ? e[d.k].filter((v) => v !== d.v) : [...(e[d.k] || []), d.v];
+      log[picked] = e; x.log = cleanLog(log); if (save(x)) draw();
+    },
     mineMonth: (d) => { const b = parseISO(month || today().slice(0, 8) + "01"); month = iso(new Date(b.getFullYear(), b.getMonth() + +d.d, 1)); draw(); },
-    mineToggle: (d) => { const x = load(); if (!x || !["show", "nudge", "fert"].includes(d.k)) return; x[d.k] = d.k === "show" ? x.show === false : !x[d.k]; if (save(x)) { draw(); render(); } },
+    mineToggle: (d) => { const x = load(); if (!x || !["show", "nudge", "fert", "details"].includes(d.k)) return; x[d.k] = d.k === "show" ? x.show === false : !x[d.k]; if (save(x)) { draw(); render(); } },
     mineBackup: () => backup(),
     mineCode: () => showCode(false),
     mineCopy: async () => { const x = load(); try { await navigator.clipboard.writeText(x.code); toast("Copied"); } catch { toast("Couldn't copy. Select it and copy it by hand."); } },
