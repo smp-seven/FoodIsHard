@@ -8,8 +8,11 @@
 //
 // Predictions come from her own dates only (a calendar method): the usual gap between period starts (the median of
 // the last six), with a window from the shortest to the longest of those. A gap far longer than usual is taken as
-// a period that wasn't logged, not as a cycle. No fertile-window or ovulation guesses: dates alone can't predict
-// ovulation well, and it must never be mistaken for contraception.
+// a period that wasn't logged, not as a cycle.
+// Estimated fertile days (off unless she turns them on): ovulation is taken as about 14 days before the next period
+// (the NHS gives 10 to 16), and the fertile days as the 5 before it and the day after (sperm can live for days; the egg
+// about a day), widened by however much her cycles vary. Dates alone predict ovulation poorly, so it's labelled an
+// estimate, and never offered as a way to avoid pregnancy.
 // NHS points that are shown when they apply (nhs.uk/conditions/irregular-periods): a gap under 21 or over 35 days,
 // a period longer than 7 days, and no period for 3 cycles.
 //
@@ -27,7 +30,7 @@ const FIHMine = (() => {
 
   function load() { try { const x = JSON.parse(localStorage.getItem(SLOT) || "null"); return x && Array.isArray(x.days) ? x : null; } catch { return null; } }
   function save(x) { try { localStorage.setItem(SLOT, JSON.stringify(x)); return true; } catch { toast("This phone couldn't save that."); return false; } }
-  const clean = (x) => ({ days: [...new Set((x.days || []).filter(realDate))].sort().slice(-2000), show: x.show !== false, nudge: !!x.nudge,
+  const clean = (x) => ({ days: [...new Set((x.days || []).filter(realDate))].sort().slice(-2000), show: x.show !== false, nudge: !!x.nudge, fert: !!x.fert,
     code: typeof x.code === "string" && bytesFromCode(x.code) ? x.code : codeFromBytes(crypto.getRandomValues(new Uint8Array(32))), backedUp: +x.backedUp || 0, born: +x.born || Date.now(), cycle: Number.isInteger(x.cycle) && x.cycle >= 15 && x.cycle <= 60 ? x.cycle : 0, len: Number.isInteger(x.len) && x.len >= 1 && x.len <= 10 ? x.len : 0 });
 
   /** Everything worked out from the logged days. */
@@ -47,7 +50,7 @@ const FIHMine = (() => {
     const workedLen = lens.length ? Math.min(10, median(lens.slice(-6))) : 0;
     const plen = Number.isInteger(mine.len) && mine.len >= 1 && mine.len <= 10 ? mine.len : workedLen || 5;
     const t = today(), last = runs[runs.length - 1] || null;
-    const out = { runs, used, typ, lo, hi, plen, guess, worked, workedLen, last, now: null, next: null, late: 0, notes: [] };
+    const out = { runs, used, typ, lo, hi, plen, guess, worked, workedLen, last, now: null, next: null, late: 0, notes: [], fertile: [] };
     if (!last) return out;
     if (gap(last.end, t) <= 1 && gap(last.start, t) < 12) out.now = gap(last.start, t) + 1; // on a period: which day
     const sinceStart = gap(last.start, t), from0 = parseISO(last.start);
@@ -57,6 +60,12 @@ const FIHMine = (() => {
       out.next = { day: iso(addDays(from0, typ)), from: iso(addDays(from0, lo)), to: iso(addDays(from0, hi)) };
       if (sinceStart > hi) out.late = sinceStart - typ; // past the window and nothing logged
       else if (sinceStart >= typ) out.dueNow = true; // the usual day's been, but it's still within the window
+    }
+    // estimated fertile days before each of the next three periods (from today on)
+    for (let k = 0; k < 3; k++) {
+      const start = addDays(parseISO(out.next.day), k * typ), ov = addDays(start, -14);
+      const from = iso(addDays(ov, -5 - (typ - lo))), to = iso(addDays(ov, 1 + (hi - typ)));
+      if (to >= t && (!out.now || k > 0 || from > t)) out.fertile.push({ from: from < t ? t : from, to, ov: iso(ov), now: from <= t });
     }
     // gentle NHS pointers, only when they apply
     if (used.some((g) => g < 21 || g > 35)) out.notes.push("Some of your cycles are shorter than 21 days or longer than 35. The NHS calls that irregular. It's often nothing to worry about, but it suggests seeing a GP if your periods are irregular.");
@@ -71,7 +80,7 @@ const FIHMine = (() => {
     const x = load(); if (!x || x.show === false) return null;
     if (x.days.includes(d)) return "on";
     const sig = `${x.days.join()}|${today()}|${x.cycle || 0}|${x.len || 0}`; if (memo.sig !== sig) memo = { sig, a: analyse(x.days, x) }; // the calendar asks for every day it draws
-    return dueRaw(memo.a, d) ? "due" : null;
+    return dueRaw(memo.a, d) ? "due" : x.fert && fertRaw(memo.a, d) ? "fert" : null;
   }
 
   // ---- the sheet ------------------------------------------------------------------------------------------------
@@ -83,26 +92,29 @@ const FIHMine = (() => {
     const sub = a.now ? `Tap today on the calendar each day it carries on.` : a.late ? `Cycles vary, so this is often nothing. Log it when it starts.`
       : a.dueNow ? `Most likely by ${nice(a.next.to)}. Tap the day it starts on the calendar below.`
       : `${inDays === 0 ? "Today, " : inDays === 1 ? "Tomorrow, " : `In ${inDays} days, `}most likely between ${nice(a.next.from)} and ${nice(a.next.to)}${a.guess ? ". A first guess from a 28-day cycle, until you've logged two periods (or set your usual cycle below)." : "."}`;
-    return `<p class="h2" style="margin:0 0 4px">${head}</p><p class="small muted" style="margin:0">${sub}</p>`;
+    const f = x.fert && a.fertile[0];
+    const fl = f ? `<p class="small" style="margin:8px 0 0"><i class="mine-dot fert" aria-hidden="true"></i> Estimated fertile days: <b>${f.now ? (f.to === today() ? "today is likely the last" : `now, until ${nice(f.to)}`) : `${nice(f.from)} to ${nice(f.to)}`}</b>${f.ov >= today() ? `, ovulation most likely around ${nice(f.ov)}` : ""}.</p>` : "";
+    return `<p class="h2" style="margin:0 0 4px">${head}</p><p class="small muted" style="margin:0">${sub}</p>${fl}`;
   }
   function gridHtml(x, a) {
     const t = today(), base = month || t.slice(0, 8) + "01", first = parseISO(base), lead = (first.getDay() + 6) % 7, n = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
     const cells = [];
     for (let i = 0; i < Math.ceil((lead + n) / 7) * 7; i++) {
-      const d = addDays(first, i - lead), s = day(d), out = d.getMonth() !== first.getMonth(), on = x.days.includes(s), due = !on && dueRaw(a, s);
-      cells.push(`<button class="cal-cell mine-cell ${out ? "out" : ""} ${s === t ? "today" : ""} ${on ? "on" : ""} ${due ? "due" : ""}" data-act="mineDay" data-day="${s}" ${s > t ? "disabled" : ""} aria-pressed="${on}" aria-label="${esc(nice(s))}${on ? ", period" : due ? ", predicted" : ""}"><span>${d.getDate()}</span></button>`);
+      const d = addDays(first, i - lead), s = day(d), out = d.getMonth() !== first.getMonth(), on = x.days.includes(s), due = !on && dueRaw(a, s), fert = !on && !due && x.fert && fertRaw(a, s);
+      cells.push(`<button class="cal-cell mine-cell ${out ? "out" : ""} ${s === t ? "today" : ""} ${on ? "on" : ""} ${due ? "due" : ""} ${fert ? "fert" : ""}" data-act="mineDay" data-day="${s}" ${s > t ? "disabled" : ""} aria-pressed="${on}" aria-label="${esc(nice(s))}${on ? ", period" : due ? ", predicted" : fert ? ", estimated fertile day" : ""}"><span>${d.getDate()}</span></button>`);
     }
     return `<div class="cal-grid mine-grid"><div class="row between" style="margin-bottom:6px"><button class="icon-btn sm plain" data-act="mineMonth" data-d="-1" aria-label="Previous month">${icon("left", 18)}</button>
       <b class="grow" style="text-align:center">${CAL_MONTHS[first.getMonth()]} ${first.getFullYear()}</b>
       <button class="icon-btn sm plain" data-act="mineMonth" data-d="1" aria-label="Next month">${icon("right", 18)}</button></div>
       <div class="cal-dow">${["M", "T", "W", "T", "F", "S", "S"].map((c) => `<span>${c}</span>`).join("")}</div><div class="cal-cells">${cells.join("")}</div>
-      <p class="small muted mine-key"><i class="mine-dot on"></i> Logged <i class="mine-dot due"></i> Predicted</p></div>`;
+      <p class="small muted mine-key"><i class="mine-dot on"></i> Logged <i class="mine-dot due"></i> Predicted${x.fert ? ` <i class="mine-dot fert"></i> Fertile (estimate)` : ""}</p></div>`;
   }
   const dueRaw = (a, s) => {
     if (!a.next || s < today() || a.now && s <= iso(addDays(parseISO(a.last.start), a.plen - 1))) return false;
     for (let k = 0; k < 3; k++) { let st = iso(addDays(parseISO(a.next.day), k * a.typ)); if (k === 0 && st < today()) st = today(); if (gap(st, s) >= 0 && gap(st, s) < a.plen) return true; }
     return false;
   };
+  const fertRaw = (a, s) => s >= today() && a.fertile.some((f) => s >= f.from && s <= f.to);
   const ago = (ms) => { const d = Math.floor((Date.now() - ms) / 864e5); return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`; };
 
   function draw() {
@@ -130,6 +142,7 @@ const FIHMine = (() => {
         ${pick("cycle", "My usual cycle", 20, 45, a.worked)}
         ${pick("len", "My usual period", 1, 10, a.workedLen)}
         <button class="rrow" data-act="mineToggle" data-k="show" aria-pressed="${x.show !== false}"><span class="grow"><b>Show on my calendar</b><br><span class="small muted">Small dots on your days, on this phone only</span></span><span class="tog" aria-hidden="true"></span></button>
+        <button class="rrow" data-act="mineToggle" data-k="fert" aria-pressed="${!!x.fert}"><span class="grow"><b>Estimated fertile days</b><br><span class="small muted">From your dates only. Ovulation varies a lot, so treat it as a rough guide.</span></span><span class="tog" aria-hidden="true"></span></button>
         <button class="rrow" data-act="mineToggle" data-k="nudge" aria-pressed="${!!x.nudge}"><span class="grow"><b>A heads-up on my Today screen</b><br><span class="small muted">A couple of days before, on this phone only</span></span><span class="tog" aria-hidden="true"></span></button>
         <button class="rrow" data-act="mineBackup"><span class="grow"><b>Download a backup</b><br><span class="small muted">A locked file, for a new phone. ${x.backedUp ? `Last one ${ago(x.backedUp)}.` : "None yet."}</span></span><span class="muted">›</span></button>
         <button class="rrow" data-act="mineCode"><span class="grow"><b>Show my private code</b><br><span class="small muted">Opens your backups. Save it in a password manager.</span></span><span class="muted">›</span></button>
@@ -143,7 +156,7 @@ const FIHMine = (() => {
   async function backup() {
     const x = load(); if (!x || busy) return; busy = true;
     try {
-      const key = await importKey(bytesFromCode(x.code)), box = await seal(key, { v: 1, days: x.days, show: x.show, nudge: x.nudge, cycle: x.cycle || 0, len: x.len || 0 }, AAD);
+      const key = await importKey(bytesFromCode(x.code)), box = await seal(key, { v: 1, days: x.days, show: x.show, nudge: x.nudge, fert: !!x.fert, cycle: x.cycle || 0, len: x.len || 0 }, AAD);
       const text = JSON.stringify({ app: "FoodIsHard", kind: "private", v: 1, made: today(), ...box }), name = `foodishard-private-${today()}.json`;
       const file = new File([text], name, { type: "application/json" });
       let done = false;
@@ -193,7 +206,7 @@ const FIHMine = (() => {
       if (save(x)) { draw(); if (app.tab === "life" || app.tab === "tonight") render(); }
     },
     mineMonth: (d) => { const b = parseISO(month || today().slice(0, 8) + "01"); month = iso(new Date(b.getFullYear(), b.getMonth() + +d.d, 1)); draw(); },
-    mineToggle: (d) => { const x = load(); if (!x || !["show", "nudge"].includes(d.k)) return; x[d.k] = d.k === "show" ? x.show === false : !x.nudge; if (save(x)) { draw(); render(); } },
+    mineToggle: (d) => { const x = load(); if (!x || !["show", "nudge", "fert"].includes(d.k)) return; x[d.k] = d.k === "show" ? x.show === false : !x[d.k]; if (save(x)) { draw(); render(); } },
     mineBackup: () => backup(),
     mineCode: () => showCode(false),
     mineCopy: async () => { const x = load(); try { await navigator.clipboard.writeText(x.code); toast("Copied"); } catch { toast("Couldn't copy. Select it and copy it by hand."); } },

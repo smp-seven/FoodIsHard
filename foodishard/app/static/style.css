@@ -746,7 +746,7 @@ html.retro .fih-ver:active { box-shadow: inset 0 2px 0 rgba(0, 0, 0, .1); }
 .bt-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bt-tag{border:0;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.bt-win,.bt-vow{animation:none}}
 
-:root { --fih-build: "0.38.1"; }
+:root { --fih-build: "0.38.2"; }
 
 /* ---------- calendar: month view ---------- */
 .cal-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--sunk); }
@@ -782,3 +782,5 @@ html.retro .fih-ver:active { box-shadow: inset 0 2px 0 rgba(0, 0, 0, .1); }
 .rrow[aria-pressed="true"] .tog::after { transform: translateX(11px); background: var(--on-accent, #fff); }
 .mine-set { gap: 10px; padding: 13px 16px; align-items: center; }
 .mine-set select { min-height: 40px; padding: 6px 10px; }
+.mine-dot.fert { background: #3f9a72; width: 6px; height: 6px; }
+.mine-grid .cal-cell.fert span:first-child { background: #e3f2ea; color: #1f6b49; border-radius: 999px; padding: 1px 7px; }

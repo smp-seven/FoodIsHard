@@ -727,6 +727,9 @@ Changes from an independent review of the calendar's encryption.
 ## 0.33.11 (release)
 - Updates to a small extra.
 
+## 0.38.2
+- Calendar: Private for me can also show estimated fertile days, if you turn it on. It's worked out from your dates only, so it's a rough guide. Ovulation is taken as about 14 days before the next period; fertile days are the 5 before it and the day after, widened by how much the cycle varies. Off by default; goes into backups.
+
 ## 0.38.1
 - Calendar: in Private for me, you can set your usual cycle and period length yourself, or leave them to be worked out from your dates. A length she sets is used for the predictions; the window still widens if her dates vary more. Both go into backups.
 

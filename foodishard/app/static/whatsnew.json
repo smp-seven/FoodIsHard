@@ -3,6 +3,12 @@
  "minVersion": "0.0.0",
  "versions": [
   {
+   "version": "0.38.2",
+   "notes": [
+    "Calendar: Private for me can also show estimated fertile days, if you turn it on. It's worked out from your dates only, so it's a rough guide."
+   ]
+  },
+  {
    "version": "0.38.1",
    "notes": [
     "Calendar: in Private for me, you can set your usual cycle and period length yourself, or leave them to be worked out from your dates."

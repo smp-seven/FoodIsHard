@@ -110,7 +110,7 @@ function dayBlock(day, today) { // one day's events, shopping and dinner, with a
       ${evs.map((e) => eventCard(e, day)).join("") || (shop ? "" : `<p class="small muted cal-free">Nothing planned</p>`)}
       ${shop ? `<button class="cal-dinner" data-act="calShop" data-week="${shop.week}">🛒 ${esc(shop.label)}</button>` : ""}
       ${dinner ? `<button class="cal-dinner" data-act="calDinner" data-week="${dinner.week}" data-i="${dinner.i}">🍽 ${esc(dinner.name)}</button>` : ""}
-      ${mine ? `<button class="cal-dinner cal-mine" data-act="mineOpen"><i class="mine-dot ${mine}" aria-hidden="true"></i> ${mine === "on" ? "Period" : "Period may start"} <span class="small muted">· only you</span></button>` : ""}</div>`;
+      ${mine ? `<button class="cal-dinner cal-mine" data-act="mineOpen"><i class="mine-dot ${mine}" aria-hidden="true"></i> ${mine === "on" ? "Period" : mine === "due" ? "Period may start" : "Fertile (estimate)"} <span class="small muted">· only you</span></button>` : ""}</div>`;
 }
 const mineDot = (day) => { const m = typeof FIHMine !== "undefined" ? FIHMine.mark(day) : null; return m ? `<i class="mine-dot ${m}" aria-hidden="true"></i>` : ""; };
 function listView() {
