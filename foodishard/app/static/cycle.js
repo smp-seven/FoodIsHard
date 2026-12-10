@@ -28,23 +28,26 @@ const FIHMine = (() => {
   function load() { try { const x = JSON.parse(localStorage.getItem(SLOT) || "null"); return x && Array.isArray(x.days) ? x : null; } catch { return null; } }
   function save(x) { try { localStorage.setItem(SLOT, JSON.stringify(x)); return true; } catch { toast("This phone couldn't save that."); return false; } }
   const clean = (x) => ({ days: [...new Set((x.days || []).filter(realDate))].sort().slice(-2000), show: x.show !== false, nudge: !!x.nudge,
-    code: typeof x.code === "string" && bytesFromCode(x.code) ? x.code : codeFromBytes(crypto.getRandomValues(new Uint8Array(32))), backedUp: +x.backedUp || 0, born: +x.born || Date.now() });
+    code: typeof x.code === "string" && bytesFromCode(x.code) ? x.code : codeFromBytes(crypto.getRandomValues(new Uint8Array(32))), backedUp: +x.backedUp || 0, born: +x.born || Date.now(), cycle: Number.isInteger(x.cycle) && x.cycle >= 15 && x.cycle <= 60 ? x.cycle : 0, len: Number.isInteger(x.len) && x.len >= 1 && x.len <= 10 ? x.len : 0 });
 
   /** Everything worked out from the logged days. */
-  function analyse(days) {
+  function analyse(days, mine = {}) { // mine: her own usual lengths, if she's set them (cycle, len)
     const runs = [];
     for (const d of [...days].sort()) { const r = runs[runs.length - 1]; if (r && gap(r.end, d) <= 2) r.end = d; else runs.push({ start: d, end: d }); } // a day or two's break is still the same period
     const lens = runs.map((r) => gap(r.start, r.end) + 1);
     const all = runs.slice(1).map((r, i) => gap(runs[i].start, r.start));
     const base = all.filter((g) => g >= 15 && g <= 90), m = base.length ? median(base) : 28;
     const used = all.filter((g) => g >= 15 && g <= Math.max(45, Math.round(m * 1.6))).slice(-6); // much longer than usual: a period that wasn't logged
-    const guess = used.length === 0, typ = guess ? 28 : median(used);
+    const own = Number.isInteger(mine.cycle) && mine.cycle >= 15 && mine.cycle <= 60 ? mine.cycle : 0; // set by her: that wins
+    const guess = !own && used.length === 0, typ = own || (guess ? 28 : median(used)), worked = used.length ? median(used) : 0;
     // the window: the shortest to the longest recent gap, but never tighter than 2 days either side (cycles vary) or wider than 7
-    const lo = guess ? typ - 4 : used.length === 1 ? typ - 3 : Math.max(typ - 7, Math.min(typ - 2, ...used));
-    const hi = guess ? typ + 4 : used.length === 1 ? typ + 3 : Math.min(typ + 7, Math.max(typ + 2, ...used));
-    const plen = Math.min(10, lens.length ? median(lens.slice(-6)) : 5);
+    const few = used.length < 2;
+    const lo = guess ? typ - 4 : few ? typ - 3 : Math.max(typ - 7, Math.min(typ - 2, ...used));
+    const hi = guess ? typ + 4 : few ? typ + 3 : Math.min(typ + 7, Math.max(typ + 2, ...used));
+    const workedLen = lens.length ? Math.min(10, median(lens.slice(-6))) : 0;
+    const plen = Number.isInteger(mine.len) && mine.len >= 1 && mine.len <= 10 ? mine.len : workedLen || 5;
     const t = today(), last = runs[runs.length - 1] || null;
-    const out = { runs, used, typ, lo, hi, plen, guess, last, now: null, next: null, late: 0, notes: [] };
+    const out = { runs, used, typ, lo, hi, plen, guess, worked, workedLen, last, now: null, next: null, late: 0, notes: [] };
     if (!last) return out;
     if (gap(last.end, t) <= 1 && gap(last.start, t) < 12) out.now = gap(last.start, t) + 1; // on a period: which day
     const sinceStart = gap(last.start, t), from0 = parseISO(last.start);
@@ -67,7 +70,7 @@ const FIHMine = (() => {
   function mark(d) {
     const x = load(); if (!x || x.show === false) return null;
     if (x.days.includes(d)) return "on";
-    const sig = x.days.join() + today(); if (memo.sig !== sig) memo = { sig, a: analyse(x.days) }; // the calendar asks for every day it draws
+    const sig = `${x.days.join()}|${today()}|${x.cycle || 0}|${x.len || 0}`; if (memo.sig !== sig) memo = { sig, a: analyse(x.days, x) }; // the calendar asks for every day it draws
     return dueRaw(memo.a, d) ? "due" : null;
   }
 
@@ -79,7 +82,7 @@ const FIHMine = (() => {
     const inDays = a.next && !a.now && !a.late ? gap(today(), a.next.day) : null;
     const sub = a.now ? `Tap today on the calendar each day it carries on.` : a.late ? `Cycles vary, so this is often nothing. Log it when it starts.`
       : a.dueNow ? `Most likely by ${nice(a.next.to)}. Tap the day it starts on the calendar below.`
-      : `${inDays === 0 ? "Today, " : inDays === 1 ? "Tomorrow, " : `In ${inDays} days, `}most likely between ${nice(a.next.from)} and ${nice(a.next.to)}${a.guess ? ". A first guess from a 28-day cycle, until you've logged two periods." : "."}`;
+      : `${inDays === 0 ? "Today, " : inDays === 1 ? "Tomorrow, " : `In ${inDays} days, `}most likely between ${nice(a.next.from)} and ${nice(a.next.to)}${a.guess ? ". A first guess from a 28-day cycle, until you've logged two periods (or set your usual cycle below)." : "."}`;
     return `<p class="h2" style="margin:0 0 4px">${head}</p><p class="small muted" style="margin:0">${sub}</p>`;
   }
   function gridHtml(x, a) {
@@ -113,8 +116,10 @@ const FIHMine = (() => {
         <label class="btn" style="margin-top:8px">Choose the backup file<input type="file" accept=".json,application/json" data-mine-file hidden></label>
         <p class="small" id="mineMsg" style="color:var(--warm);margin:6px 0 0"></p></div>
       <button class="btn" data-close style="margin-top:12px">Not now</button>`), void (app.panel = { type: "mine" });
-    const a = analyse(x.days), stale = !x.backedUp || Date.now() - x.backedUp > 30 * 864e5;
-    const facts = a.used.length ? `Your cycle is usually <b>${a.typ} days</b>${a.used.length > 1 && a.lo !== a.hi ? ` (${Math.min(...a.used)} to ${Math.max(...a.used)})` : ""}, and periods usually last <b>${a.plen} day${a.plen === 1 ? "" : "s"}</b>. From your last ${a.used.length} cycle${a.used.length === 1 ? "" : "s"}.` : "";
+    const a = analyse(x.days, x), stale = !x.backedUp || Date.now() - x.backedUp > 30 * 864e5;
+    const facts = a.used.length ? `From your dates: your cycle is usually <b>${a.worked} days</b>${a.used.length > 1 && Math.min(...a.used) !== Math.max(...a.used) ? ` (${Math.min(...a.used)} to ${Math.max(...a.used)})` : ""}${a.workedLen ? `, and periods usually last <b>${a.workedLen} day${a.workedLen === 1 ? "" : "s"}</b>` : ""}. From your last ${a.used.length} cycle${a.used.length === 1 ? "" : "s"}.` : "";
+    const pick = (k, label, lo, hi, worked) => `<label class="row mine-set"><span class="grow"><b>${label}</b><br><span class="small muted">${x[k] ? "Set by you" : worked ? `Worked out from your dates` : "Worked out once you've logged a couple"}</span></span>
+      <select class="input" data-mine-set="${k}" style="width:auto"><option value="0">${worked ? `Auto (${worked} days)` : "Auto"}</option>${Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((n) => `<option value="${n}" ${x[k] === n ? "selected" : ""}>${n} day${n === 1 ? "" : "s"}</option>`).join("")}</select></label>`;
     openSheet(`<p class="eyebrow">Calendar · only on this phone</p><h1 class="title" style="font-size:26px">Private for me</h1>
       <div class="card" style="padding:14px 16px;margin-bottom:12px">${statusHtml(x, a)}</div>
       ${gridHtml(x, a)}
@@ -122,6 +127,8 @@ const FIHMine = (() => {
       ${a.notes.map((n) => `<p class="small mine-note">${esc(n)} <a href="${NHS}" target="_blank" rel="noopener">NHS: irregular periods</a></p>`).join("")}
       ${stale && x.days.length ? `<p class="small mine-note">${x.backedUp ? `Last backup ${ago(x.backedUp)}.` : "Not backed up yet."} If this phone is lost or reset, a backup is the only way to get your dates back.</p>` : ""}
       <div class="list" style="margin-top:10px">
+        ${pick("cycle", "My usual cycle", 20, 45, a.worked)}
+        ${pick("len", "My usual period", 1, 10, a.workedLen)}
         <button class="rrow" data-act="mineToggle" data-k="show" aria-pressed="${x.show !== false}"><span class="grow"><b>Show on my calendar</b><br><span class="small muted">Small dots on your days, on this phone only</span></span><span class="tog" aria-hidden="true"></span></button>
         <button class="rrow" data-act="mineToggle" data-k="nudge" aria-pressed="${!!x.nudge}"><span class="grow"><b>A heads-up on my Today screen</b><br><span class="small muted">A couple of days before, on this phone only</span></span><span class="tog" aria-hidden="true"></span></button>
         <button class="rrow" data-act="mineBackup"><span class="grow"><b>Download a backup</b><br><span class="small muted">A locked file, for a new phone. ${x.backedUp ? `Last one ${ago(x.backedUp)}.` : "None yet."}</span></span><span class="muted">›</span></button>
@@ -136,7 +143,7 @@ const FIHMine = (() => {
   async function backup() {
     const x = load(); if (!x || busy) return; busy = true;
     try {
-      const key = await importKey(bytesFromCode(x.code)), box = await seal(key, { v: 1, days: x.days, show: x.show, nudge: x.nudge }, AAD);
+      const key = await importKey(bytesFromCode(x.code)), box = await seal(key, { v: 1, days: x.days, show: x.show, nudge: x.nudge, cycle: x.cycle || 0, len: x.len || 0 }, AAD);
       const text = JSON.stringify({ app: "FoodIsHard", kind: "private", v: 1, made: today(), ...box }), name = `foodishard-private-${today()}.json`;
       const file = new File([text], name, { type: "application/json" });
       let done = false;
@@ -168,6 +175,12 @@ const FIHMine = (() => {
     app.panel = { type: "mineCode" };
   }
 
+  // her usual lengths (0: work it out from her dates)
+  document.addEventListener("change", (e) => {
+    const el = e.target; if (!el.matches || !el.matches("[data-mine-set]")) return;
+    const x = load(), k = el.dataset.mineSet, v = parseInt(el.value, 10) || 0; if (!x || !["cycle", "len"].includes(k)) return;
+    x[k] = v; if (save(x)) { draw(); render(); }
+  });
   // the backup file picker (a change, not a click)
   document.addEventListener("change", (e) => { const el = e.target; if (!el.matches || !el.matches("[data-mine-file]")) return; const f = el.files && el.files[0]; el.value = ""; if (f) restore(f); });
 
@@ -195,7 +208,7 @@ const FIHMine = (() => {
   /** The Today screen's heads-up (only if she's asked for it). */
   function todayCard() {
     const x = load(); if (!x || !x.nudge || !x.days.length) return "";
-    const a = analyse(x.days); if (!a.next || a.now) return "";
+    const a = analyse(x.days, x); if (!a.next || a.now) return "";
     const n = gap(today(), a.next.day);
     if (a.late || n > 2) return "";
     return `<button class="card row mine-today" data-act="mineOpen"><span aria-hidden="true">🌙</span><span class="grow"><b>${a.dueNow ? "Due any day now" : n === 0 ? "Due today" : n === 1 ? "Due tomorrow" : "Due in about 2 days"}</b><br><span class="small muted">Private for me · only on this phone</span></span><span class="muted">›</span></button>`;
